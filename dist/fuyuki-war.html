@@ -1541,7 +1541,7 @@ var SERV = {
     ],
     skill: { name: 'Seize Arms', kind: 'arm', wind: 0.35, act: 0.1, rec: 0.4, dmg: 0, cost: 12, cd: 11, dur: 9, desc: 'He snatches a weapon from the nearest thing: a sword, a spear, a warhammer, an MP5 or a shotgun, each turned black and veined with red. For 9 seconds it replaces his fists as his light and heavy attacks. The guns come loaded and reload when empty.' },
     np: { name: 'Knight of Owner', sub: 'A Knight Does Not Die Empty-Handed', kind: 'barrage', wind: 1.1, act: 1.4, rec: 0.9, dmg: 2.7, speed: 1500, range: 760, rate: 0.055, spread: 0.07, track: 1.5, power: 1, noStag: true, kb: 14, hs: 0.012, stag: 0.1, unblock: false, shape: 'tracer', aiMin: 140, aiMax: 600, desc: 'He turns a machine gun into a Noble Phantasm and sprays a stream of bullets, tracking you slowly.' } },
-  medusa: { id: 'medusa', name: 'Medusa', cls: 'Rider', col: '#d96bb8', wpn: 'chain', hp: 188, spd: 262, dmg: 1.12, guard: 0.5, combo: 4, recMul: 0.9, gazeSlow: 0.82,
+  medusa: { id: 'medusa', name: 'Medusa', cls: 'Rider', col: '#a58ad8', wpn: 'chain', hp: 188, spd: 262, dmg: 1.12, guard: 0.5, combo: 4, recMul: 0.9, gazeSlow: 0.82,
     brief: 'A fast gorgon who fights with a spiked rondel on a chain. Her gaze slows you, and her chain hooks you in.',
     light: { reach: 126, wind: 0.22, arc: 0.85 }, heavy: { reach: 142 },
     skill: { name: 'Chain Hook', kind: 'proj', pull: true, shape: 'rondel', speed: 1500, range: 480, dmg: 9, power: 1, wind: 0.3, act: 0.05, rec: 0.6, cd: 6.5, cost: 12, stag: 0.55, aiRange: [200, 470], desc: 'She throws the rondel on its chain. If it hits, the chain drags her straight to you, and her next light strike lands 50% harder.' },
@@ -4596,7 +4596,7 @@ var leonidas = {
       '<path d="M-6 -26 Q-38 -22 -44 0 Q-38 22 -6 26Z" fill="#9b2226"/><path d="M-6 -26 Q-26 -22 -36 -6 L-8 -4Z" ' + SH + '/>' +
       '<ellipse cx="0" cy="0" rx="13" ry="24" fill="url(#lbr)"/><ellipse cx="0" cy="-22" rx="7" ry="6" fill="#c58d62"/><ellipse cx="0" cy="22" rx="7" ry="6" fill="#c58d62"/>' +
       '<path d="M4 20 L28 12 L28 6 L2 10Z" fill="#c58d62"/>' +
-      '<circle cx="14" cy="-24" r="17" fill="url(#lbr)"/><circle cx="14" cy="-24" r="12" fill="none" stroke="#7a5a22" stroke-width="3"/><path d="M14 -31 L9 -18 M14 -31 L19 -18 M11 -22 L17 -22" stroke="#3a2a12" stroke-width="2" fill="none"/>' +
+      '<circle cx="14" cy="-24" r="17" fill="url(#lbr)"/><circle cx="14" cy="-24" r="12" fill="none" stroke="#7a5a22" stroke-width="3"/><path d="M14 -31 L9 -18 M14 -31 L19 -18" stroke="#3a2a12" stroke-width="2" fill="none"/>' +
       '<circle cx="2" cy="0" r="10.5" fill="url(#lbr)"/><rect x="-12" y="-2.5" width="22" height="5" rx="2" fill="#9b2226"/><path d="M8 -4 L14 -3 L14 3 L8 4Z" fill="#0b121a" stroke="none"/></g>';
   },
   weapon: function () {
@@ -4613,16 +4613,16 @@ var leonidas = {
 function braid() { var s = ''; for (var i = 0; i < 8; i++) { s += '<ellipse cx="' + (192 + i * 1.8) + '" cy="' + (200 + i * 14) + '" rx="9" ry="9" fill="#8a3b1e" transform="rotate(' + (i % 2 ? 18 : -18) + ' ' + (192 + i * 1.8) + ' ' + (200 + i * 14) + ')"/>'; } return s; }
 var atalanta = {
   id: 'atalanta', name: 'Atalanta', cls: 'Archer', col: '#7ad39a',
-  basis: 'Huntress of Greek myth: a short chiton and leather harness, a green mantle, a long braid, a quiver on her back, and a recurve bow.',
-  pal: [['Tunic', '#c8964a'], ['Mantle', '#4d7a4e'], ['Hair', '#8a3b1e'], ['Leather', '#6b4a2c'], ['Bow wood', '#7a4a22']],
+  basis: 'Huntress of Greek myth: a short chiton and leather harness, a green mantle, a long green-gold braid and lion ears, a quiver on her back, and a recurve bow.',
+  pal: [['Tunic', '#2f4a2e'], ['Mantle', '#4d7a4e'], ['Hair', '#a8cf6a'], ['Leather', '#6b4a2c'], ['Bow wood', '#7a4a22']],
   notes: ['Slimmest silhouette: speed is the point, so nothing bulky.', 'The braid and quiver both trail behind her in the arena.', 'Green mantle picks up the Archer accent color.'],
   body: function () {
     return '<g stroke="#0b121a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">' +
-      '<path d="M-6 0 Q-20 8 -28 -2 Q-34 -9 -42 0" fill="none" stroke="#0b121a" stroke-width="8"/><path d="M-6 0 Q-20 8 -28 -2 Q-34 -9 -42 0" fill="none" stroke="#8a3b1e" stroke-width="5"/>' +
+      '<path d="M-6 0 Q-20 8 -28 -2 Q-34 -9 -42 0" fill="none" stroke="#0b121a" stroke-width="8"/><path d="M-6 0 Q-20 8 -28 -2 Q-34 -9 -42 0" fill="none" stroke="#a8cf6a" stroke-width="5"/>' +
       '<g transform="rotate(-24 -10 8)"><rect x="-14" y="-6" width="8" height="28" rx="3" fill="#5a3a22"/><path d="M-12 -6 L-12 -12 M-9 -6 L-9 -13" stroke-width="1.6" fill="none"/><path d="M-13 -10 L-12 -14 L-11 -10Z M-10 -11 L-9 -15 L-8 -11Z" fill="#e9e4d3" stroke-width="1"/></g>' +
       '<path d="M4 -13 L26 -8 L26 -3 L2 -7Z" fill="#d39d76"/><path d="M4 13 L24 8 L24 4 L2 7Z" fill="#d39d76"/>' +
-      '<ellipse cx="0" cy="0" rx="10" ry="18" fill="#c8964a"/><ellipse cx="-2" cy="-14" rx="9" ry="6" fill="#4d7a4e"/><path d="M-9 -14 L9 14" stroke="#6b4a2c" stroke-width="3" fill="none"/>' +
-      '<circle cx="1" cy="0" r="9" fill="#8a3b1e"/><path d="M-4 -8 Q9 0 -4 8" fill="none" stroke="#6b4a2c" stroke-width="3"/><path d="M6 -4 Q13 0 6 4Z" fill="#d39d76"/></g>';
+      '<ellipse cx="0" cy="0" rx="10" ry="18" fill="#2f4a2e"/><ellipse cx="-2" cy="-14" rx="9" ry="6" fill="#4d7a4e"/><path d="M-9 -14 L9 14" stroke="#6b4a2c" stroke-width="3" fill="none"/>' +
+      '<circle cx="1" cy="0" r="9" fill="#a8cf6a"/><path d="M-4 -8 Q9 0 -4 8" fill="none" stroke="#d6e08a" stroke-width="2.4"/><path d="M-2 -9 L-6 -14 L1 -10Z M-2 9 L-6 14 L1 10Z" fill="#a8cf6a" stroke-width="1.4"/><path d="M6 -4 Q13 0 6 4Z" fill="#d39d76"/></g>';
   },
   weapon: function () {
     return '<g stroke-linecap="round" fill="none">' +
@@ -4637,11 +4637,11 @@ var atalanta = {
 /* =================== HERACLES =================== */
 var heracles = {
   id: 'heracles', name: 'Heracles', cls: 'Berserker', col: '#e2515c',
-  basis: 'Hero of Greek myth: the Nemean lion pelt worn as a hood and cloak, here dark as a black cuirass, an enormous body, black hair and beard, and a huge axe-sword hewn from temple stone, crude and heavy, with a leather-bound grip.',
-  pal: [['Skin', '#b57c54'], ['Dark pelt', '#4a4552'], ['Pelt shadow', '#1f1c25'], ['Stone', '#7a7672'], ['Hair and beard', '#1c1511']],
+  basis: 'Hero of Greek myth: the Nemean lion pelt worn as a hood and cloak, here dark as a black cuirass, an enormous body of dark, stone-grey skin, black hair and beard, and a huge axe-sword hewn from temple stone, crude and heavy, with a leather-bound grip.',
+  pal: [['Skin', '#6a635e'], ['Dark pelt', '#4a4552'], ['Pelt shadow', '#1f1c25'], ['Stone', '#7a7672'], ['Hair and beard', '#1c1511']],
   notes: ['Widest shoulders in the roster: the first thing you read from above.', 'The lion hood gives him a distinctive top-down head shape with ears.', 'His stone axe-sword is a rough slab with a bound grip: crude, huge and heavy; the weight is the point.'],
   body: function () {
-    return '<defs>' + grad('hpl', '#4a4552', '#1f1c25') + grad('hsk', '#c58d62', '#9a6643') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round">' +
+    return '<defs>' + grad('hpl', '#4a4552', '#1f1c25') + grad('hsk', '#77706a', '#46403c') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round">' +
       '<path d="M-2 -30 Q-28 -22 -32 0 Q-28 22 -2 30 L4 14 Q-6 0 4 -14Z" fill="url(#hpl)"/><path d="M-30 -10 L-36 -4 L-30 0 L-36 6 L-30 10" fill="none"/>' +
       '<ellipse cx="0" cy="0" rx="16" ry="30" fill="url(#hsk)"/>' +
       '<path d="M-6 -24 Q10 -18 14 -6 L6 -4Z M-6 24 Q10 18 14 6 L6 4Z" fill="url(#hpl)"/>' +
@@ -4664,36 +4664,36 @@ var heracles = {
 /* =================== ASSASSIN (Hassan) =================== */
 var hassan = {
   id: 'hassan', name: 'Hassan', cls: 'Assassin', col: '#9aa7b3',
-  basis: 'A hashashin of the medieval Near East: layered dark robes, a peaked hood and face wrap, a red sash, wrapped forearms, and a single curved knife.',
+  basis: 'A hashashin of the medieval Near East: layered dark robes, a peaked hood over a white skull mask, a red sash, wrapped forearms, and straight black dirks, thrown or held.',
   pal: [['Robe', '#2d3640'], ['Mantle', '#1b222a'], ['Sash', '#9b2226'], ['Wrap', '#8a7f6a'], ['Steel', '#cfd8de']],
-  notes: ['Darkest figure in the roster, with one red line, so the sash is how you read his facing.', 'Pointed hood tail shows behind him from above.', 'One curved knife, held low: his combo chain is still the longest.'],
+  notes: ['Darkest figure in the roster, with one red line, so the sash is how you read his facing.', 'Pointed hood tail shows behind him from above.', 'One straight black dirk, held low: his combo chain is still the longest.'],
   body: function () {
     return '<g stroke="#0b121a" stroke-width="2" stroke-linejoin="round">' +
       '<path d="M-8 -7 Q-18 -4 -30 0 Q-18 4 -8 7Z" fill="#2d3640"/>' +
       '<path d="M4 -11 L24 -8 L24 -3 L2 -6Z" fill="#8a7f6a"/><path d="M4 11 L24 8 L24 3 L2 6Z" fill="#8a7f6a"/>' +
       '<ellipse cx="0" cy="0" rx="10" ry="18" fill="#2d3640"/><ellipse cx="-1" cy="0" rx="8" ry="16" fill="#1b222a" stroke="none"/>' +
       '<path d="M-7 -14 L7 14" stroke="#9b2226" stroke-width="5" fill="none"/><path d="M-7 -14 L7 14" stroke="#0b121a" stroke-width="1" fill="none" opacity=".4"/>' +
-      '<circle cx="1" cy="0" r="9" fill="#2d3640"/><path d="M-6 0 L8 0" stroke="#11171d" stroke-width="2" fill="none"/><path d="M8 -3 L13 0 L8 3Z" fill="#11171d" stroke="none"/></g>';
+      '<circle cx="1" cy="0" r="9" fill="#2d3640"/><path d="M-6 0 L4 0" stroke="#11171d" stroke-width="2" fill="none"/><path d="M5 -5.5 Q12 -4 13 0 Q12 4 5 5.5 Q7 0 5 -5.5Z" fill="#ece8dc" stroke-width="1.4"/><path d="M8.5 -2.6 L10.5 -2.2 M8.5 2.6 L10.5 2.2" stroke="#11171d" stroke-width="1.6" fill="none"/></g>';
   },
   weapon: function () {
     return '<defs>' + grad('dw', '#e6eef2', '#8c9eab') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round">' +
       '<rect x="-6" y="-2.6" width="12" height="5.2" rx="2" fill="#9b2226"/><rect x="5" y="-6.5" width="3.5" height="13" rx="1.6" fill="#8a7f6a"/>' +
-      '<path d="M9 -2.6 Q34 -3 46 -20 Q43 2 9 3Z" fill="url(#dw)"/><path d="M12 0 Q34 0 43 -14" fill="none" stroke="#6b7885" stroke-width="1.2"/></g>';
+      '<path d="M9 -2.8 L40 -2.2 L50 0 L40 2.2 L9 2.8Z" fill="#23272e"/><path d="M11 0 L46 0" fill="none" stroke="#5a6470" stroke-width="1.1"/></g>';
   },
-  wvb: '-10 -26 62 34', tdvb: '-50 -50 100 100'
+  wvb: '-10 -10 64 20', tdvb: '-50 -50 100 100'
 };
 
 
 /* =================== CAERWYN (original) =================== */
 var caerwyn = {
   id: 'caerwyn', name: 'King Arthur', cls: 'Saber', col: '#dfeaf4',
-  basis: 'The king of Arthurian legend, imagined as a woman and drawn our own way: a deep blue dress and cloak under bright silver plate, a gold-trimmed breastplate and a long honey-blonde braid. Her blade is bright silver with a gold line down its middle, set in a gold hilt.',
+  basis: 'The king of Arthurian legend, imagined as a woman and drawn our own way: a deep blue dress and cloak under bright silver plate, a gold-trimmed breastplate, honey-blonde hair braided up into a bun with one stray lock, and green eyes. Her blade is bright silver with a gold line down its middle, set in a gold hilt.',
   pal: [['Dress', '#2f56a8'], ['Silver plate', '#e9eff4'], ['Trim', '#d9ad3c'], ['Hair', '#e3c06a'], ['Steel', '#dfe7ea']],
-  notes: ['Blue cloth under silver plate: the blue reads first from above, the silver marks her as a knight.', 'The long blonde braid trails behind her next to the cloak, so facing is easy to read.', 'Gold trim on the breastplate matches the hilt of her sword.'],
+  notes: ['Blue cloth under silver plate: the blue reads first from above, the silver marks her as a knight.', 'Her blonde hair is braided into a bun at the back of her head, with one stray lock at the front.', 'Gold trim on the breastplate matches the hilt of her sword.'],
   body: function () {
     return '<defs>' + grad('qsv', '#ffffff', '#a9b8c6') + grad('qbl', '#4a74c8', '#1f3a7a') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round">' +
       '<path d="M-6 -24 Q-36 -20 -42 0 Q-36 20 -6 24Z" fill="url(#qbl)"/><path d="M-6 -24 Q-24 -20 -34 -6 L-8 -4Z" ' + SH + '/>' +
-      '<path d="M-8 -3 Q-24 -8 -38 -2 Q-26 0 -38 6 Q-22 6 -8 4Z" fill="#e3c06a"/><path d="M-14 0 L-34 1" stroke="#a77f2c" stroke-width="1.2" fill="none"/>' +
+      '' +
       '<path d="M4 -17 L26 -11 L26 -5 L2 -9Z" fill="url(#qsv)"/><path d="M4 17 L26 11 L26 5 L2 9Z" fill="url(#qsv)"/><circle cx="27" cy="-8" r="3.2" fill="#d9a98a"/><circle cx="27" cy="8" r="3.2" fill="#d9a98a"/>' +
       '<ellipse cx="0" cy="0" rx="13" ry="22" fill="#2f56a8"/><ellipse cx="1" cy="0" rx="9" ry="17" fill="url(#qsv)"/><path d="M-4 -12 L-4 12 M4 -10 L4 10" stroke="#d9ad3c" stroke-width="1.4" fill="none"/>' +
       '<ellipse cx="0" cy="-20" rx="8" ry="6.5" fill="url(#qsv)"/><ellipse cx="0" cy="20" rx="8" ry="6.5" fill="url(#qsv)"/><circle cx="-1" cy="-20" r="1.6" fill="#d9ad3c" stroke="none"/><circle cx="-1" cy="20" r="1.6" fill="#d9ad3c" stroke="none"/>' +
@@ -4704,8 +4704,8 @@ var caerwyn = {
   },
   weapon: function () {
     return '<defs>' + grad('qw', '#fbfdfe', '#a9b6bf') + grad('qh', '#f4d77a', '#a8781e') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round">' +
-      '<rect x="-7" y="-2.8" width="16" height="5.6" rx="2" fill="url(#qh)"/><path d="M-7 -2.8 L9 2.8 M-7 2.8 L9 -2.8" stroke="#7a5414" stroke-width="1" fill="none"/><circle cx="-9" cy="0" r="4.6" fill="url(#qh)"/><circle cx="-9" cy="0" r="1.9" fill="#3a6ab8" stroke-width="1"/>' +
-      '<path d="M12 -3.8 L58 -5 Q74 -3 84 0 Q74 3 58 5 L12 3.8Z" fill="url(#qw)"/><path d="M14 0 L72 0" stroke="#d9ad3c" stroke-width="2.2" fill="none"/><path d="M14 -1.2 L70 -1.4" stroke="#fff4c4" stroke-width="0.7" fill="none"/>' +
+      '<rect x="-7" y="-2.8" width="16" height="5.6" rx="2" fill="#2f56a8"/><path d="M-7 -2.8 L9 2.8 M-7 2.8 L9 -2.8" stroke="#d9ad3c" stroke-width="1" fill="none"/><circle cx="-9" cy="0" r="4.6" fill="url(#qh)"/><circle cx="-9" cy="0" r="1.9" fill="#3a6ab8" stroke-width="1"/>' +
+      '<path d="M12 -3.8 L58 -5 Q74 -3 84 0 Q74 3 58 5 L12 3.8Z" fill="url(#qw)"/><path d="M14 0 L70 0" stroke="#d9ad3c" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M15 0 L66 0" stroke="#2f56a8" stroke-width="1.6" fill="none" stroke-dasharray="6 3"/>' +
       '<path d="M9 -2 Q6 -9 10 -13 Q15 -9 14 -2Z M9 2 Q6 9 10 13 Q15 9 14 2Z" fill="url(#qh)"/><rect x="8.5" y="-4.5" width="5" height="9" rx="1.5" fill="url(#qh)"/><circle cx="11" cy="0" r="1.6" fill="#3a6ab8" stroke-width="1"/></g>';
   },
   wvb: '-16 -18 106 36', tdvb: '-50 -50 100 100'
@@ -4752,20 +4752,26 @@ var cu = mkS('cu', 'Cú Chulainn', 'Lancer', '#3f86d9',
   '-22 -14 162 28');
 
 var gilgamesh = mkS('gilgamesh', 'Gilgamesh of Uruk', 'Archer', '#e8bf4a',
-  'The king of Uruk from Mesopotamian myth: golden armor over a crimson cloak, golden hair under a crown of divine horns, and no weapon at all. He fights through golden gates that open in the air and fire blades.',
-  [['Gold armor', '#d9a73a'], ['Gold plate', '#f2cc60'], ['Hair', '#f0c64a'], ['Crimson cloak', '#b3202a'], ['Gate light', '#ffd36b']],
-  ['Gold armor and gold hair over a red cloak: the brightest silhouette in the roster.', 'The two horns on the crown are visible from straight above.', 'No weapon in his hands. Round golden gates open beside and behind him instead, and the blades come out of them.'],
-  function () { return HB('gilgamesh', { cloak: '#b3202a', cw: 26, cl: 38, t1: '#d9a73a', t2: '#f2cf6a', torso: '<ellipse cx="0" cy="0" rx="12" ry="19" fill="none" stroke="#a8761f" stroke-width="3"/><path d="M-4 -9 L-4 9 M4 -9 L4 9" stroke="#a8761f" stroke-width="1.2" fill="none"/>', sh: '#f2cc60', shw: 9, arm: '#e0b04a', hair: '#f0c64a', mh: true, fringe: 'none', hl: 'rgba(255,250,220,.6)', strands: '<path d="M6 -7 L-6 -12 L-1 -6Z M7 0 L-9 -2 L-9 2Z M6 7 L-6 12 L-1 6Z" fill="#f0c64a" stroke-width="1.2"/>', head: '' }); },
+  'The king of Uruk from Mesopotamian myth: full golden plate armor, golden hair under a crown of divine horns, and no weapon at all. He fights through golden gates that open in the air and fire blades.',
+  [['Gold armor', '#d9a73a'], ['Gold plate', '#f2cc60'], ['Hair', '#f0c64a'], ['Dark gold', '#a8761f'], ['Gate light', '#ffd36b']],
+  ['Gold armor from head to foot and gold hair: the brightest silhouette in the roster.', 'The two horns on the crown are visible from straight above.', 'No weapon in his hands. Round golden gates open beside and behind him instead, and the blades come out of them.'],
+  function () { return HB('gilgamesh', { cloak: '#a8761f', cw: 24, cl: 24, back: '<path d="M-6 -20 L-22 -14 L-24 0 L-22 14 L-6 20" fill="none" stroke="#f2cc60" stroke-width="1.6"/><path d="M-10 -10 L-21 -7 M-10 10 L-21 7" stroke="#6e4c12" stroke-width="1.4" fill="none"/>', t1: '#d9a73a', t2: '#f2cf6a', torso: '<ellipse cx="0" cy="0" rx="12" ry="19" fill="none" stroke="#a8761f" stroke-width="3"/><path d="M-4 -9 L-4 9 M4 -9 L4 9" stroke="#a8761f" stroke-width="1.2" fill="none"/>', sh: '#f2cc60', shw: 9, arm: '#e0b04a', hair: '#f0c64a', mh: true, fringe: 'none', hl: 'rgba(255,250,220,.6)', strands: '<path d="M6 -7 L-6 -12 L-1 -6Z M7 0 L-9 -2 L-9 2Z M6 7 L-6 12 L-1 6Z" fill="#f0c64a" stroke-width="1.2"/>', head: '' }); },
   function () { return '<defs>' + grad('gsw', '#fff6d0', '#e0a830') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round"><ellipse cx="8" cy="0" rx="9" ry="22" fill="rgba(255,211,107,.35)" stroke="#f2c14e" stroke-width="3.5"/><ellipse cx="8" cy="0" rx="4.5" ry="13" fill="none" stroke="#ffe9a0" stroke-width="1.6"/><path d="M10 -3 L44 -3 L54 0 L44 3 L10 3Z" fill="url(#gsw)"/><path d="M12 0 L50 0" stroke="#b88a2a" stroke-width="1.2" fill="none"/></g>'; },
   '-6 -26 66 52');
 
 var iskandar = mkS('iskandar', 'Iskandar of Macedon', 'Rider', '#c43d3d',
-  'Alexander the Great of Macedon: a crimson cloak, a gold cuirass with gold pauldrons, curly red hair under a white diadem, and a leaf-bladed xiphos.',
-  [['Crimson cloak', '#8a2230'], ['Gold armor', '#d9a73a'], ['Gold plate', '#f2cc60'], ['Hair', '#c2352c'], ['Diadem', '#e9e4d3']],
-  ['The wide crimson cloak is the largest single shape in the roster, so he reads as the biggest from above, with the gold armor and red hair on top.', 'White diadem ring around the head marks him as king.', 'Short leaf-bladed xiphos: his weapon is modest, his army is not.'],
-  function () { return HB('iskandar', { cloak: '#8a2230', cw: 28, cl: 42, t1: '#d9a73a', t2: '#f0c75a', torso: '<ellipse cx="1" cy="0" rx="7" ry="13" fill="#b8812a"/><path d="M-5 -9 L-5 9 M5 -9 L5 9" stroke="#8a5f1a" stroke-width="1.2" fill="none"/>', sh: '#f2cc60', shw: 9, arm: '#e0b04a', hair: '#c2352c', mh: true, fringe: 'M3.6 -9 Q8 -9 9.4 -6 Q8 -4 9.8 -2 Q8.4 0 9.8 2 Q8 4 9.4 6 Q8 9 3.6 9Z', head: '' }); },
-  function () { return '<defs>' + grad('isw', '#f0d9a0', '#a8793a') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round"><rect x="-7" y="-2.8" width="16" height="5.6" rx="2" fill="#5a3a22"/><circle cx="-9" cy="0" r="4.4" fill="#c7954a"/><path d="M12 -3 L36 -9 Q60 -7 74 0 Q60 7 36 9 L12 3Z" fill="url(#isw)"/><path d="M14 0 L68 0" stroke="#7a5a2a" stroke-width="1.3" fill="none"/><rect x="8.5" y="-9" width="5" height="18" rx="2" fill="#c7954a"/><circle cx="11" cy="0" r="1.8" fill="#c43d3d" stroke-width="1"/></g>'; },
-  '-16 -14 96 28');
+  'Alexander the Great as the King of Conquerors: a giant of a man with a wild red mane and beard, dull bronze-and-leather armor over a dark tunic, bracers trimmed with white fur, and a great reddish-brown mantle with a thick off-white fur collar. His sword, the Sword of Kupriotes, is a plain broad straight blade.',
+  [['Mantle', '#8a2c22'], ['Fur collar', '#ece3cf'], ['Bronze armor', '#8a6a42'], ['Leather', '#5a3e26'], ['Hair', '#c2352c']],
+  ['The wide reddish-brown mantle with its pale fur collar is the largest shape in the roster, so he reads as the biggest from above.', 'His armor is dull bronze and leather, darker than the mantle, never gold.', 'Red hair and a red beard around the face; the plain straight sword is modest, his army is not.'],
+  function () { return HB('iskandar', { cloak: '#8a2c22', cw: 29, cl: 44,
+    back: '<path d="M-2 -27 Q-16 -24 -18 -12 Q-20 0 -18 12 Q-16 24 -2 27 Q-9 22 -10 12 Q-12 0 -10 -12 Q-9 -22 -2 -27Z" fill="#ece3cf"/><path d="M-12 -18 L-15 -16 M-14 -8 L-17 -6 M-14 2 L-17 4 M-13 12 L-16 14" stroke="#b9ad94" stroke-width="1.2" fill="none"/>',
+    t1: '#5a3e26', t2: '#8a6a42', torso: '<ellipse cx="1" cy="0" rx="8" ry="14" fill="#9a7a4e"/><path d="M-5 -10 Q2 -6 -5 0 Q2 6 -5 10 M5 -10 L5 10" stroke="#5e4428" stroke-width="1.3" fill="none"/><path d="M-9 -16 L-4 -16 M-9 16 L-4 16" stroke="#3e2a18" stroke-width="2" fill="none"/>',
+    sh: '#7a5c38', shw: 10, arm: '#6a4c30', skin: '#d39a72', hair: '#c2352c', mh: true, hl: 'rgba(255,190,150,.45)',
+    fringe: 'M3.6 -9 Q8 -9 9.4 -6 Q8 -4 9.8 -2 Q8.4 0 9.8 2 Q8 4 9.4 6 Q8 9 3.6 9Z',
+    head: '<path d="M8 -6.6 Q14.6 -5 15.4 0 Q14.6 5 8 6.6 Q11.6 3 11.6 0 Q11.6 -3 8 -6.6Z" fill="#b02e26" stroke-width="1.3"/>',
+    over: '<path d="M22 -13 L27 -11 L27 -5 L22 -7Z M22 13 L27 11 L27 5 L22 7Z" fill="#ece3cf" stroke-width="1.2"/>' }); },
+  function () { return '<defs>' + grad('isw', '#f2f6f8', '#8e9eab') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round"><rect x="-7" y="-2.8" width="16" height="5.6" rx="2" fill="#4a3220"/><circle cx="-9" cy="0" r="4.4" fill="#b88a4a"/><path d="M12 -4.6 L70 -4.6 L80 0 L70 4.6 L12 4.6Z" fill="url(#isw)"/><path d="M14 0 L74 0" stroke="#6a7c8a" stroke-width="1.4" fill="none"/><path d="M8 -10 L14 -10 L13 10 L8 10Z" fill="#b88a4a"/><circle cx="11" cy="0" r="1.8" fill="#c43d3d" stroke-width="1"/></g>'; },
+  '-16 -12 100 24');
 
 var gilles = mkS('gilles', 'Gilles de Rais', 'Caster', '#6fb3a0',
   'A French marshal of the fifteenth century: black robes over dark plate armor with small red accents, a closed barbute helm, and a grimoire, the spellbook of his Noble Phantasm, carried in one hand.',
@@ -4830,27 +4836,27 @@ SPR_EXTRA.lancelot_shotgun = { wvb: '-16 -10 110 22', weapon: function () { retu
 });
 SPR_EXTRA.lancelot_gun = { wvb: '-6 -14 84 28', weapon: function () { return '<g stroke="#0b121a" stroke-width="2" stroke-linejoin="round"><rect x="0" y="-9" width="22" height="18" rx="3" fill="#3a3d46"/><rect x="2" y="9" width="14" height="8" rx="2" fill="#5a4a2a"/><rect x="22" y="-7" width="46" height="4" rx="1.5" fill="#6b717c"/><rect x="22" y="-2" width="46" height="4" rx="1.5" fill="#7d838e"/><rect x="22" y="3" width="46" height="4" rx="1.5" fill="#6b717c"/><rect x="62" y="-9" width="6" height="18" rx="2" fill="#4a4f59"/><rect x="8" y="-5" width="8" height="10" rx="1.5" fill="#d9a73a" stroke-width="1.2"/></g>'; } };
 
-var medusa = mkS('medusa', 'Medusa', 'Rider', '#d96bb8',
-  'The gorgon of Greek myth in human form: long flowing pink hair, a sleeveless black dress with a dark purple trim and bare shoulders, and a spiked steel rondel dagger on a long chain.',
-  [['Skin', '#e8c4ae'], ['Pink hair', '#e86fae'], ['Black dress', '#16121c'], ['Purple trim', '#5a2a86'], ['Steel chain', '#aeb7c2']],
-  ['Very long pink hair streams behind her and shows which way she faces.', 'A plain black dress edged in dark purple; the bright pink hair and bare shoulders carry her look.', 'The rondel swings out on a chain, so her reach reads as a loop around her.'],
-  function () { return HB('medusa', { mh: true, hl: 'rgba(255,220,240,.45)', fringe: 'M3.6 -9 Q9.6 -7 9.8 -3 Q9 0 9.8 3 Q9.6 7 3.6 9Z', over: '<path d="M-6 -9 Q-26 -18 -46 -10 Q-58 -4 -70 6 Q-52 8 -44 3 Q-58 12 -66 24 Q-40 20 -28 9 Q-18 5 -6 9Z" fill="#e86fae"/><path d="M-12 -4 Q-34 -8 -56 -1 M-12 3 Q-34 4 -58 12" stroke="#b94d8b" stroke-width="1.6" fill="none"/>', t1: '#16121c', t2: '#221a2c', torso: '<path d="M-6 -13 L-6 13" stroke="#5a2a86" stroke-width="1.8" fill="none"/><path d="M4 -14 Q7 0 4 14" stroke="#5a2a86" stroke-width="1.4" fill="none"/>', sh: '#e8c4ae', arm: '#e8c4ae', skin: '#e8c4ae', hair: '#e86fae', head: '<path d="M-6 -8 Q2 -12 8 -7 M-6 8 Q2 12 8 7" stroke="#b94d8b" stroke-width="1.6" fill="none"/>' }); },
+var medusa = mkS('medusa', 'Medusa', 'Rider', '#a58ad8',
+  'The gorgon of Greek myth in human form: very long flowing lavender hair, a sleeveless black dress with a dark purple trim and bare shoulders, and a spiked steel rondel dagger on a long chain.',
+  [['Skin', '#e8c4ae'], ['Lavender hair', '#a58ad8'], ['Black dress', '#16121c'], ['Purple trim', '#5a2a86'], ['Steel chain', '#aeb7c2']],
+  ['Very long lavender hair streams behind her and shows which way she faces.', 'A plain black dress edged in dark purple; the long lavender hair and bare shoulders carry her look.', 'The rondel swings out on a chain, so her reach reads as a loop around her.'],
+  function () { return HB('medusa', { mh: true, hl: 'rgba(235,225,255,.5)', fringe: 'M3.6 -9 Q9.6 -7 9.8 -3 Q9 0 9.8 3 Q9.6 7 3.6 9Z', over: '<path d="M-6 -9 Q-26 -18 -46 -10 Q-58 -4 -70 6 Q-52 8 -44 3 Q-58 12 -66 24 Q-40 20 -28 9 Q-18 5 -6 9Z" fill="#a58ad8"/><path d="M-12 -4 Q-34 -8 -56 -1 M-12 3 Q-34 4 -58 12" stroke="#7a5fb0" stroke-width="1.6" fill="none"/>', t1: '#16121c', t2: '#221a2c', torso: '<path d="M-6 -13 L-6 13" stroke="#5a2a86" stroke-width="1.8" fill="none"/><path d="M4 -14 Q7 0 4 14" stroke="#5a2a86" stroke-width="1.4" fill="none"/>', sh: '#e8c4ae', arm: '#e8c4ae', skin: '#e8c4ae', hair: '#a58ad8', head: '<path d="M-6 -8 Q2 -12 8 -7 M-6 8 Q2 12 8 7" stroke="#7a5fb0" stroke-width="1.6" fill="none"/>' }); },
   function () { return '<defs>' + grad('mdw', '#f4f7fa', '#9aa6b2') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round"><path d="M-8 0 Q-16 9 -24 0 Q-32 -9 -40 0" fill="none" stroke="#aeb7c2" stroke-width="3" stroke-dasharray="4 3"/><circle cx="0" cy="0" r="5.2" fill="#8c95a0"/><rect x="4" y="-2.6" width="12" height="5.2" rx="2" fill="#5a2a86"/><circle cx="19" cy="0" r="7" fill="#8c95a0"/><path d="M24 -3 L62 0 L24 3Z" fill="url(#mdw)"/><path d="M26 0 L56 0" stroke="#6a7682" stroke-width="1.1" fill="none"/></g>'; },
   '-42 -10 106 20');
 
 var medea = mkS('medea', 'Medea of Colchis', 'Caster', '#7fc4ee',
-  'The Colchian sorceress of Greek myth, priestess of Hecate: a long black robe, light blue hair under a dark veil, a silver crescent headdress, and a slender staff topped with a moon.',
-  [['Robe', '#1b1b24'], ['Veil', '#0b0b10'], ['Hair', '#9fd4f2'], ['Moon silver', '#cfd8de'], ['Gem', '#7fc4ee']],
-  ['A black robe and veil, with pale blue hair and a silver crescent as the only bright details.', 'The crescent headdress is an arc visible from above, the mark of Hecate.', 'Slender staff with a moon at the tip: the lightest weapon silhouette.'],
-  function () { return HB('medea', { cloak: '#14141b', cw: 28, cl: 44, back: '<path d="M-8 -12 Q-30 -10 -34 0 Q-30 10 -8 12Z" fill="#0b0b10"/><path d="M-8 -3 Q-24 -6 -38 0 Q-24 6 -8 3Z" fill="#9fd4f2"/>', t1: '#1b1b24', t2: '#2c2c3a', torso: '<path d="M-9 4 L9 4" stroke="#cfd8de" stroke-width="2.4" fill="none"/>', sh: '#0b0b10', arm: '#1b1b24', hair: '#9fd4f2', mh: true, hl: 'rgba(255,255,255,.5)', head: '<path d="M-2 -11 Q11 0 -2 11" stroke="#cfd8de" stroke-width="3.2" fill="none"/>' }); },
+  'The Colchian sorceress of Greek myth, priestess of Hecate: a long deep-violet robe and hood, lavender-blue hair, a silver crescent headdress, and a slender staff topped with a moon.',
+  [['Robe', '#3a2a5c'], ['Veil', '#24193a'], ['Hair', '#a9b8ee'], ['Moon silver', '#cfd8de'], ['Gem', '#7fc4ee']],
+  ['A deep violet robe and hood, with lavender-blue hair and a silver crescent as the only bright details.', 'The crescent headdress is an arc visible from above, the mark of Hecate.', 'Slender staff with a moon at the tip: the lightest weapon silhouette.'],
+  function () { return HB('medea', { cloak: '#2e2148', cw: 28, cl: 44, back: '<path d="M-8 -12 Q-30 -10 -34 0 Q-30 10 -8 12Z" fill="#24193a"/><path d="M-8 -3 Q-24 -6 -38 0 Q-24 6 -8 3Z" fill="#a9b8ee"/>', t1: '#3a2a5c', t2: '#4a3a70', torso: '<path d="M-9 4 L9 4" stroke="#cfd8de" stroke-width="2.4" fill="none"/>', sh: '#24193a', arm: '#3a2a5c', hair: '#a9b8ee', mh: true, hl: 'rgba(255,255,255,.5)', head: '<path d="M-2 -11 Q11 0 -2 11" stroke="#cfd8de" stroke-width="3.2" fill="none"/>' }); },
   function () { return '<g stroke="#0b121a" stroke-width="2" stroke-linejoin="round"><rect x="-12" y="-2" width="104" height="4" rx="1.8" fill="#8a6a44"/><path d="M90 -15 Q114 0 90 15 Q103 0 90 -15Z" fill="#cfd8de"/><circle cx="92" cy="0" r="4" fill="#7fc4ee"/></g>'; },
   '-14 -18 130 36');
 
 var kojirou = mkS('kojirou', 'Sasaki Kojirou', 'Assassin', '#e9b8cc',
-  'The swordsman Sasaki Kojirou of sixteenth-century Japan: a pale pink, almost white kimono and haori, blue hair in a topknot, and an extraordinarily long nodachi.',
-  [['Kimono', '#fbf1f4'], ['Haori', '#f6e8ee'], ['Hair', '#3b6fd4'], ['Blade', '#e6eef2'], ['Hilt wrap', '#2b2f3a']],
-  ['Near-white pink armor with blue hair: the palest figure in the roster.', 'The blue topknot at the back of the head shows which way he faces.', 'The longest weapon in the roster, thin and straight.'],
-  function () { return HB('kojirou', { cloak: '#f6e8ee', cw: 24, cl: 34, mh: true, fringe: 'M3.6 -9 Q9.6 -6.6 9.8 -3 L8.6 -1 L9.8 1 L8.6 3 Q9.6 6.6 3.6 9Z', over: '<path d="M-6 -4 Q-20 -6 -26 -2 Q-20 0 -26 2 Q-20 6 -6 4Z" fill="#3b6fd4"/>', strands: '<circle cx="-7.6" cy="0" r="3.4" fill="#2a58b4" stroke-width="1.4"/><path d="M-4.6 -2.6 L-4.6 2.6" stroke="#f1dde5" stroke-width="1.6"/>', t1: '#fbf1f4', t2: '#f1dde5', torso: '<path d="M-3 -14 L3 14" stroke="#c9a9b6" stroke-width="1.6" fill="none"/>', sh: '#f3e2e9', shw: 9, arm: '#efd9e1', hair: '#3b6fd4', head: '' }); },
+  'The swordsman Sasaki Kojirou of sixteenth-century Japan: a pale purple jinbaori over a dark navy kimono, long dark blue-violet hair tied back, and an extraordinarily long nodachi.',
+  [['Kimono', '#2c3354'], ['Jinbaori', '#bda6d6'], ['Hair', '#3f4fa0'], ['Blade', '#e6eef2'], ['Hilt wrap', '#2b2f3a']],
+  ['A pale purple jinbaori over a navy kimono, with dark blue-violet hair.', 'The blue topknot at the back of the head shows which way he faces.', 'The longest weapon in the roster, thin and straight.'],
+  function () { return HB('kojirou', { cloak: '#bda6d6', cw: 24, cl: 34, mh: true, fringe: 'M3.6 -9 Q9.6 -6.6 9.8 -3 L8.6 -1 L9.8 1 L8.6 3 Q9.6 6.6 3.6 9Z', over: '<path d="M-6 -4 Q-20 -6 -26 -2 Q-20 0 -26 2 Q-20 6 -6 4Z" fill="#3f4fa0"/>', strands: '<circle cx="-7.6" cy="0" r="3.4" fill="#2e3a80" stroke-width="1.4"/><path d="M-4.6 -2.6 L-4.6 2.6" stroke="#bda6d6" stroke-width="1.6"/>', t1: '#2c3354', t2: '#3a4268', torso: '<path d="M-3 -14 L3 14" stroke="#bda6d6" stroke-width="1.6" fill="none"/>', sh: '#c9b4e0', shw: 9, arm: '#bda6d6', hair: '#3f4fa0', head: '' }); },
   function () { return '<defs>' + grad('ksw', '#f4f8fa', '#aab9c2') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round"><rect x="-14" y="-2.6" width="38" height="5.2" rx="2" fill="#2b2f3a"/><path d="M-10 -2.6 L-6 2.6 M-2 -2.6 L2 2.6 M6 -2.6 L10 2.6 M14 -2.6 L18 2.6" stroke="#8a8f98" stroke-width="1" fill="none"/><circle cx="26" cy="0" r="6" fill="#8a8f98"/><path d="M30 -2.2 L140 -2.8 Q152 -2.8 158 0 L140 2.4 L30 2.2Z" fill="url(#ksw)"/><path d="M32 0 L150 0" stroke="#7d909b" stroke-width="1.1" fill="none"/></g>'; },
   '-18 -10 182 20');
 
@@ -4863,7 +4869,7 @@ var ryuunosuke = mkS('ryuunosuke', 'Ryuunosuke Uryuu', 'Master', '#e07a3a', 'A l
 return { ryuunosuke: ryuunosuke, caren: caren, tokiomi: tokiomi, kuzuki: kuzuki, illya: illya, sakura: sakura, rin: rin, kiritsugu: kiritsugu, shirou: shirou, kayneth: kayneth, kirei: kirei, waver: waver, irisviel: irisviel, kariya: kariya, richard: richard, emiya: emiya, cid: cid, leonidas: leonidas, atalanta: atalanta, heracles: heracles, hassan: hassan, caerwyn: caerwyn, diarmuid: diarmuid, cu: cu, gilgamesh: gilgamesh, iskandar: iskandar, gilles: gilles, lancelot: lancelot, medusa: medusa, medea: medea, kojirou: kojirou };
 })();
 
-var GRIP = { ryuunosuke: { x: 20, y: 8, k: 0.95 }, caren: { x: 18, y: 8, k: 0.8 }, kiritsugu_knife: { x: 22, y: 8, k: 1 }, tokiomi: { x: 22, y: 9, k: 1 }, kuzuki: { x: 22, y: 8, k: 1 }, illya: { x: 26, y: 8, k: 0.9 }, sakura: { x: 26, y: 8, k: 0.8 }, rin: { x: 26, y: 8, k: 0.8 }, kiritsugu: { x: 22, y: 8, k: 1 }, shirou: { x: 22, y: 8, k: 1 }, kayneth: { x: 26, y: 8, k: 0.8 }, kirei: { x: 20, y: 8, k: 1 }, waver: { x: 24, y: 8, k: 0.9 }, irisviel: { x: 26, y: 8, k: 0.9 }, kariya: { x: 26, y: 8, k: 0.9 }, richard: { x: 22, y: 9, k: 1.2 }, emiya: { x: 22, y: 10, k: 1.25, twin: true }, emiya_bow: { x: 22, y: 0, k: 1.0 }, cid: { x: 22, y: 9, k: 1.2 }, leonidas: { x: 24, y: 10, k: 1 }, atalanta: { x: 20, y: 0, k: 1.1 }, heracles: { x: 26, y: 16, k: 1.55 }, hassan: { x: 24, y: 9, k: 1.1 }, caerwyn: { x: 22, y: 9, k: 1.2 }, diarmuid: { x: 20, y: 9, k: 1, pair: 'diarmuid_yellow' }, cu: { x: 20, y: 9, k: 0.95 }, gilgamesh: { x: 26, y: -10, k: 0.9 }, iskandar: { x: 22, y: 9, k: 1.2 }, gilles: { x: 22, y: 7, k: 1.05 }, lancelot: { x: 28, y: 0, k: 1.1 }, lancelot_sword: { x: 22, y: 9, k: 1.15 }, lancelot_spear: { x: 24, y: 10, k: 1.0 }, lancelot_hammer: { x: 24, y: 12, k: 1.15 }, lancelot_gun: { x: 14, y: 2, k: 1.0 }, lancelot_mp5: { x: 6, y: 2, k: 1.0 }, lancelot_shotgun: { x: 8, y: 2, k: 1.0 }, medusa: { x: 20, y: 9, k: 1.0 }, medea: { x: 18, y: 10, k: 1.0 }, kojirou: { x: 20, y: 9, k: 1.0 } };
+var GRIP = { ryuunosuke: { x: 20, y: 8, k: 0.95 }, caren: { x: 18, y: 8, k: 0.8 }, kiritsugu_knife: { x: 22, y: 8, k: 1 }, tokiomi: { x: 22, y: 9, k: 1 }, kuzuki: { x: 22, y: 8, k: 1 }, illya: { x: 26, y: 8, k: 0.9 }, sakura: { x: 26, y: 8, k: 0.8 }, rin: { x: 26, y: 8, k: 0.8 }, kiritsugu: { x: 22, y: 8, k: 1 }, shirou: { x: 22, y: 8, k: 1 }, kayneth: { x: 26, y: 8, k: 0.8 }, kirei: { x: 20, y: 8, k: 1 }, waver: { x: 24, y: 8, k: 0.9 }, irisviel: { x: 26, y: 8, k: 0.9 }, kariya: { x: 26, y: 8, k: 0.9 }, richard: { x: 22, y: 9, k: 1.2 }, emiya: { x: 22, y: 10, k: 0.95, twin: true }, emiya_bow: { x: 22, y: 0, k: 1.0 }, cid: { x: 22, y: 9, k: 1.2 }, leonidas: { x: 24, y: 10, k: 1 }, atalanta: { x: 20, y: 0, k: 1.1 }, heracles: { x: 26, y: 16, k: 1.55 }, hassan: { x: 24, y: 9, k: 1.1 }, caerwyn: { x: 22, y: 9, k: 1.2 }, diarmuid: { x: 20, y: 9, k: 1, pair: 'diarmuid_yellow' }, cu: { x: 20, y: 9, k: 0.95 }, gilgamesh: { x: 26, y: -10, k: 0.9 }, iskandar: { x: 22, y: 9, k: 1.2 }, gilles: { x: 22, y: 7, k: 1.05 }, lancelot: { x: 28, y: 0, k: 1.1 }, lancelot_sword: { x: 22, y: 9, k: 1.15 }, lancelot_spear: { x: 24, y: 10, k: 1.0 }, lancelot_hammer: { x: 24, y: 12, k: 1.15 }, lancelot_gun: { x: 14, y: 2, k: 1.0 }, lancelot_mp5: { x: 6, y: 2, k: 1.0 }, lancelot_shotgun: { x: 8, y: 2, k: 1.0 }, medusa: { x: 20, y: 9, k: 1.0 }, medea: { x: 18, y: 10, k: 1.0 }, kojirou: { x: 20, y: 9, k: 1.0 } };
 var THUMBN = 0;
 function thumb(id, w) {
   var s = SPR[id], g = GRIP[id], wp = s.weapon(), inner = s.body();
@@ -8480,7 +8486,7 @@ function afx(f) { return AFX[f.idx] || (AFX[f.idx] = { trail: [], trT: 0 }); }
         vfx(0.5, function (g, p) { g.save(); g.globalCompositeOperation = 'lighter'; for (var v = 0; v < 7; v++) { var va = fa + (v - 3) * 0.35, vl = 30 + 70 * Math.min(1, p * 3); bolt(g, f.x, f.y, f.x + Math.cos(va) * vl, f.y + Math.sin(va) * vl, 5, 10); g.strokeStyle = 'rgba(220,30,50,' + (0.8 * (1 - p)) + ')'; g.lineWidth = 2; g.stroke(); } g.restore(); });
         puffFx(x, y, 10, '30,20,40', 60, 12, 0.6);
       } else if (id === 'medusa') {
-        for (var mm = 0; mm < 3; mm++) parts.push({ x: x + c * 30, y: y + s * 30, vx: c * 200 + (Math.random() - 0.5) * 80, vy: s * 200 + (Math.random() - 0.5) * 80, t: 0, life: 0.3, col: '#d96bb8' });
+        for (var mm = 0; mm < 3; mm++) parts.push({ x: x + c * 30, y: y + s * 30, vx: c * 200 + (Math.random() - 0.5) * 80, vy: s * 200 + (Math.random() - 0.5) * 80, t: 0, life: 0.3, col: '#a58ad8' });
       }
       // masters: each one's own magecraft
       if (f && f.def && f.def.isMaster) masterSkillFx(f, x, y);
@@ -9449,6 +9455,44 @@ var wbFx0 = FX.fx;
 FX.fx = function (name, x, y, f) {
   if (name === 'falseDeath') { wbFx0.call(this, 'kill', x, y, f); wbFx0.call(this, 'spiritIn', x, y, f); return; }
   return wbFx0.apply(this, arguments);
+};
+/* ---- looks and weapons (2.0 update 13) ----
+   Empty hands: masters who fight with magecraft rather than a weapon hold nothing until they cast; the spell's focus
+   (Rin's gem, Irisviel's and Illya's wire birds, Sakura's shadow, Kariya's worms, Kirei's Black Keys, Kayneth's mercury,
+   Waver's tome) takes shape in the hand with a glint as the action starts and fades after it.
+   Resting positions: out of a fight a weapon is lowered to the side (swords and clubs angled down and back, spears drawn in,
+   bows low, guns down) and comes up again when a fight starts. ---- */
+var EMPTY_HANDS = { rin: 1, kayneth: 1, waver: 1, irisviel: 1, kariya: 1, illya: 1, sakura: 1, kirei: 1 };
+var REST_ANG = { sword: 1.15, club: 0.75, spear: 0.5, bow: 1.25, gun: 0.7, staff: 0.55, dagger: 0.85, tome: 0.45, chain: 0.6 };
+var LOOK = { calm: 2.5, near: 520, up: 10, down: 4, restIn: 2.2, restOut: 9 };
+function lookDt(f) { var now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (f._lkT || now))); f._lkT = now; return dt; }
+function lookBusy(f) { return f.st !== 'idle' && f.st !== 'dead' || f.guarding || f.st === 'counter'; }
+var looksW0 = drawWeapon;
+drawWeapon = function (f) {
+  var d = f.def, dt = lookDt(f), a = f.act, inAtk = !!a && (f.st === 'wind' || f.st === 'act' || f.st === 'rec');
+  if (lookBusy(f)) f._lkBusy = G.time;
+  // empty hands: the focus appears only while casting
+  var A = 1;
+  if (EMPTY_HANDS[d.id]) {
+    var want = inAtk ? 1 : 0, was = f._wa || 0;
+    f._wa = want > was ? Math.min(1, was + dt * LOOK.up) : Math.max(0, was - dt * LOOK.down);
+    if (want && was < 0.05 && f._wa >= 0.05) { var gp = GRIP[d.id] || { x: 24, y: 8 }, hp = locOf(f, gp.x + 4, gp.y); for (var i = 0; i < 7; i++) { var an = Math.random() * 6.283; parts.push({ x: hp.x, y: hp.y, vx: Math.cos(an) * 70, vy: Math.sin(an) * 70, t: 0, life: 0.35, col: d.col }); } }
+    A = f._wa; if (A < 0.03) return;
+  }
+  // resting: lowered when calm and no enemy close
+  var wp = d.wpn, rest = 0;
+  var foe = f.foe && f.foe.st !== 'dead' && (!G.mode || G.mode !== 'war' || knowsExact(f, f.foe)) ? f.foe : null;
+  var calm = !inAtk && !f.guarding && f.st === 'idle' && G.time - (f._lkBusy || -99) > LOOK.calm && !(foe && dist(f, foe) < LOOK.near) && !(G.mode !== 'war' && foe);
+  var rx = f._rx || 0; rx = calm ? Math.min(1, rx + dt * LOOK.restIn) : Math.max(0, rx - dt * LOOK.restOut); f._rx = rx;
+  if (d.id === 'lancelot' && !(f.armT > 0)) wp = 'fist';
+  if (REST_ANG[wp] && rx > 0.01 && !(d.id === 'emiya' && wp === 'dagger') && !(GRIP[d.id] && GRIP[d.id].pair)) rest = REST_ANG[wp] * (rx * rx * (3 - 2 * rx));
+  if (A < 1 || rest) {
+    ctx.save(); ctx.globalAlpha = A;
+    if (rest) { var g0 = GRIP[d.id] || { x: 24, y: 8 }, hw = locOf(f, g0.x, g0.y); ctx.translate(hw.x, hw.y); ctx.rotate(rest); ctx.translate(-hw.x, -hw.y); }
+    // drawWeapon resets globalAlpha to 1 when it finishes; keep the fade for the whole weapon by drawing it at our alpha
+    looksW0(f); ctx.restore(); return;
+  }
+  looksW0(f);
 };
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and

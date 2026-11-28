@@ -7,9 +7,9 @@ Detailed plans: `docs/saturday.md` (next session), `docs/map-overhaul.md` (map, 
 ## The 2.0 update list, in order
 Each update: I build it, send it to the preview, you try it and ask for changes, then I move on.
 
-**2.0-A, fix and feel:** 1 preview build and dev scenarios; 2 the truce fix (AI friendly in truces, no swings or combat lines, self-defence, warning, rings, host field off for guests); 3 clearer bars; 4 spirit form; 5 fields that matter, Outsider homes; 6 base upgrades; 7 war and Arena values; 8 NP tuning and reality marbles; 9 Fledgling and Mage killer; 10 true names and the chronicle; 11 War Board and False Death; 12 the Sealed School.
+**2.0-A, fix and feel:** 1 preview build and dev scenarios; 2 the truce fix (AI friendly in truces, no swings or combat lines, self-defence, warning, rings, host field off for guests); 3 clearer bars; 4 spirit form; 5 fields that matter, Outsider homes; 6 base upgrades; 7 war and Arena values; 8 NP tuning and reality marbles; 9 Fledgling and Mage killer; 10 true names and the chronicle; 11 War Board and False Death (12, the Sealed School, moved to 2.0-C at the owner's request, Nov 28: it waits for the new school building).
 **2.0-B, weapons and strings:** 13 the weapons and looks pass (King Arthur and Excalibur accurate, empty hands for those without weapons, weapons in proportion, resting positions, drawing and putting away, livelier swings; `docs/looks-weapons.md`); 14 the strings system (engine, AI, Codex); 15 finishers batch 1 (King Arthur, EMIYA, Heracles, Kiritsugu, Kirei); 16 finishers batches 2-6; 17 openers and mids, rerun duel checks.
-**2.0-C, new Fuyuki and the AI:** 18 the new map with shaped fields and safe zones, ward stones; 19 interiors; 20 AI team plans, one rule set, event zones; 21 alleys, witnesses, daylight rules, two orders; 22 home invasions, lures, sabotage; 23 houses, fences, props, docks, destructibles.
+**2.0-C, new Fuyuki and the AI:** 18 the new map with shaped fields and safe zones, ward stones; 19 interiors, then the Sealed School built around the new academy (reasons to go there, waves, breaking the seal from inside, a payoff for surviving); 20 AI team plans, one rule set, event zones; 21 alleys, witnesses, daylight rules, two orders; 22 home invasions, lures, sabotage; 23 houses, fences, props, docks, destructibles.
 **2.0-D, the hunt:** 24 hidden homes; 25 mana rework; 26 familiars; 27 traps; 28 day and night rhythm.
 **2.0-E, events:** 29 visual pass (Horror first); 30 small events; 31 middle events; 32 large events.
 **2.0-F, after death:** 33 spectator; 34 Alter invasions.
@@ -37,7 +37,7 @@ Each update: I build it, send it to the preview, you try it and ask for changes,
 2. Per-NP tuning, war first (Gilgamesh first).
 3. Reality marbles: no NP charging inside your own marble, and a buff instead.
 4. Fledgling Growth and Mage killer passives.
-5. The rest of the Sealed School.
+5. The rest of the Sealed School (moved Nov 28: done with the map overhaul's interiors, update 19).
 6. Base upgrades replace the ley-line task (`docs/truce-bases.md`).
 8. True names matter more, and the war's chronicle (`docs/ideas-approved.md`).
 9. Spirit form stops being a combat escape (`docs/ai-plans.md`).

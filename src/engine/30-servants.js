@@ -113,7 +113,7 @@ var SERV = {
     ],
     skill: { name: 'Seize Arms', kind: 'arm', wind: 0.35, act: 0.1, rec: 0.4, dmg: 0, cost: 12, cd: 11, dur: 9, desc: 'He snatches a weapon from the nearest thing: a sword, a spear, a warhammer, an MP5 or a shotgun, each turned black and veined with red. For 9 seconds it replaces his fists as his light and heavy attacks. The guns come loaded and reload when empty.' },
     np: { name: 'Knight of Owner', sub: 'A Knight Does Not Die Empty-Handed', kind: 'barrage', wind: 1.1, act: 1.4, rec: 0.9, dmg: 2.7, speed: 1500, range: 760, rate: 0.055, spread: 0.07, track: 1.5, power: 1, noStag: true, kb: 14, hs: 0.012, stag: 0.1, unblock: false, shape: 'tracer', aiMin: 140, aiMax: 600, desc: 'He turns a machine gun into a Noble Phantasm and sprays a stream of bullets, tracking you slowly.' } },
-  medusa: { id: 'medusa', name: 'Medusa', cls: 'Rider', col: '#d96bb8', wpn: 'chain', hp: 188, spd: 262, dmg: 1.12, guard: 0.5, combo: 4, recMul: 0.9, gazeSlow: 0.82,
+  medusa: { id: 'medusa', name: 'Medusa', cls: 'Rider', col: '#a58ad8', wpn: 'chain', hp: 188, spd: 262, dmg: 1.12, guard: 0.5, combo: 4, recMul: 0.9, gazeSlow: 0.82,
     brief: 'A fast gorgon who fights with a spiked rondel on a chain. Her gaze slows you, and her chain hooks you in.',
     light: { reach: 126, wind: 0.22, arc: 0.85 }, heavy: { reach: 142 },
     skill: { name: 'Chain Hook', kind: 'proj', pull: true, shape: 'rondel', speed: 1500, range: 480, dmg: 9, power: 1, wind: 0.3, act: 0.05, rec: 0.6, cd: 6.5, cost: 12, stag: 0.55, aiRange: [200, 470], desc: 'She throws the rondel on its chain. If it hits, the chain drags her straight to you, and her next light strike lands 50% harder.' },

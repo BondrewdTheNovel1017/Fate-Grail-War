@@ -186,7 +186,7 @@ function afx(f) { return AFX[f.idx] || (AFX[f.idx] = { trail: [], trT: 0 }); }
         vfx(0.5, function (g, p) { g.save(); g.globalCompositeOperation = 'lighter'; for (var v = 0; v < 7; v++) { var va = fa + (v - 3) * 0.35, vl = 30 + 70 * Math.min(1, p * 3); bolt(g, f.x, f.y, f.x + Math.cos(va) * vl, f.y + Math.sin(va) * vl, 5, 10); g.strokeStyle = 'rgba(220,30,50,' + (0.8 * (1 - p)) + ')'; g.lineWidth = 2; g.stroke(); } g.restore(); });
         puffFx(x, y, 10, '30,20,40', 60, 12, 0.6);
       } else if (id === 'medusa') {
-        for (var mm = 0; mm < 3; mm++) parts.push({ x: x + c * 30, y: y + s * 30, vx: c * 200 + (Math.random() - 0.5) * 80, vy: s * 200 + (Math.random() - 0.5) * 80, t: 0, life: 0.3, col: '#d96bb8' });
+        for (var mm = 0; mm < 3; mm++) parts.push({ x: x + c * 30, y: y + s * 30, vx: c * 200 + (Math.random() - 0.5) * 80, vy: s * 200 + (Math.random() - 0.5) * 80, t: 0, life: 0.3, col: '#a58ad8' });
       }
       // masters: each one's own magecraft
       if (f && f.def && f.def.isMaster) masterSkillFx(f, x, y);
