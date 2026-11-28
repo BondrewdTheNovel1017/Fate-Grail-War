@@ -21,7 +21,7 @@ function devPhase(ph, n) {
   if (!devInWar()) return; var c = G.clock;
   if (G.event && G.event.kind !== 'grail') endEvent(null);
   G.event = null; c.t = 0; c.midnight = false; c.final = false;
-  if (ph === 'day') { c.phase = 'day'; c.n = Math.max(2, n || 2); c.len = CLOCK.day; startDay(); }
+  if (ph === 'day') { c.phase = 'day'; c.n = Math.max(2, n || 2); c.len = CLOCK.day; fledglingDawn(); startDay(); }
   else if (ph === 'night') { c.phase = 'night'; c.n = Math.max(1, Math.min(n || 1, c.nights)); c.len = c.n >= c.nights ? CLOCK.lastNight : CLOCK.night; G.tasks = []; }
   else { c.phase = 'night'; c.n = c.nights; c.final = true; c.midnight = true; G.tasks = []; }
   c.pending = ph === 'grail' ? 'grail' : null; c.evDone = ph !== 'grail';

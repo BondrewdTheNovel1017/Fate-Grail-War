@@ -34,7 +34,7 @@ function clockTick(dt) {
   if (!c.final && c.t >= c.len) {
     // the last night runs its course, and at midnight the Grail descends: no dawn in between
     if (c.phase === 'night' && c.n >= c.nights) { c.final = true; c.t = 0; c.midnight = true; newPhaseEvents(); FX.phase('grail', c.n, true); }
-    else if (c.phase === 'night') { c.phase = 'day'; c.n++; c.t = 0; c.len = CLOCK.day; startDay(); newPhaseEvents(); FX.phase('day', c.n, false); }
+    else if (c.phase === 'night') { c.phase = 'day'; c.n++; c.t = 0; c.len = CLOCK.day; fledglingDawn(); startDay(); newPhaseEvents(); FX.phase('day', c.n, false); }
     else { c.phase = 'night'; c.t = 0; c.len = c.n >= c.nights ? CLOCK.lastNight : CLOCK.night; c.fromDay = true; scoutsReport(); G.tasks = []; duskSightings(); newPhaseEvents(); FX.phase('night', c.n, false); }
     civShift();
   }

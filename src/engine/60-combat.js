@@ -20,6 +20,7 @@ function hurt(att, def, a, mult, src) {
   // a master in their own workshop is warded: before the final night, enemy servants' blows land at half strength there
   if (att && def.def.isMaster && !att.def.isMaster && clockOn() && !finalNight() && inOwnHome(def)) dmg *= HOME_WARD;
   if (att && att.buffT > 0) dmg *= 1.15;
+  if (att && def.def.isMaster && mageKiller(att) && tuneMode() === 'war') dmg *= MTYPE.killer.vsMaster; // the Mage killer hunts masters
   if (att && ownMarble(att, 'ionioi')) dmg *= tune('ionioi').dmg; // his army fights beside him
   if (ownMarble(def, 'ionioi')) dmg *= tune('ionioi').taken;
   if (att && G.tn && att.team !== def.team && !def.def.isMaster && G.clock && G.tn[att.team] && G.tn[att.team][def.def.id]) dmg *= 1.1; // true name known

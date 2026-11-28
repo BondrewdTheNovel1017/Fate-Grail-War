@@ -8,7 +8,7 @@
 var FIELD = { baseR: 380, perLvl: 70, slow: [1, 0.9, 0.86, 0.82, 0.78, 0.74], bolt: [0, 0, 0, 4, 3, 2.5], boltPct: [0, 0, 0, 0.04, 0.06, 0.08], home: [1, 1, 1.06, 1.08, 1.12, 1.15], seen: 5, starve: 2, noSpirit: 4 };
 // magic resistance by class: how much of a field's bolt reaches a servant (masters take it all)
 var FIELD_MR = { Saber: 0.35, Lancer: 0.4, Archer: 0.45, Rider: 0.65, Berserker: 0.7, Caster: 0.9, Assassin: 0.9 };
-function fieldResist(e) { return e.def.isMaster ? 1 : (FIELD_MR[e.def.cls] || 0.7); }
+function fieldResist(e) { return e.def.isMaster ? (mageKiller(e) ? MTYPE.killer.bolt : 1) : (FIELD_MR[e.def.cls] || 0.7); }
 var DAYTASK = { fortify: 35, ley: 30, trace: 22, school: 30, contest: 320 };
 var LEY = [{ x: 1500, y: 1060, name: 'Ryuudou Temple ley line' }, { x: 1260, y: 3060, name: 'Church hill ley line' }, { x: 10450, y: 5050, name: 'Civic Hall ley line' }];
 var SCHOOL = { x: 4050, y: 2720, name: 'Homurahara Academy' }, STUDENTS = { shirou: 1, rin: 1, sakura: 1 };
@@ -53,11 +53,11 @@ function fieldsTick(dt) {
       // Alarm Wards, rank 2: the alarm reaches beyond the field (felt only: no slowing or bolts out there)
       if (!inside && uAl >= 2 && !hostsTruce && !concealed(e) && !unfelt(e) && e.x < MAP.cityW && Math.hypot(e.x - F.x, e.y - F.y) <= fieldR(F) + 300) G.seenBy[F.team][e.idx] = G.time + 30;
       if (inside && !concealed(e) && !truceZone(e)) {
-        if (!unfelt(e)) { G.seenBy[F.team][e.idx] = G.time + (uAl ? 30 : FIELD.seen); if (uMi >= 2) e.fieldNoDodge = G.time + 0.3; if (!F.inside[e.idx]) FX.field('intrude', F, e); intr.push(e);
+        if (!unfelt(e)) { G.seenBy[F.team][e.idx] = G.time + (uAl ? 30 : FIELD.seen); if (uMi >= 2 && !mageKiller(e)) e.fieldNoDodge = G.time + 0.3; if (!F.inside[e.idx]) FX.field('intrude', F, e); intr.push(e);
           // level 2: the field starves intruders (no mana regeneration, no healing in spirit form); level 4: no slipping into spirit form
           if (F.lvl >= FIELD.starve) e.fieldSup = G.time + 0.3;
           if (F.lvl >= FIELD.noSpirit) e.fieldNoSp = G.time + 0.3; }
-        if (slowK < 1) { e.fslowT = G.time + 0.3; e.fslowK = slowK; }
+        if (slowK < 1 && !mageKiller(e)) { e.fslowT = G.time + 0.3; e.fslowK = slowK; } // the Mage killer walks through fields unslowed
       }
       if (inside && !F.inside[e.idx] && e.idx !== undefined && !unfelt(e)) FX.field('enter', F, e);
       F.inside[e.idx] = inside && !unfelt(e);

@@ -534,6 +534,9 @@ body.ingame .hud.war .hc.me .bar.sta { height: 6px; }
 #upgPanel .upt span { display: block; color: #8f866f; font-size: 12px; } #upgPanel .upt span.got { color: #9fe0a8; } #upgPanel .upt span.next { color: #ece3cf; }
 #upgPanel .upr button { min-width: 72px; min-height: 36px; border-radius: 8px; border: 1px solid #c9a04a; background: #3a2e14; color: #ffe3a0; font-weight: 600; cursor: pointer; }
 #upgPanel .upr button[disabled] { opacity: .4; cursor: default; border-color: #4a3f2c; background: #221c14; color: #9c9073; }
+/* master type passive line on the character pages (2.0 update 9) */
+.fpass { margin: 4px 0 8px; font-size: 12.5px; line-height: 1.4; opacity: .82; }
+.fpass b { color: var(--c, #ffd36b); font-weight: 600; }
 </style>
 
 <main class="wrap">
@@ -1978,7 +1981,7 @@ function clockTick(dt) {
   if (!c.final && c.t >= c.len) {
     // the last night runs its course, and at midnight the Grail descends: no dawn in between
     if (c.phase === 'night' && c.n >= c.nights) { c.final = true; c.t = 0; c.midnight = true; newPhaseEvents(); FX.phase('grail', c.n, true); }
-    else if (c.phase === 'night') { c.phase = 'day'; c.n++; c.t = 0; c.len = CLOCK.day; startDay(); newPhaseEvents(); FX.phase('day', c.n, false); }
+    else if (c.phase === 'night') { c.phase = 'day'; c.n++; c.t = 0; c.len = CLOCK.day; fledglingDawn(); startDay(); newPhaseEvents(); FX.phase('day', c.n, false); }
     else { c.phase = 'night'; c.t = 0; c.len = c.n >= c.nights ? CLOCK.lastNight : CLOCK.night; c.fromDay = true; scoutsReport(); G.tasks = []; duskSightings(); newPhaseEvents(); FX.phase('night', c.n, false); }
     civShift();
   }
@@ -2124,7 +2127,7 @@ function civTick(dt) {
 var FIELD = { baseR: 380, perLvl: 70, slow: [1, 0.9, 0.86, 0.82, 0.78, 0.74], bolt: [0, 0, 0, 4, 3, 2.5], boltPct: [0, 0, 0, 0.04, 0.06, 0.08], home: [1, 1, 1.06, 1.08, 1.12, 1.15], seen: 5, starve: 2, noSpirit: 4 };
 // magic resistance by class: how much of a field's bolt reaches a servant (masters take it all)
 var FIELD_MR = { Saber: 0.35, Lancer: 0.4, Archer: 0.45, Rider: 0.65, Berserker: 0.7, Caster: 0.9, Assassin: 0.9 };
-function fieldResist(e) { return e.def.isMaster ? 1 : (FIELD_MR[e.def.cls] || 0.7); }
+function fieldResist(e) { return e.def.isMaster ? (mageKiller(e) ? MTYPE.killer.bolt : 1) : (FIELD_MR[e.def.cls] || 0.7); }
 var DAYTASK = { fortify: 35, ley: 30, trace: 22, school: 30, contest: 320 };
 var LEY = [{ x: 1500, y: 1060, name: 'Ryuudou Temple ley line' }, { x: 1260, y: 3060, name: 'Church hill ley line' }, { x: 10450, y: 5050, name: 'Civic Hall ley line' }];
 var SCHOOL = { x: 4050, y: 2720, name: 'Homurahara Academy' }, STUDENTS = { shirou: 1, rin: 1, sakura: 1 };
@@ -2169,11 +2172,11 @@ function fieldsTick(dt) {
       // Alarm Wards, rank 2: the alarm reaches beyond the field (felt only: no slowing or bolts out there)
       if (!inside && uAl >= 2 && !hostsTruce && !concealed(e) && !unfelt(e) && e.x < MAP.cityW && Math.hypot(e.x - F.x, e.y - F.y) <= fieldR(F) + 300) G.seenBy[F.team][e.idx] = G.time + 30;
       if (inside && !concealed(e) && !truceZone(e)) {
-        if (!unfelt(e)) { G.seenBy[F.team][e.idx] = G.time + (uAl ? 30 : FIELD.seen); if (uMi >= 2) e.fieldNoDodge = G.time + 0.3; if (!F.inside[e.idx]) FX.field('intrude', F, e); intr.push(e);
+        if (!unfelt(e)) { G.seenBy[F.team][e.idx] = G.time + (uAl ? 30 : FIELD.seen); if (uMi >= 2 && !mageKiller(e)) e.fieldNoDodge = G.time + 0.3; if (!F.inside[e.idx]) FX.field('intrude', F, e); intr.push(e);
           // level 2: the field starves intruders (no mana regeneration, no healing in spirit form); level 4: no slipping into spirit form
           if (F.lvl >= FIELD.starve) e.fieldSup = G.time + 0.3;
           if (F.lvl >= FIELD.noSpirit) e.fieldNoSp = G.time + 0.3; }
-        if (slowK < 1) { e.fslowT = G.time + 0.3; e.fslowK = slowK; }
+        if (slowK < 1 && !mageKiller(e)) { e.fslowT = G.time + 0.3; e.fslowK = slowK; } // the Mage killer walks through fields unslowed
       }
       if (inside && !F.inside[e.idx] && e.idx !== undefined && !unfelt(e)) FX.field('enter', F, e);
       F.inside[e.idx] = inside && !unfelt(e);
@@ -2264,6 +2267,24 @@ function aiDayGoal(f) {
   });
   return bs > 0 ? best : null;
 }
+/* ---- master type passives (2.0 update 9). Mage family: the field starts higher (59-day). Outsider: unfelt (59-day).
+   Mage killer (Kiritsugu): bounded fields never slow or pin him and their bolts strike him at half strength, though they still feel him;
+   in the war his blows on masters land 10% harder. Fledgling mage (Shirou, Waver, Kariya): Growth, each dawn survived raises the
+   mana pool and its regeneration by a tenth, up to three tenths (Shirou keeps his Trace on top). ---- */
+var MTYPE = { killer: { bolt: 0.5, vsMaster: 1.1 }, fledgling: { step: 0.1, max: 0.3 } };
+function mageKiller(f) { return !!(f && f.def && f.def.type === 'Mage killer'); }
+function fledgling(f) { return !!(f && f.def && f.def.type === 'Fledgling mage'); }
+// called at each dawn: every living fledgling master grows
+function fledglingDawn() {
+  G.f.forEach(function (m) {
+    if (!fledgling(m) || m.st === 'dead') return;
+    if (m.manaMax === undefined) initMana(m);
+    var g0 = m.growth || 0; if (g0 >= MTYPE.fledgling.max - 1e-6) return;
+    var g = Math.min(MTYPE.fledgling.max, g0 + MTYPE.fledgling.step), p = MANA_POOL[m.def.id] || [80, 1.6];
+    m.growth = g; m.manaMax = p[0] * (1 + g); m.manaRegen = p[1] * (1 + g); m.mana = Math.min(m.manaMax, m.mana + p[0] * MTYPE.fledgling.step);
+    FX.text(m, 'GROWTH +' + Math.round(g * 100) + '%'); FX.event('growth', { team: m.team, f: m, g: g });
+  });
+}
 /* support skills with no living servant (a master duel, or an orphaned master) act on the caster */
 var SOLO_HEAL = 0.6, SOLO_GIFT = 15;
 function livePartner(f) { return !!(f.partner && f.partner.st !== 'dead'); }
@@ -2286,6 +2307,7 @@ function hurt(att, def, a, mult, src) {
   // a master in their own workshop is warded: before the final night, enemy servants' blows land at half strength there
   if (att && def.def.isMaster && !att.def.isMaster && clockOn() && !finalNight() && inOwnHome(def)) dmg *= HOME_WARD;
   if (att && att.buffT > 0) dmg *= 1.15;
+  if (att && def.def.isMaster && mageKiller(att) && tuneMode() === 'war') dmg *= MTYPE.killer.vsMaster; // the Mage killer hunts masters
   if (att && ownMarble(att, 'ionioi')) dmg *= tune('ionioi').dmg; // his army fights beside him
   if (ownMarble(def, 'ionioi')) dmg *= tune('ionioi').taken;
   if (att && G.tn && att.team !== def.team && !def.def.isMaster && G.clock && G.tn[att.team] && G.tn[att.team][def.def.id]) dmg *= 1.1; // true name known
@@ -9090,6 +9112,26 @@ drawFighterFx = function (g, f) {
   }
   g.restore();
 };
+/* ---- master type passives (2.0 update 9): what each master type does, for the character pages, and the Growth notice ---- */
+var MTYPE_TXT = {
+  'Mage family': 'Their bounded field starts a level higher and can rise a level further, and they begin with a base upgrade to choose.',
+  'Mage killer': 'Bounded fields never slow him and their bolts strike him at half strength, though they still feel him. In the Grail War his blows on masters land 10% harder.',
+  'Fledgling mage': 'Growth: every dawn survived raises the mana pool and its recovery by 10%, up to 30%.',
+  'Outsider': 'No magic to sense: bounded fields cannot feel them, though they still slow them. No field of their own unless their servant is a Caster.',
+  'Church Executor': 'Trained by the Church to hunt what magecraft makes.',
+  'Church': 'A servant of the Church, outside the mages\' order.'
+};
+var passEv0 = FX.event;
+FX.event = function (kind, d) {
+  if (kind === 'growth') { if (G && G.f[MEI] && d && d.team === G.f[MEI].team) note('Growth: ' + (d.f.def.name.split(' ')[0]) + '’s mana pool and recovery rise to +' + Math.round(d.g * 100) + '%.', '#9fd4ff'); return; }
+  return passEv0.apply(this, arguments);
+};
+var passFeat0 = featHTML;
+featHTML = function (kind, id) {
+  var h = passFeat0(kind, id), d = kind === 'm' && MASTERS[id], t = d && MTYPE_TXT[d.type];
+  if (!t) return h;
+  return h.replace('</p>', '</p><p class="fpass"><b>' + esc(d.type) + '.</b> ' + esc(t) + '</p>');
+};
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and
    netsync work unchanged. One socket per game code carries all of its rooms; presence patches are coalesced and
@@ -9991,7 +10033,7 @@ function devPhase(ph, n) {
   if (!devInWar()) return; var c = G.clock;
   if (G.event && G.event.kind !== 'grail') endEvent(null);
   G.event = null; c.t = 0; c.midnight = false; c.final = false;
-  if (ph === 'day') { c.phase = 'day'; c.n = Math.max(2, n || 2); c.len = CLOCK.day; startDay(); }
+  if (ph === 'day') { c.phase = 'day'; c.n = Math.max(2, n || 2); c.len = CLOCK.day; fledglingDawn(); startDay(); }
   else if (ph === 'night') { c.phase = 'night'; c.n = Math.max(1, Math.min(n || 1, c.nights)); c.len = c.n >= c.nights ? CLOCK.lastNight : CLOCK.night; G.tasks = []; }
   else { c.phase = 'night'; c.n = c.nights; c.final = true; c.midnight = true; G.tasks = []; }
   c.pending = ph === 'grail' ? 'grail' : null; c.evDone = ph !== 'grail';

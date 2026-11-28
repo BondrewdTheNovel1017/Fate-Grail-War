@@ -523,3 +523,6 @@ body.ingame .hud.war .hc.me .bar.sta { height: 6px; }
 #upgPanel .upt span { display: block; color: #8f866f; font-size: 12px; } #upgPanel .upt span.got { color: #9fe0a8; } #upgPanel .upt span.next { color: #ece3cf; }
 #upgPanel .upr button { min-width: 72px; min-height: 36px; border-radius: 8px; border: 1px solid #c9a04a; background: #3a2e14; color: #ffe3a0; font-weight: 600; cursor: pointer; }
 #upgPanel .upr button[disabled] { opacity: .4; cursor: default; border-color: #4a3f2c; background: #221c14; color: #9c9073; }
+/* master type passive line on the character pages (2.0 update 9) */
+.fpass { margin: 4px 0 8px; font-size: 12.5px; line-height: 1.4; opacity: .82; }
+.fpass b { color: var(--c, #ffd36b); font-weight: 600; }

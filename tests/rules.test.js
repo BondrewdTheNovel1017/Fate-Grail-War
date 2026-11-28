@@ -1184,3 +1184,29 @@ test('reality marbles: no NP charge inside one\'s own marble, a buff instead, an
   E.setMarble('ubw', em); em.cd = 4; for (let i = 0; i < 60; i++) E.simStep(E.STEP); assert.ok(em.cd < 4 - 1.5, 'skill recharges faster');
   assert.ok(E.tuneNp({ def: { id: 'gilgamesh' } }, 'dmg') < 1, 'Enuma Elish is tuned down');
 });
+
+test('master passives: the Mage killer is not slowed by fields and takes half their bolts; a Fledgling grows each dawn', () => {
+  const E = loadEngine(), M = E.MASTERS, S = E.SERV;
+  const G = E.newWar([{ servant: S.richard, master: M.rin }, { servant: S.cu, master: M.kiritsugu }, { servant: S.medusa, master: M.waver }], { nights: 3 });
+  G.ai.forEach((a, i) => { G.ai[i] = null; }); G.deck = { night: [], day: [] }; G.clock.pending = null; G.clock.evDone = true;
+  const rin = G.f.find((f) => f.def.id === 'rin'), F = G.fields[rin.team], kir = G.f.find((f) => f.def.id === 'kiritsugu'), wav = G.f.find((f) => f.def.id === 'waver');
+  assert.ok(E.mageKiller(kir) && E.fledgling(wav) && !E.mageKiller(wav));
+  G.f.forEach((f) => { f.x = 200; f.y = 6000; }); rin.x = F.x; rin.y = F.y - 40;
+  kir.x = F.x + 60; kir.y = F.y; wav.x = F.x - 60; wav.y = F.y; F.lvl = 3;
+  E.fieldsTick(0.1);
+  assert.ok(!(kir.fslowT > G.time), 'the Mage killer is not slowed'); assert.ok(wav.fslowT > G.time, 'others are');
+  assert.ok(G.seenBy[rin.team][kir.idx] > G.time, 'but the field still feels him');
+  assert.strictEqual(E.fieldResist(kir), E.MTYPE.killer.bolt); assert.strictEqual(E.fieldResist(wav), 1);
+  // Growth at dawn
+  E.manaTick(wav, 0); wav.growth = 0; const base = wav.manaMax;
+  for (let i = 0; i < 5; i++) E.fledglingDawn();
+  assert.ok(Math.abs(wav.growth - E.MTYPE.fledgling.max) < 1e-9, 'growth caps at +30%');
+  assert.ok(Math.abs(wav.manaMax - base * 1.3) < 1e-6, 'the pool grows with it');
+  assert.ok(!kir.growth, 'only fledglings grow');
+  // the Mage killer's blows on masters land harder in the war
+  const a = { dmg: 10, key: 'light', power: 1, stag: 0.1 }; rin.hp = 100; rin.iframes = 0; rin.st = 'idle'; kir.st = 'idle';
+  G.f.forEach((f) => { f.x = 200 + f.idx * 400; f.y = 6000; });
+  rin.x = 3000; rin.y = 3000; kir.x = 3050; kir.y = 3000;
+  E.hurt(kir, rin, a); const d1 = 100 - rin.hp; rin.hp = 100; wav.x = 3050; wav.y = 3010; E.hurt(wav, rin, Object.assign({}, a)); const d2 = 100 - rin.hp;
+  assert.ok(d1 / kir.def.dmg > d2 / wav.def.dmg * 1.05, 'Kiritsugu hits masters harder');
+});
