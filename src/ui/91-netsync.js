@@ -10,7 +10,7 @@ var FAST_FLAGS = ['guarding', 'hid', 'cnc', 'inM'];
 var NST2 = ['idle', 'wind', 'act', 'rec', 'stag', 'dodge', 'counter', 'dead', 'move'];
 var MED_SKIP = { idx: 1, def: 1, A: 1, inp: 1, buf: 1, nav: 1, patrol: 1, patrolT: 1, hunt: 1, huntT: 1, stat: 1, act: 1, st: 1, key: 1, anchor: 1, home: 1, foe: 0, nx: 1, ny: 1, sface: 1 }; // nx, ny, sface: the guest's own interpolation targets, never sent by the host
 FAST.concat(FAST_FLAGS).forEach(function (k) { MED_SKIP[k] = 1; });
-var G_SKIP = { f: 1, proj: 1, zones: 1, ai: 1, civ: 1, mobs: 1, noise: 1, seed: 1, homes: 1, circles: 1, marble: 1, time: 1, hitstop: 1, traces: 1, deck: 1, pactHate: 1, pactAsk: 1, pactT: 1, pactCd: 1, pactLog: 1, mode: 1, quick: 1 };
+var G_SKIP = { f: 1, proj: 1, zones: 1, ai: 1, civ: 1, mobs: 1, noise: 1, seed: 1, homes: 1, circles: 1, marble: 1, time: 1, hitstop: 1, traces: 1, deck: 1, pactHate: 1, pactAsk: 1, pactT: 1, pactCd: 1, pactLog: 1, mode: 1, quick: 1, board: 1, boardQ: 1, boardT: 1 };
 // every attack table the fighters in this war can use gets a number, the same on every machine
 function nsRegistry() {
   NS.reg = []; var seen = [];
@@ -72,14 +72,16 @@ function nsSlowParts() {
   // the war itself, packed into as many rooms as it needs (up to three)
   var parts = [{}, {}, {}], sz = [0, 0, 0];
   var keys = Object.keys(G).filter(function (k) { return !G_SKIP[k] && typeof G[k] !== 'function'; });
-  keys.push('$map'); keys.push('$stat');
+  keys.push('$map'); keys.push('$stat'); if (G.board) keys.push('$board');
   keys.forEach(function (k) {
-    var v = k === '$map' ? nsMapMods() : k === '$stat' ? nsStats() : nenc(G[k], 0), s = nsSize(v) + k.length + 4;
+    var v = k === '$map' ? nsMapMods() : k === '$stat' ? nsStats() : k === '$board' ? nsBoards() : nenc(G[k], 0), s = nsSize(v) + k.length + 4;
     for (var i = 0; i < 3; i++) if (sz[i] + s < NS.max - 60) { parts[i][k] = v; sz[i] += s; return; }
     NET.dropped = k; // too big this time: try again next round
   });
   return parts;
 }
+// the War Board goes out only for teams a person plays (each guest reads its own team's)
+function nsBoards() { var o = {}; G.f.forEach(function (f, i) { if (!G.ai[i] && G.board[f.team]) o[f.team] = G.board[f.team]; }); return o; }
 function nsStats() { var o = {}; G.f.forEach(function (f, i) { if (f.humanTag || i === MEI) o[i] = f.stat; }); return o; }
 // buildings that changed during the war (estates, rubble, backup safehouses) and the doors that go with them
 function nsMapMods() {
@@ -154,6 +156,7 @@ function nsApplySlow(p) {
   if (!p || !G) return;
   Object.keys(p).forEach(function (k) {
     if (k === '$map') return nsApplyMap(p[k]);
+    if (k === '$board') { G.board = G.board || {}; Object.keys(p[k] || {}).forEach(function (t) { G.board[t] = p[k][t]; }); return; }
     if (k === '$stat') { Object.keys(p[k] || {}).forEach(function (i) { if (G.f[i] && p[k][i]) G.f[i].stat = p[k][i]; }); return; }
     G[k] = ndec(p[k]);
   });

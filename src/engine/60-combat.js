@@ -103,6 +103,7 @@ function hurt(att, def, a, mult, src) {
   var hsv = a.hs !== undefined ? a.hs : (a.power >= 3 ? 0.16 : a.power >= 2 ? 0.09 : 0.045);
   if (a.power >= 3 && a.key === 'np' && att && !att.def.isMaster) hitstopAt(def, hsv); else hitPause(melee ? att : null, def, hsv);
   FX.shake(a.power >= 3 ? 12 : a.power >= 2 ? 6 : 2.5);
+  if (G.fd) { fdHit(att, def); if (def.hp > 0 && att && att.team !== def.team && fdTry(att, def, a)) return 'hit'; } // the War Board's False Death
   if (def.hp <= 0) { kill(def); return 'kill'; }
   var arrowFlinch = a.kind === 'proj' && a.power < 2 && (def.st === 'wind' || def.st === 'act');
   if (arrowFlinch) { /* light arrows do not break a wind-up */ }

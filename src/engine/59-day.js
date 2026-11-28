@@ -90,7 +90,8 @@ function startDay() {
   G.tasks.push({ kind: 'school', x: SCHOOL.x, y: SCHOOL.y, r: 260, name: SCHOOL.name, need: DAYTASK.school, prog: {}, done: {} });
   var tr = G.traces.slice().reverse(), picked = [];
   tr.forEach(function (q) { if (picked.length < 3 && !picked.some(function (p) { return Math.hypot(p.x - q.x, p.y - q.y) < 900; })) picked.push(q); });
-  picked.forEach(function (q, i) { G.tasks.push({ kind: 'trace', x: q.x, y: q.y, r: 170, name: 'Battle site ' + (i + 1), sv: q.sv, need: DAYTASK.trace, prog: {}, done: {} }); });
+  var fdq = G.traces.filter(function (q) { return q.fd !== undefined && G.fd && G.fd.until > G.time; })[0]; if (fdq && picked.indexOf(fdq) < 0) { if (picked.length >= 3) picked.pop(); picked.push(fdq); }
+  picked.forEach(function (q, i) { G.tasks.push({ kind: 'trace', x: q.x, y: q.y, r: 170, name: 'Battle site ' + (i + 1), sv: q.sv, fd: q.fd, need: DAYTASK.trace, prog: {}, done: {} }); });
   for (var t in G.fields) { var F = G.fields[t]; if (F.lvl > 0 && F.lvl < F.max) G.tasks.push({ kind: 'fortify', x: F.x, y: F.y, r: 220, name: 'Fortify ' + F.name, team: +t, need: DAYTASK.fortify, prog: {}, done: {} }); }
   G.traces = [];
   dayActivities(); sendScouts();
@@ -100,6 +101,7 @@ function taskFor(team, k) {
   if (k.done[team]) return false;
   if (k.kind === 'relic' && k.claimed !== undefined) return false;
   if (k.kind === 'school') return G.f.some(function (f) { return f.team === team && f.def.isMaster && f.st !== 'dead' && STUDENTS[f.def.id]; });
+  if (k.kind === 'trace' && k.fd !== undefined && G.fd && G.fd.until > G.time && team !== k.fd && !G.fd.seen[team]) return true; // a False Death's site: no Saint Graph returned here
   if (k.kind === 'trace') return k.sv.some(function (id) { return !G.tn[team][id] && G.f.some(function (f) { return f.def.id === id && f.team !== team; }); });
   return true;
 }
@@ -128,6 +130,7 @@ function finishTask(t, k) {
   else if (k.kind === 'relic') { relicDone(t, k); note = 'The relic is yours. Your servant hits a little harder for the rest of the war'; }
   else if (k.kind === 'summons') { summonsDone(t); note = 'The overseer clears your name, tells you where the Grail will descend, and names a rival'; }
   else if (k.kind === 'banquet') { banquetDone(t, k); note = 'You share the king\u2019s wine, and the names of everyone at the table'; }
+  else if (k.kind === 'trace' && k.fd !== undefined && G.fd && G.fd.until > G.time && t !== k.fd) { fdSeenBy(t, 'site'); note = 'Only a mask lies here: no Saint Graph returned to the Grail'; }
   else if (k.kind === 'trace') { var id = k.sv.filter(function (q) { return !G.tn[t][q]; })[0], s = G.f.filter(function (f) { return f.def.id === id; })[0]; if (s) learnName(t, s, 'trace'); note = 'Traces read'; }
   FX.task(t, k, note);
 }

@@ -15,13 +15,13 @@ var EVT = {
   grail: { at: 0, hold: 15, r0: 2000, r1: 550, shrink: 80, dmg: 3, dmgC: 5, heal: 2, poolEvery: 3.5 }
 };
 var GRAIL_SITES = [{ x: 1500, y: 1060, name: 'Ryuudou Temple' }, { x: 1300, y: 3080, name: 'the Fuyuki Church hill' }, { x: 10450, y: 5050, name: 'the Fuyuki Civic Hall' }];
-var NIGHT_DECK = { challenge: 'diarmuid', bounty: 'gilles', horror: 'gilles', falsedeath: 'hassan', berserk: ['heracles', 'lancelot'], demo: 'kiritsugu', shadow: null }, DAY_DECK = { school: 'medusa', banquet: 'iskandar', summons: 'caren', festival: null };
+var NIGHT_DECK = { challenge: 'diarmuid', bounty: 'gilles', horror: 'gilles', berserk: ['heracles', 'lancelot'], demo: 'kiritsugu', shadow: null }, DAY_DECK = { school: 'medusa', banquet: 'iskandar', summons: 'caren', festival: null };
 function eventsOn() { return clockOn() && !G.quick && MAP.cityW; }
 function evAlive(id) { return G.f.filter(function (f) { return f.def.id === id && f.st !== 'dead'; })[0]; }
 function loreHost(ids) { if (!ids) return null; ids = [].concat(ids); for (var i = 0; i < ids.length; i++) { var f = evAlive(ids[i]); if (f) return f; } return null; }
 // event sets (war setup): random draws from every event; the Fourth and Fifth War sets keep to that war's events
 var EVSETS = {
-  fourth: { night: ['challenge', 'bounty', 'horror', 'falsedeath', 'berserk', 'demo'], day: ['banquet', 'summons'] },
+  fourth: { night: ['challenge', 'bounty', 'horror', 'berserk', 'demo'], day: ['banquet', 'summons'] },
   fifth: { night: ['shadow', 'berserk', 'challenge', 'bounty'], day: ['school', 'summons', 'festival'] }
 };
 function buildDecks() {
@@ -79,7 +79,7 @@ function newPhaseEvents() {
 }
 function drawEvent(which) { var D = G.deck[which]; for (var i = 0; i < D.length; i++) if (canRun(D[i])) return D.splice(i, 1)[0]; return null; }
 function startNight(k) {
-  if (k === 'challenge') startChallenge(); else if (k === 'bounty') startBounty(); else if (k === 'horror') startHorror(); else if (k === 'falsedeath') startFalseDeath(); else if (k === 'berserk') startBerserk(); else if (k === 'demo') startDemolition(); else if (k === 'shadow') startShadow();
+  if (k === 'challenge') startChallenge(); else if (k === 'bounty') startBounty(); else if (k === 'horror') startHorror(); else if (k === 'berserk') startBerserk(); else if (k === 'demo') startDemolition(); else if (k === 'shadow') startShadow();
   if (!G.event) G.clock.evDone = true;
 }
 function endEvent(msg) { var E = G.event; if (!E) return; G.event = null; if (G.clock) G.clock.evDone = true; G.mobs = (G.mobs || []).filter(function (m) { return m.exec || m.keep; }); if (E.kind === 'berserk' && E.f) { E.f.rampT = 0; E.f.alterT = 0; } FX.event('end', E, msg); }
@@ -152,19 +152,8 @@ function horrorTick(E, dt) {
 function horrorDawn(E) { if (E.boss.dead) return; for (var t in G.fields) if (+t !== E.culprit) expose(+t, 40); if (E.culprit >= 0) expose(E.culprit, 100); FX.event('horrorDawn', E); }
 // a Noble Phantasm fired near the horror always finds it
 function npHitsBoss(f, a) { if (!G.mobs) return; G.mobs.forEach(function (m) { if (m.boss && !m.dead && Math.hypot(m.x - f.x, m.y - f.y) < 700) mobHurt(m, (a.dmg || 30) * 2.5 * f.def.dmg, f.team); }); }
-/* ---- the Assassin's False Death: the world sees them die, and forgets them ---- */
-function startFalseDeath() {
-  var h = loreHost('hassan') || servantsAlive().filter(function (f) { return f.def.cls === 'Assassin' && masterOf(f.team); })[0];
-  if (!h) { var pool = servantsAlive().filter(function (f) { return masterOf(f.team); }); h = pool[Math.floor(rnd() * pool.length)]; }
-  if (!h) return;
-  var t = h.team, until = G.time + (G.clock.len - G.clock.t);
-  G.ghost = G.ghost || {}; G.ghost[t] = until; G.expo[t] = 0; G.reveal[t] = 0;
-  for (var q in G.tn) if (+q !== t) delete G.tn[q][h.def.id];
-  for (var s in G.seenBy) if (+s !== t) G.f.forEach(function (f) { if (f.team === t) delete G.seenBy[s][f.idx]; });
-  G.f.forEach(function (f) { if (f.team !== t && f.lock && f.lock.team === t) f.lock = null; });
-  G.event = { kind: 'falsedeath', team: t, f: h, t: 0, until: until }; FX.event('falsedeath', G.event);
-}
-function ghosted(f, e) { return !!(G.ghost && G.ghost[e.team] > G.time && !(sameZone(f, e) && dist(f, e) < 220) && !(f.lastHit && f.lastHit.by && f.lastHit.by.team === e.team && G.time - (f.lastHitT || -99) < 4)); }
+/* ---- the False Death rides on fights now (2.0 update 11, 61d-board.js); ghosted() still hides the team ---- */
+function ghosted(f, e) { return !!(G.ghost && G.ghost[e.team] > G.time && !(G.fd && G.fd.team === e.team && G.fd.seen[f.team]) && !(sameZone(f, e) && dist(f, e) < 220) && !(f.lastHit && f.lastHit.by && f.lastHit.by.team === e.team && G.time - (f.lastHitT || -99) < 4)); }
 /* ---- Berserker Unchained: a master loses control, and the servant runs wild ---- */
 function startBerserk() {
   // a Berserker breaks loose; with none left, the Grail's mud takes the most wounded servant instead and returns it as an Alter

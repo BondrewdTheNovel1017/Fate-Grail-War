@@ -69,7 +69,7 @@ function newWar(teamsIn, opts) {
     var order = (ti === 0 && opts.playAs === 'master') ? [ms, sv] : [sv, ms];
     order.forEach(function (f) { f.idx = G.f.length; G.f.push(f); G.ai.push(null); });
   });
-  G.homes = homes; G.plotOrder = homes ? PLOT_ORDER : null; initClock(opts); if (G.clock) initPacts(); if (MAP.cityW && !G.quick) initFields();
+  G.homes = homes; G.plotOrder = homes ? PLOT_ORDER : null; initClock(opts); if (G.clock) initPacts(); if (MAP.cityW && !G.quick) initFields(); if (G.clock) initBoard();
   G.f.forEach(pickTarget);
   return G;
 }
@@ -136,6 +136,7 @@ function kill(f, noRevive) {
   }
   f.st = 'dead'; f.t = 0; f.act = null; f.spirit = 0; f.cnc = false;
   f.cause = f.cause || (f.lastHit ? (f.lastHit.key === 'np' && !f.lastHit.by.def.isMaster ? 'np' : f.lastHit.by.def.isMaster ? 'master' : 'combat') : 'other'); f.killer = f.lastHit ? f.lastHit.by : null;
+  if (G.board) boardDeath(f);
   if (G.mode === 'war' && !G.quick) FX.chron('kill', { f: f, by: f.killer, cause: f.cause, np: f.lastHit && f.lastHit.key === 'np' ? (f.lastHit.by.A.np.name) : '' }); // the war's chronicle
   if (f.def.isMaster && f.partner && f.partner.st !== 'dead') { var pt = f.partner; pt.orphanT = pt.def.cls === 'Archer' ? ARCHER_INDEPENDENT : ORPHAN_TIME; FX.text(pt, pt.def.cls === 'Archer' ? 'MASTER LOST \u00B7 INDEPENDENT ACTION' : 'MASTER LOST'); }
   var alive = G.f.filter(function (x) { return x.st !== 'dead' && !(G.mode === 'war' && x.def.isMaster); }), teams = {}; alive.forEach(function (x) { teams[trueTeamOf(x)] = 1; });

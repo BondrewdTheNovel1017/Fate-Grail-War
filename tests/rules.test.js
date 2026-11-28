@@ -399,7 +399,7 @@ test('the Horror in the River, the False Death and Berserker Unchained', () => {
   H.boss.x = 6000; H.boss.y = 2560; assert.ok(E.inTruce(rich, G.f.find((f) => f.def.id === 'illya')), 'truce near the horror');
   H.boss.hp = 1; E.press(rich, 'light'); for (let i = 0; i < 40; i++) E.simStep(E.STEP);
   assert.ok(ev.includes('horrorDown'), 'a blow from the bridge brings it down');
-  G.event = null; G.clock.evDone = false; E.startFalseDeath(); assert.strictEqual(G.event.team, has.team, 'the Assassin fakes its death');
+  G.event = null; G.clock.evDone = false; E.falseDeath(has); assert.strictEqual(G.fd.team, has.team, 'the Assassin fakes its death (no longer an event card)'); assert.ok(!G.event);
   rich.x = 3000; rich.y = 3000; has.x = 3300; has.y = 3000; assert.ok(!E.knowsExact(rich, has), 'nobody knows it is alive');
   G.event = null; E.startBerserk(); assert.strictEqual(G.event.f, her, 'Heracles is unchained'); assert.ok(her.rampT > G.time && E.knows(rich, her));
 });
@@ -1220,4 +1220,32 @@ test('true names: a known servant takes more damage and the AI dodges its NP mor
   const calls = []; E.FX.chron = (k, d) => calls.push([k, d]);
   cu.lastHit = { by: ric, key: 'light' }; E.kill(cu, true);
   assert.strictEqual(calls.length, 1); assert.strictEqual(calls[0][0], 'kill'); assert.strictEqual(calls[0][1].by, ric);
+});
+
+test('War Board and False Death: witnesses see a death at once, others hear from the Church; a struck blow gives the ruse away', () => {
+  const E = loadEngine(), M = E.MASTERS, S = E.SERV;
+  const G = E.newWar([{ servant: S.richard, master: M.rin }, { servant: S.hassan, master: M.kirei }, { servant: S.medusa, master: M.waver }], { nights: 3 });
+  G.ai.forEach((a, i) => { G.ai[i] = null; }); G.deck = { night: [], day: [] }; G.clock.pending = null; G.clock.evDone = true;
+  const ric = G.f.find((f) => f.def.id === 'richard'), has = G.f.find((f) => f.def.id === 'hassan'), med = G.f.find((f) => f.def.id === 'medusa');
+  G.f.forEach((f) => { f.x = 600 + f.idx * 40; f.y = 6000; }); ric.x = 3000; ric.y = 3000; has.x = 3080; has.y = 3000; med.x = 6000; med.y = 3000; med.partner.x = 6050; med.partner.y = 3000;
+  ric.partner.x = 2950; ric.partner.y = 3000;
+  assert.strictEqual(G.board[ric.team][has.idx][0], 1, 'everyone starts alive on the board');
+  has.hp = has.def.hp * 0.5; has.iframes = 0; has.st = 'idle';
+  E.hurt(ric, has, { dmg: 5, key: 'heavy', power: 2, stag: 0.3 });
+  assert.ok(G.fd.used && G.fd.team === has.team, 'a heavy blow on a weakened Assassin before witnesses at night is a False Death');
+  assert.strictEqual(has.st !== 'dead', true, 'it lives');
+  assert.strictEqual(G.board[ric.team][has.idx][0], 2, 'the witness believes it fell'); assert.strictEqual(G.board[ric.team][has.idx][1], E.BOARD && 1);
+  assert.strictEqual(G.board[med.team][has.idx][0], 1, 'a team far away has not heard yet');
+  has.x = 3700; assert.ok(!E.knowsExact(ric, has), 'the witness no longer perceives it');
+  G.time += E.BOARD.notice[1] + 1; E.boardTick(0.01);
+  assert.strictEqual(G.board[med.team][has.idx][0], 2, 'the Church notice reaches the others'); assert.strictEqual(G.board[med.team][has.idx][1], 4);
+  // it strikes: that team knows at once
+  has.spirit = 0; has.x = 3060; ric.iframes = 0; ric.st = 'idle'; E.hurt(has, ric, { dmg: 3, key: 'light', power: 1, stag: 0.1 });
+  assert.ok(G.fd.seen[ric.team], 'the struck team sees through it'); assert.strictEqual(G.board[ric.team][has.idx][0], 1);
+  assert.ok(E.knowsExact(ric, has)); assert.ok(!G.fd.seen[med.team], 'the far team still believes it dead');
+  G.time += E.BOARD.rumor + 1; E.boardTick(0.01);
+  assert.strictEqual(G.board[med.team][has.idx][0], 1, 'a rumor follows a minute later'); assert.strictEqual(G.board[med.team][has.idx][1], 5);
+  // a real death far away: only a Church notice
+  med.partner.hp = 0; E.kill(med.partner, true);
+  assert.strictEqual(G.board[ric.team][med.partner.idx][0], 1, 'an unseen death is not known at once');
 });

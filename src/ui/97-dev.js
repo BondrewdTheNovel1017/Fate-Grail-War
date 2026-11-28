@@ -5,7 +5,7 @@ var DEVON = typeof DEV_BUILD !== 'undefined' && DEV_BUILD;
 var DEVST = { open: false, god: false, frozen: null, iv: null };
 var DEV_EVENTS = [
   ['night', 'challenge', 'Challenge at the docks'], ['night', 'bounty', 'Church Bounty'], ['night', 'horror', 'Horror in the River'],
-  ['night', 'falsedeath', 'False Death'], ['night', 'berserk', 'Berserker Unchained / Taint'], ['night', 'demo', 'Demolition'], ['night', 'shadow', 'The Shadow'],
+  ['night', 'falsedeath', 'False Death (a rival Assassin beside you)'], ['night', 'berserk', 'Berserker Unchained / Taint'], ['night', 'demo', 'Demolition'], ['night', 'shadow', 'The Shadow'],
   ['day', 'school', 'Sealed School'], ['day', 'banquet', "King's Banquet"], ['day', 'summons', "Overseer's Summons"], ['day', 'festival', 'Festival']
 ];
 var DEV_PLACES = [
@@ -29,16 +29,22 @@ function devPhase(ph, n) {
   FX.phase(ph === 'grail' ? 'grail' : ph, c.n, ph === 'grail');
   devSay(ph === 'grail' ? 'Midnight: the Grail descends.' : (ph === 'day' ? 'Day ' : 'Night ') + c.n + ', no event dealt. Start one below.');
 }
+// the False Death is no longer dealt from the deck: stage it on a rival servant (an Assassin if there is one) beside you
+function devFalseDeath() {
+  var me = G.f[MEI], pool = G.f.filter(function (f) { return f.team !== me.team && !f.def.isMaster && f.st !== 'dead' && masterOf(f.team); }), h = pool.filter(function (f) { return f.def.cls === 'Assassin'; })[0] || pool[0];
+  if (!h) throw new Error('no rival servant');
+  h.x = me.x + 220; h.y = me.y; h.inM = me.inM; h.spirit = 0; G.fd.used = false; G.fd.until = 0; falseDeath(h);
+}
 function devEvent(k) {
   if (devOnline()) return;
   if (!devInWar()) return; var c = G.clock, row = DEV_EVENTS.filter(function (e) { return e[1] === k; })[0];
   if (row[0] === 'day' && (c.phase !== 'day' || c.final)) devPhase('day', c.n + (c.phase === 'night' ? 1 : 0));
   if (row[0] === 'night' && (c.phase !== 'night' || c.final)) devPhase('night', Math.min(c.n, c.nights - 1) || 1);
   if (G.event) endEvent(null);
-  var fn = { challenge: startChallenge, bounty: startBounty, horror: startHorror, falsedeath: startFalseDeath, berserk: startBerserk, demo: startDemolition, shadow: startShadow, school: startSchool, banquet: startBanquet, summons: startSummons, festival: startFestival }[k];
+  var fn = { challenge: startChallenge, bounty: startBounty, horror: startHorror, falsedeath: devFalseDeath, berserk: startBerserk, demo: startDemolition, shadow: startShadow, school: startSchool, banquet: startBanquet, summons: startSummons, festival: startFestival }[k];
   try { fn(); } catch (e) { devSay(row[2] + ' failed: ' + e.message); return; }
   c.pending = null;
-  var on = G.event || (k === 'festival' && G.festival) || (G.tasks || []).some(function (t) { return t.kind === k; });
+  var on = G.event || (k === 'festival' && G.festival) || (k === 'falsedeath' && G.fd && G.fd.until > G.time) || (G.tasks || []).some(function (t) { return t.kind === k; });
   devSay(on ? row[2] + ' started.' : row[2] + " could not start now (it needs conditions this war doesn't have yet).");
 }
 function devGoTo(where) {

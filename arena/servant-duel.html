@@ -542,6 +542,30 @@ body.ingame .hud.war .hc.me .bar.sta { height: 6px; }
 #endChron li::before { content: ''; position: absolute; left: 3px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--c, #e9e4d3); }
 #endChron li.ph { padding: 9px 0 3px; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: #8fa3b5; }
 #endChron li.ph::before { display: none; }
+/* the War Board (2.0 update 11) */
+#boardT { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 4px 9px; }
+#warBoard { position: absolute; top: 56px; right: 10px; width: min(340px, calc(100vw - 20px)); max-height: calc(100% - 140px); overflow-y: auto; z-index: 12;
+  background: rgba(10, 16, 24, .94); border: 1px solid rgba(255, 211, 107, .3); border-radius: 8px; padding: 10px 12px 12px; color: #e9e4d3; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+#warBoard .wb-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+#warBoard .wb-h b { font: 600 14px/1 var(--f-ui, sans-serif); letter-spacing: .14em; text-transform: uppercase; color: #ffd36b; }
+#warBoard .wb-h small { color: #8fa3b5; letter-spacing: .08em; text-transform: uppercase; font-size: 11px; }
+#warBoard .wb-x { margin-left: auto; background: none; border: 0; color: #8fa3b5; font-size: 20px; line-height: 1; padding: 0 4px; cursor: pointer; }
+#warBoard .wb-grail { margin: 2px 0 8px; padding: 5px 8px; border-left: 2px solid #d8dde6; background: rgba(216,221,230,.07); font-style: italic; }
+#warBoard .wb-team { padding: 7px 0; border-top: 1px solid rgba(255,255,255,.08); }
+#warBoard .wb-team.own { border-top: 0; }
+#warBoard .wb-tn { font-weight: 600; margin-bottom: 3px; }
+#warBoard .wb-tn i { font-style: normal; font-weight: 500; font-size: 11px; padding: 1px 6px; border-radius: 9px; margin-left: 4px; }
+#warBoard .wb-pact { background: rgba(159,230,176,.18); color: #9fe6b0; }
+#warBoard .wb-ex { background: rgba(240,168,90,.15); color: #f0a85a; }
+#warBoard .wb-bd { background: rgba(201,162,255,.18); color: #c9a2ff; }
+#warBoard .wb-f { display: grid; grid-template-columns: 1fr auto; column-gap: 8px; padding: 2px 0 2px 10px; border-left: 3px solid transparent; }
+#warBoard .wb-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#warBoard .wb-n::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 1px; }
+#warBoard .wb-st { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+#warBoard .wb-f.live .wb-st { color: #9fe6b0; } #warBoard .wb-f.dead .wb-st { color: #ff8a7a; }
+#warBoard .wb-f.soft { opacity: .62; } #warBoard .wb-f.unk .wb-st { color: #8fa3b5; }
+#warBoard .wb-l { grid-column: 1 / -1; color: #8fa3b5; font-size: 11.5px; }
+#warBoard .wb-tip { grid-column: 1 / -1; color: #ffe6a8; font-size: 11.5px; margin-top: 1px; }
 </style>
 
 <main class="wrap">
@@ -1792,7 +1816,7 @@ function newWar(teamsIn, opts) {
     var order = (ti === 0 && opts.playAs === 'master') ? [ms, sv] : [sv, ms];
     order.forEach(function (f) { f.idx = G.f.length; G.f.push(f); G.ai.push(null); });
   });
-  G.homes = homes; G.plotOrder = homes ? PLOT_ORDER : null; initClock(opts); if (G.clock) initPacts(); if (MAP.cityW && !G.quick) initFields();
+  G.homes = homes; G.plotOrder = homes ? PLOT_ORDER : null; initClock(opts); if (G.clock) initPacts(); if (MAP.cityW && !G.quick) initFields(); if (G.clock) initBoard();
   G.f.forEach(pickTarget);
   return G;
 }
@@ -1859,6 +1883,7 @@ function kill(f, noRevive) {
   }
   f.st = 'dead'; f.t = 0; f.act = null; f.spirit = 0; f.cnc = false;
   f.cause = f.cause || (f.lastHit ? (f.lastHit.key === 'np' && !f.lastHit.by.def.isMaster ? 'np' : f.lastHit.by.def.isMaster ? 'master' : 'combat') : 'other'); f.killer = f.lastHit ? f.lastHit.by : null;
+  if (G.board) boardDeath(f);
   if (G.mode === 'war' && !G.quick) FX.chron('kill', { f: f, by: f.killer, cause: f.cause, np: f.lastHit && f.lastHit.key === 'np' ? (f.lastHit.by.A.np.name) : '' }); // the war's chronicle
   if (f.def.isMaster && f.partner && f.partner.st !== 'dead') { var pt = f.partner; pt.orphanT = pt.def.cls === 'Archer' ? ARCHER_INDEPENDENT : ORPHAN_TIME; FX.text(pt, pt.def.cls === 'Archer' ? 'MASTER LOST \u00B7 INDEPENDENT ACTION' : 'MASTER LOST'); }
   var alive = G.f.filter(function (x) { return x.st !== 'dead' && !(G.mode === 'war' && x.def.isMaster); }), teams = {}; alive.forEach(function (x) { teams[trueTeamOf(x)] = 1; });
@@ -2215,7 +2240,8 @@ function startDay() {
   G.tasks.push({ kind: 'school', x: SCHOOL.x, y: SCHOOL.y, r: 260, name: SCHOOL.name, need: DAYTASK.school, prog: {}, done: {} });
   var tr = G.traces.slice().reverse(), picked = [];
   tr.forEach(function (q) { if (picked.length < 3 && !picked.some(function (p) { return Math.hypot(p.x - q.x, p.y - q.y) < 900; })) picked.push(q); });
-  picked.forEach(function (q, i) { G.tasks.push({ kind: 'trace', x: q.x, y: q.y, r: 170, name: 'Battle site ' + (i + 1), sv: q.sv, need: DAYTASK.trace, prog: {}, done: {} }); });
+  var fdq = G.traces.filter(function (q) { return q.fd !== undefined && G.fd && G.fd.until > G.time; })[0]; if (fdq && picked.indexOf(fdq) < 0) { if (picked.length >= 3) picked.pop(); picked.push(fdq); }
+  picked.forEach(function (q, i) { G.tasks.push({ kind: 'trace', x: q.x, y: q.y, r: 170, name: 'Battle site ' + (i + 1), sv: q.sv, fd: q.fd, need: DAYTASK.trace, prog: {}, done: {} }); });
   for (var t in G.fields) { var F = G.fields[t]; if (F.lvl > 0 && F.lvl < F.max) G.tasks.push({ kind: 'fortify', x: F.x, y: F.y, r: 220, name: 'Fortify ' + F.name, team: +t, need: DAYTASK.fortify, prog: {}, done: {} }); }
   G.traces = [];
   dayActivities(); sendScouts();
@@ -2225,6 +2251,7 @@ function taskFor(team, k) {
   if (k.done[team]) return false;
   if (k.kind === 'relic' && k.claimed !== undefined) return false;
   if (k.kind === 'school') return G.f.some(function (f) { return f.team === team && f.def.isMaster && f.st !== 'dead' && STUDENTS[f.def.id]; });
+  if (k.kind === 'trace' && k.fd !== undefined && G.fd && G.fd.until > G.time && team !== k.fd && !G.fd.seen[team]) return true; // a False Death's site: no Saint Graph returned here
   if (k.kind === 'trace') return k.sv.some(function (id) { return !G.tn[team][id] && G.f.some(function (f) { return f.def.id === id && f.team !== team; }); });
   return true;
 }
@@ -2253,6 +2280,7 @@ function finishTask(t, k) {
   else if (k.kind === 'relic') { relicDone(t, k); note = 'The relic is yours. Your servant hits a little harder for the rest of the war'; }
   else if (k.kind === 'summons') { summonsDone(t); note = 'The overseer clears your name, tells you where the Grail will descend, and names a rival'; }
   else if (k.kind === 'banquet') { banquetDone(t, k); note = 'You share the king\u2019s wine, and the names of everyone at the table'; }
+  else if (k.kind === 'trace' && k.fd !== undefined && G.fd && G.fd.until > G.time && t !== k.fd) { fdSeenBy(t, 'site'); note = 'Only a mask lies here: no Saint Graph returned to the Grail'; }
   else if (k.kind === 'trace') { var id = k.sv.filter(function (q) { return !G.tn[t][q]; })[0], s = G.f.filter(function (f) { return f.def.id === id; })[0]; if (s) learnName(t, s, 'trace'); note = 'Traces read'; }
   FX.task(t, k, note);
 }
@@ -2399,6 +2427,7 @@ function hurt(att, def, a, mult, src) {
   var hsv = a.hs !== undefined ? a.hs : (a.power >= 3 ? 0.16 : a.power >= 2 ? 0.09 : 0.045);
   if (a.power >= 3 && a.key === 'np' && att && !att.def.isMaster) hitstopAt(def, hsv); else hitPause(melee ? att : null, def, hsv);
   FX.shake(a.power >= 3 ? 12 : a.power >= 2 ? 6 : 2.5);
+  if (G.fd) { fdHit(att, def); if (def.hp > 0 && att && att.team !== def.team && fdTry(att, def, a)) return 'hit'; } // the War Board's False Death
   if (def.hp <= 0) { kill(def); return 'kill'; }
   var arrowFlinch = a.kind === 'proj' && a.power < 2 && (def.st === 'wind' || def.st === 'act');
   if (arrowFlinch) { /* light arrows do not break a wind-up */ }
@@ -2794,13 +2823,13 @@ var EVT = {
   grail: { at: 0, hold: 15, r0: 2000, r1: 550, shrink: 80, dmg: 3, dmgC: 5, heal: 2, poolEvery: 3.5 }
 };
 var GRAIL_SITES = [{ x: 1500, y: 1060, name: 'Ryuudou Temple' }, { x: 1300, y: 3080, name: 'the Fuyuki Church hill' }, { x: 10450, y: 5050, name: 'the Fuyuki Civic Hall' }];
-var NIGHT_DECK = { challenge: 'diarmuid', bounty: 'gilles', horror: 'gilles', falsedeath: 'hassan', berserk: ['heracles', 'lancelot'], demo: 'kiritsugu', shadow: null }, DAY_DECK = { school: 'medusa', banquet: 'iskandar', summons: 'caren', festival: null };
+var NIGHT_DECK = { challenge: 'diarmuid', bounty: 'gilles', horror: 'gilles', berserk: ['heracles', 'lancelot'], demo: 'kiritsugu', shadow: null }, DAY_DECK = { school: 'medusa', banquet: 'iskandar', summons: 'caren', festival: null };
 function eventsOn() { return clockOn() && !G.quick && MAP.cityW; }
 function evAlive(id) { return G.f.filter(function (f) { return f.def.id === id && f.st !== 'dead'; })[0]; }
 function loreHost(ids) { if (!ids) return null; ids = [].concat(ids); for (var i = 0; i < ids.length; i++) { var f = evAlive(ids[i]); if (f) return f; } return null; }
 // event sets (war setup): random draws from every event; the Fourth and Fifth War sets keep to that war's events
 var EVSETS = {
-  fourth: { night: ['challenge', 'bounty', 'horror', 'falsedeath', 'berserk', 'demo'], day: ['banquet', 'summons'] },
+  fourth: { night: ['challenge', 'bounty', 'horror', 'berserk', 'demo'], day: ['banquet', 'summons'] },
   fifth: { night: ['shadow', 'berserk', 'challenge', 'bounty'], day: ['school', 'summons', 'festival'] }
 };
 function buildDecks() {
@@ -2858,7 +2887,7 @@ function newPhaseEvents() {
 }
 function drawEvent(which) { var D = G.deck[which]; for (var i = 0; i < D.length; i++) if (canRun(D[i])) return D.splice(i, 1)[0]; return null; }
 function startNight(k) {
-  if (k === 'challenge') startChallenge(); else if (k === 'bounty') startBounty(); else if (k === 'horror') startHorror(); else if (k === 'falsedeath') startFalseDeath(); else if (k === 'berserk') startBerserk(); else if (k === 'demo') startDemolition(); else if (k === 'shadow') startShadow();
+  if (k === 'challenge') startChallenge(); else if (k === 'bounty') startBounty(); else if (k === 'horror') startHorror(); else if (k === 'berserk') startBerserk(); else if (k === 'demo') startDemolition(); else if (k === 'shadow') startShadow();
   if (!G.event) G.clock.evDone = true;
 }
 function endEvent(msg) { var E = G.event; if (!E) return; G.event = null; if (G.clock) G.clock.evDone = true; G.mobs = (G.mobs || []).filter(function (m) { return m.exec || m.keep; }); if (E.kind === 'berserk' && E.f) { E.f.rampT = 0; E.f.alterT = 0; } FX.event('end', E, msg); }
@@ -2931,19 +2960,8 @@ function horrorTick(E, dt) {
 function horrorDawn(E) { if (E.boss.dead) return; for (var t in G.fields) if (+t !== E.culprit) expose(+t, 40); if (E.culprit >= 0) expose(E.culprit, 100); FX.event('horrorDawn', E); }
 // a Noble Phantasm fired near the horror always finds it
 function npHitsBoss(f, a) { if (!G.mobs) return; G.mobs.forEach(function (m) { if (m.boss && !m.dead && Math.hypot(m.x - f.x, m.y - f.y) < 700) mobHurt(m, (a.dmg || 30) * 2.5 * f.def.dmg, f.team); }); }
-/* ---- the Assassin's False Death: the world sees them die, and forgets them ---- */
-function startFalseDeath() {
-  var h = loreHost('hassan') || servantsAlive().filter(function (f) { return f.def.cls === 'Assassin' && masterOf(f.team); })[0];
-  if (!h) { var pool = servantsAlive().filter(function (f) { return masterOf(f.team); }); h = pool[Math.floor(rnd() * pool.length)]; }
-  if (!h) return;
-  var t = h.team, until = G.time + (G.clock.len - G.clock.t);
-  G.ghost = G.ghost || {}; G.ghost[t] = until; G.expo[t] = 0; G.reveal[t] = 0;
-  for (var q in G.tn) if (+q !== t) delete G.tn[q][h.def.id];
-  for (var s in G.seenBy) if (+s !== t) G.f.forEach(function (f) { if (f.team === t) delete G.seenBy[s][f.idx]; });
-  G.f.forEach(function (f) { if (f.team !== t && f.lock && f.lock.team === t) f.lock = null; });
-  G.event = { kind: 'falsedeath', team: t, f: h, t: 0, until: until }; FX.event('falsedeath', G.event);
-}
-function ghosted(f, e) { return !!(G.ghost && G.ghost[e.team] > G.time && !(sameZone(f, e) && dist(f, e) < 220) && !(f.lastHit && f.lastHit.by && f.lastHit.by.team === e.team && G.time - (f.lastHitT || -99) < 4)); }
+/* ---- the False Death rides on fights now (2.0 update 11, 61d-board.js); ghosted() still hides the team ---- */
+function ghosted(f, e) { return !!(G.ghost && G.ghost[e.team] > G.time && !(G.fd && G.fd.team === e.team && G.fd.seen[f.team]) && !(sameZone(f, e) && dist(f, e) < 220) && !(f.lastHit && f.lastHit.by && f.lastHit.by.team === e.team && G.time - (f.lastHitT || -99) < 4)); }
 /* ---- Berserker Unchained: a master loses control, and the servant runs wild ---- */
 function startBerserk() {
   // a Berserker breaks loose; with none left, the Grail's mud takes the most wounded servant instead and returns it as an Alter
@@ -3214,6 +3232,103 @@ function upgHealMul(team) { return 1 + 0.5 * upg(team, 'spring'); }
 function upgManaMul(m) { var r = upg(m.team, 'well'); return r && inOwnHome(m) ? 1 + r : 1; }
 function upgMom(f) { return !f.def.isMaster && upg(f.team, 'well') >= 2 && inOwnHome(f) ? 1.2 : 1; }
 function upgDamageTaken(def) { return def.def.isMaster && upg(def.team, 'bulwark') >= 2 && inOwnHome(def) ? 0.75 : 1; }
+/* ---- the War Board and the False Death (2.0 update 11) ----
+   G.board[team][idx] = [st, src, t, x, y]: what that team believes about each rival fighter.
+     st: 1 alive, 2 fallen. src: 0 unknown, 1 seen, 2 felt (a field or the stigmata), 3 ally (a pact partner), 4 Church notice, 5 rumor, 6 a battle site read.
+   A death seen is known at once; everywhere else it reaches the board as a Church notice BOARD.notice[0]..[1] s later, and the
+   False Death sends the very same notice. The AI is fooled the same way: a ghosted team is unknown to it (ghosted in knowsExact). */
+var BOARD = { tick: 0.5, notice: [20, 60], seeDeath: 1300, rumor: 60 };
+var FD = { hp: 0.55, witness: 900, hide: 12, near: 220, rest: 30 };
+var BSRC = { unknown: 0, seen: 1, felt: 2, ally: 3, church: 4, rumor: 5, site: 6 };
+function boardOn() { return !!(G && G.mode === 'war' && !G.quick && G.clock); }
+function initBoard() {
+  G.board = {}; G.boardQ = []; G.boardT = 0; G.fd = { used: false, team: -1, idx: -1, seen: {}, until: 0, rumorAt: 0 };
+  G.f.forEach(function (f) { if (!G.board[f.team]) G.board[f.team] = {}; });
+  for (var t in G.board) G.f.forEach(function (e) { if (e.team !== +t) G.board[t][e.idx] = [1, 0, 0, 0, 0]; });
+}
+function boardSet(t, e, st, src, x, y) { var B = G.board && G.board[t]; if (!B || e.team === t) return; B[e.idx] = [st, src, Math.round(G.time), Math.round(x === undefined ? e.x : x), Math.round(y === undefined ? e.y : y)]; }
+function teamAlive(t) { return G.f.some(function (f) { return f.team === t && f.st !== 'dead'; }); }
+function boardTick(dt) {
+  if (!G.board) return;
+  // Church notices and rumors come due
+  for (var i = G.boardQ.length - 1; i >= 0; i--) { var q = G.boardQ[i]; if (G.time < q.at) continue; G.boardQ.splice(i, 1); boardNotice(q); }
+  fdTick();
+  G.boardT -= dt; if (G.boardT > 0) return; G.boardT = BOARD.tick;
+  for (var t in G.board) {
+    t = +t; if (!teamAlive(t)) continue; var me = G.f.filter(function (f) { return f.team === t && f.st !== 'dead'; });
+    G.f.forEach(function (e) {
+      if (e.team === t || e.st === 'dead' || e.spirit === 2 || e.resc) return;
+      if (fdHidden(t, e) && me.some(function (m) { return sameZone(m, e) && dist(m, e) < FD.near; })) fdSeenBy(t, 'seen'); // seen alive up close
+      var ent = G.board[t][e.idx]; if (ent && ent[0] === 2 && fdHidden(t, e)) return; // believed dead
+      if (pactTeams(t, e.team)) { boardSet(t, e, 1, BSRC.ally); return; }
+      if (!me.some(function (m) { return knowsExact(m, e); })) return;
+      var felt = (G.seenBy && G.seenBy[t] && G.seenBy[t][e.idx] > G.time && !me.some(function (m) { return sameZone(m, e) && dist(m, e) < senseRange(); })) || stigSees(me[0], e) || (G.clock.final && !me.some(function (m) { return sameZone(m, e) && dist(m, e) < senseRange(); }));
+      boardSet(t, e, 1, felt ? BSRC.felt : BSRC.seen);
+    });
+  }
+}
+function seesAt(t, x, y, z) { return G.f.some(function (m) { return m.team === t && m.st !== 'dead' && m.spirit !== 2 && Math.hypot(m.x - x, m.y - y) < BOARD.seeDeath && (!z || sameZone(m, z)); }); }
+// a fighter died (or seemed to): witnesses know now, everyone else hears from the Church later
+function boardDeath(f, fake) {
+  if (!G.board) return; var told = [];
+  for (var t in G.board) { t = +t; if (t === f.team) continue; if (seesAt(t, f.x, f.y, f)) { boardSet(t, f, 2, BSRC.seen); told.push(t); } }
+  G.boardQ.push({ at: G.time + BOARD.notice[0] + rnd() * (BOARD.notice[1] - BOARD.notice[0]), kind: 'death', idx: f.idx, fake: !!fake, x: Math.round(f.x), y: Math.round(f.y) });
+  return told;
+}
+function boardNotice(q) {
+  var f = G.f[q.idx]; if (!f) return;
+  if (q.kind === 'death') {
+    if (q.fake && !(G.fd.until > G.time)) return; // the ruse was already seen through
+    var teams = [];
+    for (var t in G.board) { t = +t; if (t === f.team) continue; var ent = G.board[t][f.idx]; if (q.fake && G.fd.seen[t]) continue; if (!ent || ent[0] !== 2) { boardSet(t, f, 2, BSRC.church, q.x, q.y); teams.push(t); } }
+    FX.event('notice', { f: f, teams: teams });
+  } else if (q.kind === 'alive') { fdEnd('rumor'); }
+}
+/* ---- the False Death: an Assassin who takes a heavy blow before another team at night "dies" there ---- */
+function fdTry(att, def, a) {
+  if (!boardOn() || G.fd.used || def.def.isMaster || def.def.cls !== 'Assassin' || def.st === 'dead' || isDay() || G.clock.final) return false;
+  if (!masterOf(def.team) || def.hp > def.def.hp * FD.hp || !(a.power >= 2 || a.key === 'np')) return false;
+  var alive = {}; G.f.forEach(function (f) { if (f.st !== 'dead') alive[trueTeamOf(f)] = 1; }); if (Object.keys(alive).length < 3) return false;
+  var wit = G.f.some(function (o) { return o.team !== def.team && o.st !== 'dead' && sameZone(o, def) && dist(o, def) < FD.witness; }); if (!wit) return false;
+  falseDeath(def); return true;
+}
+function falseDeath(h) {
+  var t = h.team, c = G.clock, until = G.time + (c.len - c.t) + CLOCK.day; // until the next dusk
+  G.fd = { used: true, team: t, idx: h.idx, seen: {}, until: until, rumorAt: 0, x: Math.round(h.x), y: Math.round(h.y) };
+  G.ghost = G.ghost || {}; G.ghost[t] = until; G.expo[t] = 0; G.reveal[t] = 0;
+  for (var q in G.tn) if (+q !== t) delete G.tn[q][h.def.id];
+  for (var s in G.seenBy) if (+s !== t) G.f.forEach(function (f) { if (f.team === t) delete G.seenBy[s][f.idx]; });
+  G.f.forEach(function (f) { if (f.team !== t && f.lock && f.lock.team === t) f.lock = null; }); G.f.forEach(pickTarget);
+  FX.fx('falseDeath', h.x, h.y, h); FX.chron('kill', { f: h, by: h.lastHit ? h.lastHit.by : null, cause: 'combat', np: '', fake: true });
+  boardDeath(h, true);
+  // the body dissolves where it fell; the Assassin slips away in spirit form
+  h.st = 'idle'; h.act = null; h.spirit = 2; h.cnc = true; h.fdHideT = G.time + FD.hide; if (G.ai[h.idx]) { h.restUntil = G.time + FD.rest; h.recover = true; } // an AI Assassin slips home to rest, unseen h.iframes = Math.max(h.iframes || 0, 0.6);
+  G.traces.push({ x: h.x, y: h.y, t: G.time, sv: [h.def.id], teams: [t], fd: t });
+  FX.event('falsedeath', { team: t, f: h });
+}
+function fdHidden(t, e) { return !!(G.fd && G.fd.until > G.time && e.team === G.fd.team && !G.fd.seen[t]); }
+// seen alive: striking someone gives it away to that team at once, and to everyone else by rumor a minute later
+function fdSeenBy(t, how) {
+  if (!(G.fd && G.fd.until > G.time) || t === G.fd.team || G.fd.seen[t]) return;
+  G.fd.seen[t] = how || 'seen'; var h = G.f[G.fd.idx]; if (h && h.st !== 'dead') boardSet(t, h, 1, how === 'site' ? BSRC.site : BSRC.seen);
+  if (!G.fd.rumorAt) { G.fd.rumorAt = G.time + BOARD.rumor; G.boardQ.push({ at: G.fd.rumorAt, kind: 'alive', idx: G.fd.idx }); }
+  FX.event('fdSeen', { team: t, f: h, how: how || 'seen' });
+}
+function fdHit(att, def) { if (!(G.fd && G.fd.until > G.time) || !att || def.team === att.team) return; if (att.team === G.fd.team) fdSeenBy(def.team, 'seen'); else if (def.team === G.fd.team) fdSeenBy(att.team, 'seen'); }
+function fdEnd(why) {
+  if (!(G.fd && G.fd.until > G.time)) return; var h = G.f[G.fd.idx];
+  G.fd.until = 0; if (G.ghost) G.ghost[G.fd.team] = 0;
+  if (h && h.st !== 'dead') for (var t in G.board) { t = +t; if (t !== h.team && !G.fd.seen[t]) boardSet(t, h, 1, BSRC.rumor); }
+  FX.event('fdEnd', { team: G.fd.team, f: h, why: why });
+}
+function fdTick() {
+  if (!G.fd || !G.fd.until) return;
+  var h = G.f[G.fd.idx];
+  if (G.time >= G.fd.until || !h || h.st === 'dead') { fdEnd('dusk'); return; }
+}
+// the Einzbern vessel always knows how many servants the Grail still waits for
+function grailWaits() { return Math.max(0, servantsAlive().length - 1); }
+function einzbern(t) { return G.f.some(function (f) { return f.team === t && f.def.isMaster && (f.def.id === 'irisviel' || f.def.id === 'illya'); }); }
 /* ---- second batch of events: the Demolition, the Shadow, the Festival; and the Great Cavern as a fourth final site ---- */
 var EVT2 = {
   demo: { charges: 3, ring: 230, plant: 4, disarm: 5, dur: 150, fuse: 20, need: 2, blastR: 460, blastDmg: 45 },
@@ -4416,7 +4531,7 @@ function aiMaster(ai, dt) {
 }
 function simStep(dt) {
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
-  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt);
+  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt);
   G.f.forEach(function (f) { if (f.st !== 'dead' && (!f.foe || f.foe.st === 'dead' || G.f.length > 2)) pickTarget(f); });
   turnTick();
   for (var i = 0; i < G.f.length; i++) if (G.ai[i]) { if (G.ai[i].f.trueTeam !== undefined) aiTurned(G.ai[i], dt); else if (G.mode === 'war') aiWar(G.ai[i], dt); else aiTick(G.ai[i], dt); }
@@ -7335,7 +7450,7 @@ FX.event = function (kind, d, msg) {
   else if (kind === 'horror') { if (d.culprit === my) FX.banner('Your Caster’s horror rises', 'It feeds your master and will not touch your team. Keep the others busy until dawn.'); else FX.banner('A Horror Rises from the River', 'A giant familiar climbs the Mion toward the Fuyuki Bridge. Every team near it is in truce. Bring it down before dawn, or the whole city sees it.'); FX.snd('npcast', { x: 6000, y: 3000, idx: -1, def: SERV.gilles }, SERV.gilles.A.np); }
   else if (kind === 'horrorDown') { if (d.team === my) FX.banner('The horror falls', 'Your blows did the most. A Command Seal, and the city’s gratitude.'); else FX.banner('The horror falls', (d.team >= 0 ? teamName(d.team) + ' dealt the final share.' : 'The river is quiet again.')); }
   else if (kind === 'horrorDawn') FX.banner('Dawn finds the horror still standing', 'The whole city saw it. Every team is under suspicion.');
-  else if (kind === 'falsedeath') { if (mine) FX.banner('The world believes you dead', 'Your servant fell before witnesses, or seemed to. Until dawn, no one knows you are alive.'); else FX.banner(d.f.def.cls + ' has fallen', 'Struck down before witnesses at ' + teamName(d.team).replace('’s team', '’s door') + '. Or so it seems.'); }
+  else if (kind === 'falsedeath') { if (mine) FX.banner('The world believes you dead', 'Your servant fell before witnesses, or seemed to, and slipped away unseen. Until the next dusk no one knows you are alive, unless they see it strike, read the battle site, or feel it.'); }
   else if (kind === 'taint') { var tn = knownName(d.f); if (mine) FX.banner('The Grail takes your servant', 'Black mud rose and swallowed it. It returns as an Alter: stronger, maddened, deaf to your orders, for a while. The Grail is corrupted, and whoever wins will inherit that.'); else FX.banner('The Grail\u2019s Taint', 'Black mud swallows ' + tn + ' and returns it as an Alter, maddened and stronger. The Grail is corrupted: it will descend black.'); FX.snd('marble:ubw', { x: d.f.x, y: d.f.y, idx: -1 }); }
   else if (kind === 'berserk') { if (mine) FX.banner('Your servant breaks loose', 'It hits harder and burns itself out, and it will not heed your orders. Everyone can see it.'); else FX.banner('Berserker Unchained', knownName(d.f) + ' of ' + teamName(d.team) + ' has broken its master’s control. Everyone can see it.'); }
   else if (kind === 'school') { if (d.culprit === my) FX.banner('Your Rider seals the school', 'The bounded field drains everyone inside and feeds your master. Keep the circles standing.'); else FX.banner('Homurahara Academy Is Sealed', 'A blood-red bounded field drains everyone inside. No one can enter or leave until the three circles are broken.'); FX.snd('marble:ubw', { x: d.x, y: d.y, idx: -1 }); }
@@ -9249,6 +9364,89 @@ showEnd = function () {
   list.forEach(function (e) { if (e.ph !== ph) { ph = e.ph; html += '<li class="ph">' + esc(ph) + '</li>'; } html += '<li style="--c:' + e.col + '">' + esc(e.text) + '</li>'; });
   el.innerHTML = html + '</ol>'; el.hidden = false;
 };
+/* ---- the War Board (2.0 update 11): what your side believes about every team. Button beside the menu, or key I.
+   Seen is solid; felt, ally and a battle site read are firm; Church notices and rumors are faded, because they can be wrong. ---- */
+var BOARD_SRC = ['unknown', 'seen', 'felt', 'ally', 'Church notice', 'rumor', 'battle site'];
+var WB = { open: false, t: 0 };
+function wbPlace(x, y) {
+  if (!MAP.cityW) return '';
+  if (x >= MAP.cityW) { var r = roomAt(x, y); return r ? r.name : ''; }
+  var best = null, bd = 1400; MAP.b.forEach(function (b) { if (!b.name) return; var d = Math.hypot(b.x - x, b.y - y); if (d < bd) { bd = d; best = b; } });
+  return best ? (bd < 500 ? 'at ' : 'near ') + best.name : 'the streets of Fuyuki';
+}
+function wbAgo(t) { var s = Math.max(0, Math.round(G.time - t)); return s < 5 ? 'just now' : s < 90 ? s + 's ago' : Math.round(s / 60) + ' min ago'; }
+function wbName(f, me) { return f.def.isMaster ? shortName(f.def.name) : (f.team === me.team || trueName(me.team, f) ? f.def.name : 'The ' + f.def.cls); }
+function wbHTML() {
+  var me = G.f[MEI], B = (G.board && G.board[me.team]) || {}, teams = [];
+  G.f.forEach(function (f) { if (teams.indexOf(f.team) < 0) teams.push(f.team); });
+  teams.sort(function (a, b) { return (a === me.team ? -1 : 0) - (b === me.team ? -1 : 0) || a - b; });
+  var h = '<div class="wb-h"><b>War Board</b><small>' + esc(G.clock ? (G.clock.phase === 'day' ? 'Day ' : 'Night ') + G.clock.n : '') + '</small><button type="button" class="wb-x" data-wbclose="1" aria-label="Close the War Board">&times;</button></div>';
+  if (einzbern(me.team)) h += '<div class="wb-grail">The Grail waits for ' + grailWaits() + ' more.</div>';
+  teams.forEach(function (t) {
+    var own = t === me.team, ff = G.f.filter(function (f) { return f.team === t; }), ally = !own && pactTeams(me.team, t), ex = Math.round(G.expo[t] || 0);
+    h += '<div class="wb-team' + (own ? ' own' : '') + '"><div class="wb-tn">' + esc(own ? 'Your team' : teamName(t)) + (ally ? ' <i class="wb-pact">pact</i>' : '') + (ex > 0 && !own ? ' <i class="wb-ex" title="How much the city has seen of them">seen by the city ' + ex + '%</i>' : '') + (own && G.fd && G.fd.until > G.time && G.fd.team === t ? ' <i class="wb-bd">believed dead</i>' : '') + '</div>';
+    ff.forEach(function (f) {
+      var e, st, src, line = '', cls = '';
+      if (own) { st = f.st === 'dead' ? 'Fallen' : 'Alive'; cls = f.st === 'dead' ? 'dead' : 'live'; line = f.st === 'dead' ? '' : wbPlace(f.x, f.y); }
+      else {
+        e = B[f.idx] || [1, 0, 0, 0, 0]; st = e[0] === 2 ? 'Fallen' : 'Alive'; src = e[1];
+        cls = (e[0] === 2 ? 'dead' : 'live') + (src === 4 || src === 5 ? ' soft' : src === 0 ? ' unk' : '');
+        line = src === 0 ? 'no word yet' : BOARD_SRC[src] + ' ' + wbAgo(e[2]) + (e[0] === 1 && src !== 4 ? ' · ' + wbPlace(e[3], e[4]) : '');
+      }
+      var tip = !own && !f.def.isMaster && trueName(me.team, f) && typeof TN_TIPS !== 'undefined' && TN_TIPS[f.def.id] ? '<div class="wb-tip">' + esc(f.A.np.name + ': ' + TN_TIPS[f.def.id]) + '</div>' : '';
+      h += '<div class="wb-f ' + cls + '"><span class="wb-n" style="--c:' + f.def.col + '">' + esc(wbName(f, me)) + '</span><span class="wb-st">' + st + '</span><div class="wb-l">' + esc(line) + '</div>' + tip + '</div>';
+    });
+    h += '</div>';
+  });
+  return h;
+}
+function wbEl() {
+  var el = $('#warBoard'); if (el) return el;
+  el = document.createElement('div'); el.id = 'warBoard'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'War Board');
+  ($('#duel') || document.body).appendChild(el);
+  var top = $('#menuT'); if (top && !$('#boardT')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'boardT'; b.setAttribute('aria-label', 'War Board (I)'); b.title = 'War Board (I)'; b.textContent = 'Board'; top.parentNode.insertBefore(b, top); b.addEventListener('click', function (ev) { ev.stopPropagation(); wbToggle(); }); }
+  return el;
+}
+function wbOk() { return !!(G && running && G.mode === 'war' && !G.quick && G.clock && G.f[MEI]); }
+function wbToggle(on) {
+  var el = wbEl(); WB.open = on === undefined ? !WB.open : !!on; if (!wbOk()) WB.open = false;
+  el.hidden = !WB.open; if (WB.open) { el.innerHTML = wbHTML(); WB.t = performance.now(); }
+}
+function wbTick() {
+  var b = $('#boardT'); if (!b && wbOk()) { wbEl(); b = $('#boardT'); }
+  if (b) b.hidden = !wbOk();
+  if (WB.open && !wbOk()) wbToggle(false);
+  if (WB.open && performance.now() - WB.t > 500) { $('#warBoard').innerHTML = wbHTML(); WB.t = performance.now(); }
+  requestAnimationFrame(wbTick);
+}
+requestAnimationFrame(wbTick);
+document.addEventListener('keydown', function (e) {
+  if (e.repeat || !wbOk()) return; var tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
+  if (e.key === 'i' || e.key === 'I') { wbToggle(); e.preventDefault(); }
+  else if (WB.open && e.key === 'Escape') wbToggle(false);
+});
+// closes on input elsewhere
+document.addEventListener('pointerdown', function (e) { if (!WB.open) return; if (e.target.closest && (e.target.closest('#warBoard') || e.target.closest('#boardT'))) { if (e.target.closest('[data-wbclose]')) wbToggle(false); return; } wbToggle(false); }, true);
+/* ---- what the board's events say ---- */
+var wbEv0 = FX.event;
+FX.event = function (kind, d) {
+  if (kind === 'notice') { var me = G && G.f[MEI]; if (me && d && d.f && d.teams && d.teams.indexOf(me.team) >= 0) note('The Church records a death: ' + (d.f.def.isMaster ? shortName(d.f.def.name) + ', a master,' : (trueName(me.team, d.f) ? d.f.def.name : 'the ' + d.f.def.cls)) + ' has fallen.', '#c9a2ff'); return; }
+  if (kind === 'fdSeen') { var m2 = G && G.f[MEI]; if (m2 && d && d.f && d.team === m2.team) FX.banner('It still lives', (d.how === 'site' ? 'No Saint Graph returned to the Grail from that site: only a mask lies there. ' : 'You saw it strike. ') + 'The ' + d.f.def.cls + ' you thought dead is alive.'); else if (m2 && d && d.f && d.f.team === m2.team) note('Your ruse is seen through by ' + teamName(d.team) + '.', '#f0a85a'); return; }
+  if (kind === 'fdEnd') { var m3 = G && G.f[MEI]; if (m3 && d && d.f && d.f.st !== 'dead') { if (d.f.team === m3.team) note('The world learns your servant lives.', '#f0a85a'); else if (!(G.fd && G.fd.seen && G.fd.seen[m3.team])) note('Rumor: the ' + d.f.def.cls + ' thought dead walks again.', '#e9e4d3'); } return; }
+  return wbEv0.apply(this, arguments);
+};
+// the chronicle tells the truth about the ruse
+var wbChron0 = FX.chron;
+FX.chron = function (kind, d) {
+  if (kind === 'kill' && d && d.fake) { if (typeof chronAdd === 'function' && tnWar()) chronAdd('kill', chronWho(d.f) + ' seemed to fall' + (d.by ? ' to ' + chronWho(d.by) : '') + ', and slipped away: a False Death.', '#c9a2ff'); return; }
+  return wbChron0.apply(this, arguments);
+};
+// the False Death looks like a death: the killing flash where it fell, then the shimmer of a servant leaving
+var wbFx0 = FX.fx;
+FX.fx = function (name, x, y, f) {
+  if (name === 'falseDeath') { wbFx0.call(this, 'kill', x, y, f); wbFx0.call(this, 'spiritIn', x, y, f); return; }
+  return wbFx0.apply(this, arguments);
+};
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and
    netsync work unchanged. One socket per game code carries all of its rooms; presence patches are coalesced and
@@ -9591,7 +9789,7 @@ var FAST_FLAGS = ['guarding', 'hid', 'cnc', 'inM'];
 var NST2 = ['idle', 'wind', 'act', 'rec', 'stag', 'dodge', 'counter', 'dead', 'move'];
 var MED_SKIP = { idx: 1, def: 1, A: 1, inp: 1, buf: 1, nav: 1, patrol: 1, patrolT: 1, hunt: 1, huntT: 1, stat: 1, act: 1, st: 1, key: 1, anchor: 1, home: 1, foe: 0, nx: 1, ny: 1, sface: 1 }; // nx, ny, sface: the guest's own interpolation targets, never sent by the host
 FAST.concat(FAST_FLAGS).forEach(function (k) { MED_SKIP[k] = 1; });
-var G_SKIP = { f: 1, proj: 1, zones: 1, ai: 1, civ: 1, mobs: 1, noise: 1, seed: 1, homes: 1, circles: 1, marble: 1, time: 1, hitstop: 1, traces: 1, deck: 1, pactHate: 1, pactAsk: 1, pactT: 1, pactCd: 1, pactLog: 1, mode: 1, quick: 1 };
+var G_SKIP = { f: 1, proj: 1, zones: 1, ai: 1, civ: 1, mobs: 1, noise: 1, seed: 1, homes: 1, circles: 1, marble: 1, time: 1, hitstop: 1, traces: 1, deck: 1, pactHate: 1, pactAsk: 1, pactT: 1, pactCd: 1, pactLog: 1, mode: 1, quick: 1, board: 1, boardQ: 1, boardT: 1 };
 // every attack table the fighters in this war can use gets a number, the same on every machine
 function nsRegistry() {
   NS.reg = []; var seen = [];
@@ -9653,14 +9851,16 @@ function nsSlowParts() {
   // the war itself, packed into as many rooms as it needs (up to three)
   var parts = [{}, {}, {}], sz = [0, 0, 0];
   var keys = Object.keys(G).filter(function (k) { return !G_SKIP[k] && typeof G[k] !== 'function'; });
-  keys.push('$map'); keys.push('$stat');
+  keys.push('$map'); keys.push('$stat'); if (G.board) keys.push('$board');
   keys.forEach(function (k) {
-    var v = k === '$map' ? nsMapMods() : k === '$stat' ? nsStats() : nenc(G[k], 0), s = nsSize(v) + k.length + 4;
+    var v = k === '$map' ? nsMapMods() : k === '$stat' ? nsStats() : k === '$board' ? nsBoards() : nenc(G[k], 0), s = nsSize(v) + k.length + 4;
     for (var i = 0; i < 3; i++) if (sz[i] + s < NS.max - 60) { parts[i][k] = v; sz[i] += s; return; }
     NET.dropped = k; // too big this time: try again next round
   });
   return parts;
 }
+// the War Board goes out only for teams a person plays (each guest reads its own team's)
+function nsBoards() { var o = {}; G.f.forEach(function (f, i) { if (!G.ai[i] && G.board[f.team]) o[f.team] = G.board[f.team]; }); return o; }
 function nsStats() { var o = {}; G.f.forEach(function (f, i) { if (f.humanTag || i === MEI) o[i] = f.stat; }); return o; }
 // buildings that changed during the war (estates, rubble, backup safehouses) and the doors that go with them
 function nsMapMods() {
@@ -9735,6 +9935,7 @@ function nsApplySlow(p) {
   if (!p || !G) return;
   Object.keys(p).forEach(function (k) {
     if (k === '$map') return nsApplyMap(p[k]);
+    if (k === '$board') { G.board = G.board || {}; Object.keys(p[k] || {}).forEach(function (t) { G.board[t] = p[k][t]; }); return; }
     if (k === '$stat') { Object.keys(p[k] || {}).forEach(function (i) { if (G.f[i] && p[k][i]) G.f[i].stat = p[k][i]; }); return; }
     G[k] = ndec(p[k]);
   });
@@ -10134,7 +10335,7 @@ var DEVON = typeof DEV_BUILD !== 'undefined' && DEV_BUILD;
 var DEVST = { open: false, god: false, frozen: null, iv: null };
 var DEV_EVENTS = [
   ['night', 'challenge', 'Challenge at the docks'], ['night', 'bounty', 'Church Bounty'], ['night', 'horror', 'Horror in the River'],
-  ['night', 'falsedeath', 'False Death'], ['night', 'berserk', 'Berserker Unchained / Taint'], ['night', 'demo', 'Demolition'], ['night', 'shadow', 'The Shadow'],
+  ['night', 'falsedeath', 'False Death (a rival Assassin beside you)'], ['night', 'berserk', 'Berserker Unchained / Taint'], ['night', 'demo', 'Demolition'], ['night', 'shadow', 'The Shadow'],
   ['day', 'school', 'Sealed School'], ['day', 'banquet', "King's Banquet"], ['day', 'summons', "Overseer's Summons"], ['day', 'festival', 'Festival']
 ];
 var DEV_PLACES = [
@@ -10158,16 +10359,22 @@ function devPhase(ph, n) {
   FX.phase(ph === 'grail' ? 'grail' : ph, c.n, ph === 'grail');
   devSay(ph === 'grail' ? 'Midnight: the Grail descends.' : (ph === 'day' ? 'Day ' : 'Night ') + c.n + ', no event dealt. Start one below.');
 }
+// the False Death is no longer dealt from the deck: stage it on a rival servant (an Assassin if there is one) beside you
+function devFalseDeath() {
+  var me = G.f[MEI], pool = G.f.filter(function (f) { return f.team !== me.team && !f.def.isMaster && f.st !== 'dead' && masterOf(f.team); }), h = pool.filter(function (f) { return f.def.cls === 'Assassin'; })[0] || pool[0];
+  if (!h) throw new Error('no rival servant');
+  h.x = me.x + 220; h.y = me.y; h.inM = me.inM; h.spirit = 0; G.fd.used = false; G.fd.until = 0; falseDeath(h);
+}
 function devEvent(k) {
   if (devOnline()) return;
   if (!devInWar()) return; var c = G.clock, row = DEV_EVENTS.filter(function (e) { return e[1] === k; })[0];
   if (row[0] === 'day' && (c.phase !== 'day' || c.final)) devPhase('day', c.n + (c.phase === 'night' ? 1 : 0));
   if (row[0] === 'night' && (c.phase !== 'night' || c.final)) devPhase('night', Math.min(c.n, c.nights - 1) || 1);
   if (G.event) endEvent(null);
-  var fn = { challenge: startChallenge, bounty: startBounty, horror: startHorror, falsedeath: startFalseDeath, berserk: startBerserk, demo: startDemolition, shadow: startShadow, school: startSchool, banquet: startBanquet, summons: startSummons, festival: startFestival }[k];
+  var fn = { challenge: startChallenge, bounty: startBounty, horror: startHorror, falsedeath: devFalseDeath, berserk: startBerserk, demo: startDemolition, shadow: startShadow, school: startSchool, banquet: startBanquet, summons: startSummons, festival: startFestival }[k];
   try { fn(); } catch (e) { devSay(row[2] + ' failed: ' + e.message); return; }
   c.pending = null;
-  var on = G.event || (k === 'festival' && G.festival) || (G.tasks || []).some(function (t) { return t.kind === k; });
+  var on = G.event || (k === 'festival' && G.festival) || (k === 'falsedeath' && G.fd && G.fd.until > G.time) || (G.tasks || []).some(function (t) { return t.kind === k; });
   devSay(on ? row[2] + ' started.' : row[2] + " could not start now (it needs conditions this war doesn't have yet).");
 }
 function devGoTo(where) {
@@ -10278,7 +10485,7 @@ $('#snd').addEventListener('click', function () { AUD.on = !AUD.on; try { localS
 syncSnd();
 renderSetup(); renderNet(); shellBoot();
 requestAnimationFrame(frame);
-window.__duel = { get MAP() { return MAP; }, get DOWN() { return DOWN; }, get talk() { return typeof DOWNRUN !== 'undefined' && DOWNRUN ? DOWNRUN.lines.map(function (l) { return l[1]; }) : null; }, mapShot: function (sc, x0, y0, w, h, id) { var m = MAPS[id || 'city'], c = document.createElement('canvas'); x0 = x0 || 0; y0 = y0 || 0; w = w || (m.cityW || m.w); h = h || m.h; c.width = Math.round(w * sc); c.height = Math.round(h * sc); var g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x0, -y0); var vr0 = VIEWR; VIEWR = { x0: x0, y0: y0, x1: x0 + w, y1: y0 + h }; var M0 = MAP; MAP = m; try { drawFloor(g, m); m.b.forEach(function (b, i) { drawBlock(g, b, i, m); }); (m.o || []).forEach(function (p) { drawObs(g, p); }); if (m.theme === 'city' && typeof drawOverhead === 'function') try { drawOverhead(g); } catch (e) {} } finally { VIEWR = vr0; MAP = M0; } return c.toDataURL('image/png'); }, thumb: thumb, ids: ORDER, net: { resolve: function () { netHostResolve(); }, self: function () { return netSelfPeer(); }, guests: function () { return netGuests().map(function (p) { return [p.peer, JSON.stringify(p.presence.req)]; }); } }, get G() { return G; }, get NET() { return NET; }, get MEI() { return MEI; }, get INTRO() { return INTRO; }, skipIntro: skipIntro, CFG: CFG, cam: cam, FX: FX, ev: { hurt: hurt, civStruck: civStruck, startSchool: startSchool, grantPerk: grantPerk, sendExecutors: sendExecutors, formPact: formPact, gilBetrayTick: gilBetrayTick, startHorror: startHorror, startBerserk: startBerserk, startFalseDeath: startFalseDeath, startBanquet: startBanquet, startGrail: startGrail, startChallenge: startChallenge, startDemolition: startDemolition, startShadow: startShadow, startFestival: startFestival, cavernSite: cavernSite, ruleBreak: ruleBreak }, netApplyInputs: netApplyInputs, simStep: simStep, STEP: STEP, startMatch: startMatch,
+window.__duel = { get MAP() { return MAP; }, get DOWN() { return DOWN; }, get talk() { return typeof DOWNRUN !== 'undefined' && DOWNRUN ? DOWNRUN.lines.map(function (l) { return l[1]; }) : null; }, mapShot: function (sc, x0, y0, w, h, id) { var m = MAPS[id || 'city'], c = document.createElement('canvas'); x0 = x0 || 0; y0 = y0 || 0; w = w || (m.cityW || m.w); h = h || m.h; c.width = Math.round(w * sc); c.height = Math.round(h * sc); var g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x0, -y0); var vr0 = VIEWR; VIEWR = { x0: x0, y0: y0, x1: x0 + w, y1: y0 + h }; var M0 = MAP; MAP = m; try { drawFloor(g, m); m.b.forEach(function (b, i) { drawBlock(g, b, i, m); }); (m.o || []).forEach(function (p) { drawObs(g, p); }); if (m.theme === 'city' && typeof drawOverhead === 'function') try { drawOverhead(g); } catch (e) {} } finally { VIEWR = vr0; MAP = M0; } return c.toDataURL('image/png'); }, thumb: thumb, ids: ORDER, net: { resolve: function () { netHostResolve(); }, self: function () { return netSelfPeer(); }, guests: function () { return netGuests().map(function (p) { return [p.peer, JSON.stringify(p.presence.req)]; }); } }, get G() { return G; }, get NET() { return NET; }, get MEI() { return MEI; }, get INTRO() { return INTRO; }, skipIntro: skipIntro, CFG: CFG, cam: cam, FX: FX, ev: { hurt: hurt, civStruck: civStruck, startSchool: startSchool, grantPerk: grantPerk, sendExecutors: sendExecutors, formPact: formPact, gilBetrayTick: gilBetrayTick, startHorror: startHorror, startBerserk: startBerserk, startFalseDeath: devFalseDeath, startBanquet: startBanquet, startGrail: startGrail, startChallenge: startChallenge, startDemolition: startDemolition, startShadow: startShadow, startFestival: startFestival, cavernSite: cavernSite, ruleBreak: ruleBreak }, netApplyInputs: netApplyInputs, simStep: simStep, STEP: STEP, startMatch: startMatch,
   // the effects lab: one fighter performs an action against a still target on the Training Hall (for screenshots)
   fxLab: function (id, key, foeId, d) { var D = function (k) { return MASTERS[k] || SERV_DUEL[k]; }; MEI = 0; NET.mirror = false; newGame([D(id), D(foeId || 'leonidas')], { map: 'arena', mode: 'duel' }); G.ai = [null, null]; enterGame(0); band.t = 0; INTRO = null; var f = G.f[0], o = G.f[1]; f.x = 640; f.y = 560; o.x = 640 + (d || 230); o.y = 560; f.face = 0; o.face = Math.PI; f.foe = o; o.foe = f; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; f.mp = 999; cam.x = f.x + (d || 230) / 2; cam.y = f.y; if (key) startAct(f, key); return { f: f.def.id, act: f.act && f.act.name }; },
   fxAct: function (key) { var f = G.f[0]; f.st = 'idle'; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; startAct(f, key); }, audioTest: audioTest, sounds: Object.keys(SND) };
