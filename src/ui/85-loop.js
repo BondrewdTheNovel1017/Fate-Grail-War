@@ -36,6 +36,7 @@ function hud() {
   if (a.def.mag) { lt.textContent = a.reloadT > 0 ? 'Reloading' : (a.ammo === undefined ? a.def.mag.size : a.ammo) + '/' + a.def.mag.size; ht.textContent = a.reloadT > 0 ? 'Reloading' : 'burst'; } else
   if (a.A.arms) { lt.textContent = a.armT > 0 ? a.A.arms[a.arm].name + ' ' + Math.ceil(a.armT) : 'Fists'; ht.textContent = 'hold'; } else
   if (ls) { var ni = (a.st === 'rec' && a.key === 'light') ? Math.min(a.combo + 1, ls.length - 1) : 0; lt.textContent = ls[ni].tag; ht.textContent = a.A.heavy.tag + ' \u00B7 hold'; } else { lt.textContent = ''; ht.textContent = 'hold'; }
+  if (a.st === 'rec' && a.key === 'light' && typeof stringKind === 'function') { var nk = stringKind(a, a.combo + 1); if (nk) ht.textContent = STRINGS[a.def.id][nk][0]; } // the heavy here becomes this string
 }
 function showEnd() {
   endShown = true; var a = G.f[MEI], w = G.winner || a, win = w.team === a.team;

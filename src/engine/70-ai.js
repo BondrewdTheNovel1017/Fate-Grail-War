@@ -162,6 +162,11 @@ function aiTick(ai, dt) {
   inp.mx = mx; inp.my = my;
   // --- offence ---
   if (f.st === 'rec' && f.key === 'light' && ai.comboLeft > 0 && f.t >= f.recDur * 0.5) { press(f, 'light'); ai.comboLeft--; }
+  // combat strings (2.0 update 14): at the end of a planned chain the AI often follows with the heavy, which becomes that chain's string
+  else if (f.st === 'rec' && f.key === 'light' && ai.comboLeft <= 0 && ai.strAt !== f.atkId && f.t >= f.recDur * STR.window) {
+    ai.strAt = f.atkId; var skA = stringKind(f, f.combo + 1);
+    if (skA && f.sta > 25 && Math.random() < (0.3 + 0.35 * cfg.skill) * (skA === 'f' ? 1 : 0.8)) { var sa = stringAct(f, skA), reachS = (sa.kind === 'melee' || sa.kind === 'aoe' || sa.kind === 'pulses') ? (sa.r || sa.reach || 100) + (sa.lunge || 0) + FR + 30 : sa.kind === 'charge' ? sa.dist : (sa.range || 600) * 0.9; if (d <= reachS) press(f, 'heavy'); }
+  }
   if (f.brokenT > 0 && f.st === 'idle') { inp.mx = -Math.cos(toO) * 0.8; inp.my = -Math.sin(toO) * 0.8; }
   if (A.np.aiUse === 'stalk' && stalkTick(f)) return;
   if (A.skill.kind === 'fade' && f.cd <= 0 && f.st === 'idle' && o.def.ranged !== false && d > 160 && !(f.fadeT > 0) && fadeAllowed(f) && Math.random() < 0.03) { press(f, 'skill'); return; }

@@ -559,3 +559,10 @@ body.ingame .hud.war .hc.me .bar.sta { height: 6px; }
 #warBoard .wb-f.soft { opacity: .62; } #warBoard .wb-f.unk .wb-st { color: #8fa3b5; }
 #warBoard .wb-l { grid-column: 1 / -1; color: #8fa3b5; font-size: 11.5px; }
 #warBoard .wb-tip { grid-column: 1 / -1; color: #ffe6a8; font-size: 11.5px; margin-top: 1px; }
+/* combat strings on the character pages (2.0 update 14) */
+.fstrs { margin-top: 10px; }
+.fstrs .fstr-h { display: block; letter-spacing: .14em; text-transform: uppercase; font-size: 11px; opacity: .7; margin-bottom: 4px; }
+.fstr { padding: 3px 0; font-size: 12.5px; line-height: 1.35; }
+.fstr small { display: block; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
+.fstr b { font-weight: 600; margin-right: 6px; }
+.fstr span { opacity: .8; }

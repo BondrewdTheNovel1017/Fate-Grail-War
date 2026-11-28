@@ -1249,3 +1249,23 @@ test('War Board and False Death: witnesses see a death at once, others hear from
   med.partner.hp = 0; E.kill(med.partner, true);
   assert.strictEqual(G.board[ric.team][med.partner.idx][0], 1, 'an unseen death is not known at once');
 });
+
+test('combat strings: a heavy after one light is the opener, after the full chain the finisher; every character has them', () => {
+  const E = loadEngine(), S = E.SERV_DUEL;
+  ['caerwyn', 'leonidas'].forEach((id) => {
+    const G = E.newGame(S[id], S.richard, { map: 'arena' }); G.ai = [null, null];
+    const [a, b] = G.f; b.x = a.x + 2000; a.sta = 100; const N = a.def.combo;
+    E.press(a, 'light'); let k = 0; while (a.st !== 'rec' && k++ < 120) E.simStep(E.STEP);
+    E.press(a, 'heavy'); for (let i = 0; i < 30 && a.key !== 'heavy'; i++) E.simStep(E.STEP);
+    assert.strictEqual(a.act.strName, E.STRINGS[id].o[0], id + ': light then heavy is the opener');
+    for (let i = 0; i < 200 && a.st !== 'idle'; i++) E.simStep(E.STEP);
+    a.sta = 100; E.press(a, 'light');
+    for (let n = 1; n < N; n++) { let j = 0; while (!(a.st === 'rec' && a.t > a.recDur * 0.55) && j++ < 200) E.simStep(E.STEP); E.press(a, 'light'); E.simStep(E.STEP); }
+    let j = 0; while (a.st !== 'rec' && j++ < 200) E.simStep(E.STEP);
+    E.press(a, 'heavy'); for (let i = 0; i < 30 && a.key !== 'heavy'; i++) E.simStep(E.STEP);
+    assert.strictEqual(a.act.strName, E.STRINGS[id].f[0], id + ': the full chain then heavy is the finisher');
+  });
+  // every character in the roster has an opener and a finisher that builds
+  const all = Object.keys(E.SERV).concat(Object.keys(E.MASTERS));
+  all.forEach((id) => { const st = E.STRINGS[id]; assert.ok(st && st.o && st.f, id + ' has strings'); const d = E.SERV[id] || E.MASTERS[id]; ['o', 'm', 'f'].forEach((k) => { if (st[k]) { const a = E.stringAct({ def: d, A: d.A }, k); assert.ok(a.wind > 0 && a.dmg >= 0 && a.kind, id + ' ' + k); } }); });
+});

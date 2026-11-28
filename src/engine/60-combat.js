@@ -152,6 +152,7 @@ function startAct(f, key) {
   var a = f.A[key];
   if (key === 'light' && f.A.lightSeq) a = f.A.lightSeq[Math.min(f.combo, f.A.lightSeq.length - 1)];
   if ((key === 'light' || key === 'heavy') && f.armT > 0 && f.arm >= 0 && f.A.arms) a = f.A.arms[f.arm][key];
+  if (key === 'heavy' && f.strNext && STRINGS[f.def.id]) a = stringAct(f, f.strNext); // a combat string: the heavy after lights becomes another move
   if ((key === 'light' || key === 'heavy') && f.brokenT > 0) { FX.text(f, 'NO BLADE'); return false; }
   if ((key === 'light' || key === 'heavy') && !canFire(f, a)) return false;
   if (f.sta <= 0 || f.exh > 0) return false;
@@ -159,6 +160,7 @@ function startAct(f, key) {
   f.hidAct = !!(f.hid && key !== 'np'); if (key === 'np') { f.hid = false; f.hidAct = false; }
   f.quietT = 0; f.hid = false; if (f.cnc) { f.cnc = false; f.cncCd = G.time + 3; }
   f.act = a; f.key = key; f.st = 'wind'; f.t = 0; f.hitDone = false; f.atkId++;
+  if (a.str) { f.chg = 0; if (a.hpCost) f.hp = Math.max(1, f.hp - a.hpCost); f.stat.strings = (f.stat.strings || 0) + 1; FX.fx('string', f.x, f.y, f); }
   if (key === 'np') f.stat.npTry = (f.stat.npTry || 0) + 1; // counted for the NP balance report
   f.sta -= a.cost; f.stDelay = 0.7;
   if (f.sta <= 0) { f.sta = 0; f.exh = 1.0; f.stDelay = 0.9; FX.snd('exhaust', f); }
@@ -220,7 +222,9 @@ function strikeInit(f) {
     if (f.ripo > 0) { mult *= 1.5; f.ripo = 0; }
     if (f.crit > 0) { mult *= 1.6; f.crit = 0; }
   }
-  if (f.key === 'heavy') mult = 1 + 0.3 * f.chg;
+  if (f.key === 'heavy') mult = a.str ? 1 : 1 + 0.3 * f.chg;
+  if (a.reveal) f.revealT = G.time + 0.6;
+  if (a.traceGrow) mult *= 1 + 0.15 * (f.traceTier || 0) + (f.ubwUsed ? 0.15 : 0);
   if (f.veilT > 0 && f.A.skill.reachMul) mult *= 1.2;
   var k = a.kind;
   if (f.key === 'light' || f.key === 'heavy') { FX.snd((k === 'proj' || k === 'volley') ? 'shoot' : k === 'rain' ? 'skill:' + f.def.id : (f.key === 'heavy' ? 'swingH' : 'swingL'), f, a); if (f.key === 'heavy' && k === 'melee') FX.fx('heavySwing', f.x, f.y, f); }
@@ -405,6 +409,10 @@ function stepF(f, dt) {
     var n2 = f.def.combo;
     if (f.key === 'light' && f.combo < n2 - 1 && f.buf.name === 'light' && f.t >= f.recDur * 0.5 && f.exh <= 0) {
       f.combo++; f.buf.name = null; var c = f.combo; startAct(f, 'light'); f.combo = c; f.curWind = f.act.wind * 0.8; f.windTotal = f.curWind;
+    }
+    else if (f.key === 'light' && f.buf.name === 'heavy' && f.t >= f.recDur * STR.window && f.exh <= 0 && f.sta > 0) {
+      // a heavy straight out of a light chain: the string for that many lights, or the plain heavy if the character has none
+      var sk = stringKind(f, f.combo + 1); f.buf.name = null; f.strNext = sk; startAct(f, 'heavy'); f.strNext = null;
     }
     else if (f.buf.name === 'dodge' && f.t >= f.recDur * 0.35 && f.sta > 0 && f.exh <= 0 && f.dodges > 0) { f.buf.name = null; startDodge(f); }
     else if (f.t >= f.recDur) { f.st = 'idle'; f.combo = 0; f.t = 0; }
