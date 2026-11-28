@@ -9,10 +9,11 @@ Each update: I build it, send it to the preview, you try it and ask for changes,
 
 **2.0-A, fix and feel:** 1 preview build and dev scenarios; 2 the truce fix (AI friendly in truces, no swings or combat lines, self-defence, warning, rings, host field off for guests); 3 clearer bars; 4 spirit form; 5 fields that matter, Outsider homes; 6 base upgrades; 7 war and Arena values; 8 NP tuning and reality marbles; 9 Fledgling and Mage killer; 10 true names and the chronicle; 11 War Board and False Death (12, the Sealed School, moved to 2.0-C at the owner's request, Nov 28: it waits for the new school building).
 **2.0-B, weapons and strings:** 13 the weapons and looks pass (King Arthur and Excalibur accurate, empty hands for those without weapons, weapons in proportion, resting positions, drawing and putting away, livelier swings; `docs/looks-weapons.md`); 14 the strings system (engine, AI, Codex); 15 finishers batch 1 (King Arthur, EMIYA, Heracles, Kiritsugu, Kirei); 16 finishers batches 2-6; 17 openers and mids, rerun duel checks.
-**2.0-C, new Fuyuki and the AI:** 18 the new map with shaped fields and safe zones, ward stones; 19 interiors, then the Sealed School built around the new academy (reasons to go there, waves, breaking the seal from inside, a payoff for surviving); 20 AI team plans, one rule set, event zones; 21 alleys, witnesses, daylight rules, two orders; 22 home invasions, lures, sabotage; 23 houses, fences, props, docks, destructibles.
-**2.0-D, the hunt:** 24 hidden homes; 25 mana rework; 26 familiars; 27 traps; 28 day and night rhythm.
-**2.0-E, events:** 29 visual pass (Horror first); 30 small events; 31 middle events; 32 large events.
-**2.0-F, after death:** 33 spectator; 34 Alter invasions.
+**2.0-B2, combat feel and polish (added Nov 28 at the owner's request, before the map):** 18 combat feel (every skill checked against the strings: King Arthur's Strike Air a wind cone that hurts by the gust, Heracles' Stone Slam a leap, Cú's Rune of Fire burning ground, Medea's Divine Words a beam, Gordius Wheel's lightning trail; armor on the heavy hitters' finishers); 19 the animation pass (every skill, string and NP brought up to the finishers' standard, reviewed in batches with screenshots); 20 the sound pass (special sounds for the moves that deserve them).
+**2.0-C, new Fuyuki and the AI:** 21 the new map with shaped fields and safe zones, ward stones; 22 interiors, then the Sealed School built around the new academy (reasons to go there, waves, breaking the seal from inside, a payoff for surviving); 23 AI team plans, one rule set, event zones; 24 alleys, witnesses, daylight rules, two orders; 25 home invasions, lures, sabotage; 26 houses, fences, props, docks, destructibles.
+**2.0-D, the hunt:** 27 hidden homes; 28 mana rework; 29 familiars; 30 traps; 31 day and night rhythm.
+**2.0-E, events:** 32 visual pass (Horror first); 33 small events; 34 middle events; 35 large events.
+**2.0-F, after death:** 36 spectator; 37 Alter invasions.
 **Then:** 2.1 story foundations, guided first night, Fate/Zero; 2.2 Fifth War characters and routes; later vehicles, progression, maps.
 
 ## How each update is reviewed
@@ -37,7 +38,7 @@ Each update: I build it, send it to the preview, you try it and ask for changes,
 2. Per-NP tuning, war first (Gilgamesh first).
 3. Reality marbles: no NP charging inside your own marble, and a buff instead.
 4. Fledgling Growth and Mage killer passives.
-5. The rest of the Sealed School (moved Nov 28: done with the map overhaul's interiors, update 19).
+5. The rest of the Sealed School (moved Nov 28: done with the map overhaul's interiors, update 22).
 6. Base upgrades replace the ley-line task (`docs/truce-bases.md`).
 8. True names matter more, and the war's chronicle (`docs/ideas-approved.md`).
 9. Spirit form stops being a combat escape (`docs/ai-plans.md`).

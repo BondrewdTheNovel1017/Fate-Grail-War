@@ -402,6 +402,7 @@ function drawWorld() {
   g.strokeStyle = '#5a7388'; g.lineWidth = 8; g.strokeRect(0, 0, W, H);
   G.zones.forEach(function (z) {
     if (!visL(z.owner)) return;
+    if (z.a && TICKZ[z.a.zshape]) { drawTickZone(g, z); return; }
     var p = clamp(z.t / z.delay, 0, 1), zs = z.a.zshape || 'arrow', zc = (zs === 'flame' || zs === 'pillar') ? '255,140,60' : zs === 'excal' ? '255,210,110' : rgbOf(z.owner.def.col);
     g.beginPath(); g.arc(z.x, z.y, z.r, 0, 6.283); g.fillStyle = z.done ? 'rgba(' + zc + ',.5)' : 'rgba(' + zc + ',' + (0.08 + 0.2 * p) + ')'; g.fill();
     g.strokeStyle = 'rgba(' + zc + ',.9)'; g.lineWidth = 2; g.stroke();

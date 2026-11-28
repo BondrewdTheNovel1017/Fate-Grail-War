@@ -273,7 +273,7 @@ function strikeInit(f) {
       else hurt(f, o, a, 1);
     }
   }
-  else if (k === 'charge') { f.cx = Math.cos(f.face); f.cy = Math.sin(f.face); f.chargeHit = false; }
+  else if (k === 'charge') { f.cx = Math.cos(f.face); f.cy = Math.sin(f.face); f.chargeHit = false; f.trailP = null; }
   else if (k === 'pulses') { f.pulseN = 0; f.pulseT = 0; f.cx = Math.cos(f.face); f.cy = Math.sin(f.face); }
   if (a.kind !== 'pulses' && a.kind !== 'charge') f.hitDone = true;
 }
@@ -369,6 +369,7 @@ function stepF(f, dt) {
     if (a.lunge && f.t < a.act) { var lsp = a.lunge / a.act; if (a.lunge > 100) lsp = Math.max(0, Math.min(lsp, (dist(f, o) - 62) / 0.05)); vx = Math.cos(f.face) * lsp; vy = Math.sin(f.face) * lsp; }
     if (a.kind === 'charge') {
       var spd = a.dist / a.act; vx = f.cx * spd; vy = f.cy * spd;
+      if (a.trail && (!f.trailP || Math.hypot(f.x - f.trailP.x, f.y - f.trailP.y) >= a.trail.gap)) { f.trailP = { x: f.x, y: f.y }; G.zones.push({ x: f.x, y: f.y, r: a.trail.r, delay: 0.05, t: 0, owner: f, a: a.trail, done: false }); } // Gordius Wheel's lightning stays on the ground
       if (!f.chargeHit) enemiesOf(f).forEach(function (e) { if (!f.chargeHit && dist(f, e) < FR + a.reach) { f.chargeHit = true; var r = hurt(f, e, a, f.def.chargeMul || 1); if (r === 'hit') { e.kx = f.cx * 320; e.ky = f.cy * 320; } } });
     }
     if (a.kind === 'barrage') {
@@ -400,8 +401,17 @@ function stepF(f, dt) {
       f.pulseT += dt;
       while (f.pulseN < a.pulses && f.pulseT >= (f.pulseN + 1) * a.interval) {
         f.pulseN++;
-        enemiesOf(f).forEach(function (e) { if (dist(f, e) <= a.r + FR) hurt(f, e, { dmg: a.dmg, stag: 0.25, power: 1, hs: 0.02, arc: 0, unblock: a.unblock, noParry: a.unblock, key: a.key }, 1); });
-        FX.shake(3); FX.spark(f.x, f.y, '#e2515c', 6); FX.snd('pulse', f, f.pulseN); FX.fx('pulse', f.x, f.y, f);
+        // a cone (King Arthur's Strike Air) hits everyone in front within reach; otherwise a ring around the fighter
+        var pl = f.pulseN === a.pulses, pw = { dmg: a.dmg * (pl && a.plast ? a.plast : 1), stag: a.pstag || 0.25, power: (pl && a.plastPow) || a.ppow || 1, gb: pl && a.pgb, hs: 0.02, arc: 0, unblock: a.unblock, noParry: a.unblock, key: a.key, reveal: a.reveal };
+        if (a.cone) turnToward(f, toO, 3, dt);
+        enemiesOf(f).forEach(function (e) {
+          var inR = a.cone ? (dist(f, e) <= a.reach + FR && Math.abs(angDiff(f.face, angTo(f, e))) <= a.arc) : dist(f, e) <= a.r + FR;
+          if (!inR || e.fadeT > 0) return;
+          var hr = hurt(f, e, pw, 1);
+          if (a.pkb && (hr === 'hit' || hr === 'block' || hr === 'gbreak')) { var pa = angTo(f, e); e.kx = Math.cos(pa) * a.pkb; e.ky = Math.sin(pa) * a.pkb; }
+        });
+        if (a.cone) { hitMobsArc(f, { dmg: a.dmg, reach: a.reach, arc: a.arc, key: a.key }, 1); FX.fx('windCone', f.x, f.y, f); FX.snd('pulse', f, f.pulseN); }
+        else { FX.shake(pl && a.plast ? 8 : 3); FX.spark(f.x, f.y, '#e2515c', 6); FX.snd('pulse', f, f.pulseN); FX.fx('pulse', f.x, f.y, f); }
       }
     }
     if (f.t >= a.act) toRec(f);
@@ -471,6 +481,17 @@ function stepProj(dt) {
 function stepZones(dt) {
   for (var i = G.zones.length - 1; i >= 0; i--) {
     var z = G.zones[i]; z.t += dt;
+    if (z.a && z.a.ticks) {
+      // ground that keeps hurting (Cú's burning rune, the chariot's lightning): a light blow every `every` s, `ticks` times
+      z.nt = z.nt || 0;
+      while (z.nt < z.a.ticks && z.t >= z.delay + z.nt * z.a.every) {
+        z.nt++; z.done = true;
+        enemiesOf(z.owner).forEach(function (o) { if (Math.hypot(o.x - z.x, o.y - z.y) <= z.r + FR && !(o.fadeT > 0)) hurt(z.owner, o, { dmg: z.a.dmg, stag: z.a.stag || 0.12, power: 1, hs: 0.01, arc: 0, spell: true, key: z.a.key }, 1, { x: z.x, y: z.y }); });
+        FX.fx('zoneTick', z.x, z.y, z);
+      }
+      if (z.t > z.delay + z.a.ticks * z.a.every) G.zones.splice(i, 1);
+      continue;
+    }
     if (!z.done && z.t >= z.delay) {
       z.done = true;
       enemiesOf(z.owner).forEach(function (o) { if (Math.hypot(o.x - z.x, o.y - z.y) <= z.r + FR && !(o.fadeT > 0)) hurt(z.owner, o, { dmg: z.a.dmg, stag: 0.5, power: 2, gb: true, hs: 0.06, arc: 0, spell: true, key: z.a.key, root: z.a.root }, 1, { x: z.x, y: z.y }); });

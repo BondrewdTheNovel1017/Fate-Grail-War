@@ -4,6 +4,9 @@
    stamina segment). Two-hit chains have an opener and a finisher. Order of buttons only, no timing.
    Each entry: [name, wind multiplier, damage multiplier, overrides]. Multipliers scale the character's own heavy, so DPS stays
    near the plain heavy's; an override `dmg` is absolute. `desc` is the Codex line. Built lazily per attack table (stringAct). ---- */
+/* Finisher armor (2.0 update 18): the heavy hitters' finishers ignore light blows from 30% of the wind-up through the
+   strike (heavies still stagger briefly; guard-breaks, grabs and NPs still stop them, as with any armor). */
+var FIN_ARMOR = { heracles: 1, iskandar: 1, leonidas: 1, lancelot: 1, richard: 1, kuzuki: 1 };
 var STR = { finCost: 12, openCost: 0.8, window: 0.25 };
 var STRINGS = {
   caerwyn: {

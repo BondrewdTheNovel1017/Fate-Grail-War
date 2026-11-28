@@ -121,6 +121,7 @@ function armored(f) {
   if (f.wallT > 0) return true;
   if (f.sealArm && f.key === 'np' && (f.st === 'wind' || f.st === 'act' || f.st === 'rec')) return true; // a seal-forced NP cannot be stopped
   if (npCharging(f)) return true; // a servant charging a Noble Phantasm holds through ordinary blows
+  if (f.act && f.act.str === 'f' && FIN_ARMOR[f.def.id] && ((f.st === 'wind' && f.t >= (f.curWind || 0) * 0.3) || f.st === 'act')) return true; // the heavy hitters' finishers push through light blows
   return !!(f.act && f.act.armor && (f.st === 'wind' || f.st === 'act' || f.st === 'rec'));
 }
 function setStag(f, dur) {

@@ -1450,7 +1450,7 @@ var TUNE = {
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 8 },
     ubw: { cd: 2, rainEvery: 3, rainN: 2, rainDmg: 8 } },
   arena: { npWind: 0.8, npMom: 0.6, npDmg: 1, marbleLife: 18,
-    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.2 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.2 } },
+    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 } },
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 7 },
     ubw: { cd: 2, rainEvery: 3.5, rainN: 2, rainDmg: 7 } }
 };
@@ -1493,12 +1493,12 @@ var SERV = {
   heracles: { id: 'heracles', name: 'Heracles', cls: 'Berserker', col: '#e2515c', wpn: 'club', godHand: true, ghRegen: true, hp: 158, spd: 205, dmg: 0.84, guard: 0.73, combo: 2, recMul: 1.1, armor: true,
     brief: 'Hyper armor on every swing. Light hits will not stop him. Slow to turn.',
     light: { wind: 0.34, rec: 0.3, dmg: 9, reach: 125, armor: true, arc: 1.0 }, heavy: { wind: 0.6, max: 1.15, dmg: 22, reach: 135, rec: 0.78, armor: true },
-    skill: { name: 'Stone Slam', kind: 'aoe', wind: 0.55, act: 0.1, rec: 0.6, dmg: 12, r: 150, cd: 7, cost: 14, stag: 0.55, gb: true, armor: true, desc: 'A ground slam all around him. Armored. Breaks guards.' },
+    skill: { name: 'Stone Slam', kind: 'pulses', leap: 300, pulses: 1, interval: 0.25, r: 150, dmg: 10, plastPow: 2, pgb: true, pstag: 0.55, pkb: 220, wind: 0.45, act: 0.32, rec: 0.6, cd: 8.5, cost: 14, stag: 0.55, armor: true, aiRange: [0, 320], desc: 'He leaps onto his foe and slams the ground, throwing everyone near him back. Armored. Breaks guards.' },
     np: { name: 'Nine Lives', sub: 'Shooting the Nine Heads', kind: 'pulses', swings: true, reach: 150, arc: 1.25, chase: 560, wind: 1.3, act: 1.26, rec: 1.0, dmg: 5, pulses: 9, interval: 0.14, r: 160, leap: 190, armor: true, unblock: false, aiMin: 0, aiMax: 230, desc: 'He leaps and nine blows land in a storm around him. Armored throughout.' } },
   caerwyn: { id: 'caerwyn', name: 'King Arthur', cls: 'Saber', col: '#dfeaf4', wpn: 'sword', momMul: 1.2, hiddenReach: 1.1, hp: 205, spd: 218, dmg: 1.1, guard: 0.78, combo: 3, recMul: 1,
     brief: 'A sovereign swordswoman. Her blade hides in wind, which she can release as a cutting gust, and ends it with Excalibur\'s golden light.',
     light: { reach: 108 }, heavy: { reach: 122 },
-    skill: { name: 'Strike Air', kind: 'proj', shape: 'wind', wind: 0.3, act: 0.14, rec: 0.35, lunge: 120, speed: 1700, range: 470, dmg: 22, rad: 26, stag: 0.6, power: 2, cd: 9, cost: 12, reach: 0, desc: 'She dashes in and releases the wind that hides her sword: a thin cone of compressed air that hits hard at range. For a moment the golden blade shows, then the wind wraps around it again.' },
+    skill: { name: 'Strike Air', kind: 'pulses', cone: true, reach: 280, arc: 0.45, pulses: 5, interval: 0.1, dmg: 5, plast: 1.5, plastPow: 2, pkb: 90, pstag: 0.2, reveal: true, wind: 0.3, act: 0.55, rec: 0.45, cd: 9, cost: 12, stag: 0.5, aiRange: [0, 260], desc: 'She lets loose the wind that hides her sword: a roaring cone that batters everyone in front of her, pushing them back, the last gust hardest. For a moment the golden blade shows, then the wind wraps around it again.' },
     np: { name: 'Excalibur', sub: 'Sword of Promised Victory', kind: 'proj', wave: true, beam: true, wind: 1.8, act: 0.1, rec: 1.3, dmg: 45, pillar: { r: 130, delay: 0.35, dmg: 30, zshape: 'excal', key: 'np' }, speed: 2400, range: 1100, stag: 1.0, aiMin: 130, aiMax: 800, desc: 'A beam of golden light that stops on the first one it strikes; a moment later a pillar of light rises there, hurting everyone in it. Cannot be blocked. Dodge at the moment it fires, step out of the circle, or hide behind cover.' } },
   diarmuid: { id: 'diarmuid', name: 'Diarmuid Ua Duibhne', cls: 'Lancer', col: '#4fa860', wpn: 'spear', hp: 190, spd: 236, dmg: 1.0, guard: 0.6, combo: 3, recMul: 0.95, guardPierce: 0.4,
     brief: 'Twin-spear duelist. Cursed wounds that keep bleeding and strikes that gnaw through a guard.',
@@ -1508,7 +1508,7 @@ var SERV = {
   cu: { id: 'cu', name: 'Cú Chulainn', cls: 'Lancer', col: '#3f86d9', wpn: 'spear', hp: 195, spd: 240, dmg: 1.04, guard: 0.6, combo: 3, recMul: 1, arrowRes: 0.4, bc: true,
     brief: 'Hound of Ulster. Rune fire, a spear that cannot miss, and the will to keep fighting.',
     light: { reach: 128 }, heavy: { reach: 142 },
-    skill: { name: 'Rune of Fire', kind: 'rain', wind: 0.4, act: 0.1, rec: 0.4, dmg: 10, count: 3, spread: 110, zr: 86, delay: 0.7, zshape: 'flame', cd: 7, cost: 12, gb: false, aiRange: [140, 520], desc: 'Three runes flare under the enemy and burst into flame a moment later.' },
+    skill: { name: 'Rune of Fire', kind: 'rain', wind: 0.4, act: 0.1, rec: 0.4, dmg: 2.5, count: 1, spread: 0, zr: 110, delay: 0.6, zshape: 'runefire', ticks: 6, every: 0.5, cd: 7, cost: 12, gb: false, aiRange: [140, 520], desc: 'A rune of Ansuz flares under the enemy and the ground burns for three seconds.' },
     np: { name: 'Gáe Bulg', sub: 'Soaring Spear that Strikes with Death', kind: 'proj', shape: 'spear', wind: 1.3, act: 0.1, rec: 1.1, dmg: 14, speed: 1500, range: 1000, rad: 10, hop: 130, pierce: true, noParry: true, explode: { r: 170, dmg: 34, big: true, unblock: true }, aiMin: 130, aiMax: 900, desc: 'He leaps back and hurls the spear. It explodes where it lands, and nothing blocks the blast.' } },
   gilgamesh: { id: 'gilgamesh', name: 'Gilgamesh of Uruk', cls: 'Archer', col: '#e8bf4a', wpn: 'gate', ranged: true, hp: 200, spd: 220, dmg: 0.95, guard: 0.45, combo: 3, recMul: 1, momMul: 1.25, dmgTaken: 0.9,
     brief: 'A king with no weapon in his hands. Golden gates open around him and rain blades, then a wave of destruction ends the fight.',
@@ -1519,7 +1519,7 @@ var SERV = {
   iskandar: { id: 'iskandar', name: 'Iskandar of Macedon', cls: 'Rider', col: '#c43d3d', wpn: 'sword', hp: 222, spd: 196, dmg: 1.08, guard: 0.7, combo: 2, recMul: 1.05, staRegen: 1.25,
     brief: 'A conqueror who leads from the front. Armored chariot rush and a charge of his whole army.',
     light: { reach: 104 }, heavy: { reach: 118 },
-    skill: { name: 'Gordius Wheel', kind: 'charge', wind: 0.45, act: 0.25, rec: 0.7, dmg: 16, dist: 340, reach: 62, cd: 7, cost: 16, stag: 0.7, gb: true, armor: true, aiRange: [180, 420], desc: 'The chariot thunders forward in an armored rush. It breaks guards and cannot be stopped by light hits.' },
+    skill: { name: 'Gordius Wheel', kind: 'charge', wind: 0.45, act: 0.25, rec: 0.7, dmg: 16, dist: 340, reach: 62, cd: 7, cost: 16, stag: 0.7, gb: true, armor: true, trail: { r: 55, gap: 70, ticks: 4, every: 0.4, dmg: 1.5, zshape: 'thunder', key: 'skill' }, aiRange: [180, 420], desc: 'The chariot thunders forward in an armored rush, leaving crackling lightning on the ground behind it. It breaks guards and cannot be stopped by light hits.' },
     np: { name: 'Ionioi Hetairoi', sub: 'Army of the King', kind: 'charge', marble: 'ionioi', wind: 1.5, act: 0.8, rec: 1.0, dmg: 46, dist: 900, reach: 130, aiMin: 140, aiMax: 800, desc: 'He calls his reality marble, a sunlit desert, and his whole army charges with him down a wide lane. While the desert stands his army fights beside him: volleys of javelins fall on his enemies, his blows land harder and he takes less damage. His Noble Phantasm does not charge inside his own marble.' } },
   gilles: { id: 'gilles', name: 'Gilles de Rais', cls: 'Caster', col: '#6fb3a0', wpn: 'tome', ranged: true, hp: 172, spd: 212, dmg: 0.88, guard: 0.48, combo: 3, recMul: 1, stagMul: 0.75,
     brief: 'A summoner of horrors. Calls tentacles up from the ground to cover the arena.',
@@ -1566,7 +1566,7 @@ var SERV = {
       { name: "Hecate's Orb", tag: 'Orb', kind: 'proj', speed: 470, range: 620, dmg: 10, rad: 16, wind: 0.5, rec: 0.5, reach: 0, lunge: 0, cost: 15, shape: 'orb', size: 15, col: '#4f9ad6', stag: 0.4 }
     ],
     heavy: { name: "Hecate's Lance", tag: 'Lance', kind: 'proj', speed: 1000, range: 720, dmg: 16, wind: 0.5, max: 1.0, rec: 0.7, lunge: 0, cost: 22, shape: 'orb', size: 11, col: '#e8f6ff' },
-    skill: { name: 'High-Speed Divine Words', kind: 'volley', count: 3, spread: 0.12, speed: 1200, range: 680, dmg: 6, wind: 0.35, act: 0.05, rec: 0.35, cd: 4, cost: 10, stag: 0.25, shape: 'orb', desc: 'Three spells fired almost at once, with no incantation to read.' },
+    skill: { name: 'High-Speed Divine Words', kind: 'proj', beam: true, bw: 0.55, shape: 'orb', speed: 2400, range: 720, dmg: 19, power: 2, wind: 0.35, act: 0.06, rec: 0.45, cd: 4.5, cost: 12, stag: 0.5, aiRange: [150, 650], desc: 'A single word of the Age of Gods, and a beam of violet light crosses the field before anyone can read it.' },
     np: { name: 'Rule Breaker', sub: 'All Spells Must Be Broken', kind: 'proj', speed: 1500, range: 780, dmg: 24, wind: 1.6, act: 0.1, rec: 0.8, strip: true, stag: 0.9, shape: 'blade', momLock: 25, aiMin: 150, aiMax: 720, desc: 'A long incantation, then a hurled dagger. It cannot be blocked, and if it lands it breaks every enchantment on the target and drains their momentum. In the Grail War it cuts a servant\'s contract: for 5 seconds the servant fights for Medea and turns on its own master. Afterwards her momentum cannot build for 25 seconds.' } },
   kojirou: { id: 'kojirou', name: 'Sasaki Kojirou', cls: 'Assassin', col: '#e9b8cc', wpn: 'sword', hp: 180, spd: 236, dmg: 1.1, guard: 0.55, combo: 3, recMul: 1, parryWin: 0.27,
     brief: 'A swordsman without a master. The longest blade in the roster, and three cuts at once.',
@@ -1761,6 +1761,9 @@ var ORDER = ['caerwyn', 'richard', 'leonidas', 'atalanta', 'emiya', 'heracles', 
    stamina segment). Two-hit chains have an opener and a finisher. Order of buttons only, no timing.
    Each entry: [name, wind multiplier, damage multiplier, overrides]. Multipliers scale the character's own heavy, so DPS stays
    near the plain heavy's; an override `dmg` is absolute. `desc` is the Codex line. Built lazily per attack table (stringAct). ---- */
+/* Finisher armor (2.0 update 18): the heavy hitters' finishers ignore light blows from 30% of the wind-up through the
+   strike (heavies still stagger briefly; guard-breaks, grabs and NPs still stop them, as with any armor). */
+var FIN_ARMOR = { heracles: 1, iskandar: 1, leonidas: 1, lancelot: 1, richard: 1, kuzuki: 1 };
 var STR = { finCost: 12, openCost: 0.8, window: 0.25 };
 var STRINGS = {
   caerwyn: {
@@ -2007,6 +2010,7 @@ function armored(f) {
   if (f.wallT > 0) return true;
   if (f.sealArm && f.key === 'np' && (f.st === 'wind' || f.st === 'act' || f.st === 'rec')) return true; // a seal-forced NP cannot be stopped
   if (npCharging(f)) return true; // a servant charging a Noble Phantasm holds through ordinary blows
+  if (f.act && f.act.str === 'f' && FIN_ARMOR[f.def.id] && ((f.st === 'wind' && f.t >= (f.curWind || 0) * 0.3) || f.st === 'act')) return true; // the heavy hitters' finishers push through light blows
   return !!(f.act && f.act.armor && (f.st === 'wind' || f.st === 'act' || f.st === 'rec'));
 }
 function setStag(f, dur) {
@@ -2744,7 +2748,7 @@ function strikeInit(f) {
       else hurt(f, o, a, 1);
     }
   }
-  else if (k === 'charge') { f.cx = Math.cos(f.face); f.cy = Math.sin(f.face); f.chargeHit = false; }
+  else if (k === 'charge') { f.cx = Math.cos(f.face); f.cy = Math.sin(f.face); f.chargeHit = false; f.trailP = null; }
   else if (k === 'pulses') { f.pulseN = 0; f.pulseT = 0; f.cx = Math.cos(f.face); f.cy = Math.sin(f.face); }
   if (a.kind !== 'pulses' && a.kind !== 'charge') f.hitDone = true;
 }
@@ -2840,6 +2844,7 @@ function stepF(f, dt) {
     if (a.lunge && f.t < a.act) { var lsp = a.lunge / a.act; if (a.lunge > 100) lsp = Math.max(0, Math.min(lsp, (dist(f, o) - 62) / 0.05)); vx = Math.cos(f.face) * lsp; vy = Math.sin(f.face) * lsp; }
     if (a.kind === 'charge') {
       var spd = a.dist / a.act; vx = f.cx * spd; vy = f.cy * spd;
+      if (a.trail && (!f.trailP || Math.hypot(f.x - f.trailP.x, f.y - f.trailP.y) >= a.trail.gap)) { f.trailP = { x: f.x, y: f.y }; G.zones.push({ x: f.x, y: f.y, r: a.trail.r, delay: 0.05, t: 0, owner: f, a: a.trail, done: false }); } // Gordius Wheel's lightning stays on the ground
       if (!f.chargeHit) enemiesOf(f).forEach(function (e) { if (!f.chargeHit && dist(f, e) < FR + a.reach) { f.chargeHit = true; var r = hurt(f, e, a, f.def.chargeMul || 1); if (r === 'hit') { e.kx = f.cx * 320; e.ky = f.cy * 320; } } });
     }
     if (a.kind === 'barrage') {
@@ -2871,8 +2876,17 @@ function stepF(f, dt) {
       f.pulseT += dt;
       while (f.pulseN < a.pulses && f.pulseT >= (f.pulseN + 1) * a.interval) {
         f.pulseN++;
-        enemiesOf(f).forEach(function (e) { if (dist(f, e) <= a.r + FR) hurt(f, e, { dmg: a.dmg, stag: 0.25, power: 1, hs: 0.02, arc: 0, unblock: a.unblock, noParry: a.unblock, key: a.key }, 1); });
-        FX.shake(3); FX.spark(f.x, f.y, '#e2515c', 6); FX.snd('pulse', f, f.pulseN); FX.fx('pulse', f.x, f.y, f);
+        // a cone (King Arthur's Strike Air) hits everyone in front within reach; otherwise a ring around the fighter
+        var pl = f.pulseN === a.pulses, pw = { dmg: a.dmg * (pl && a.plast ? a.plast : 1), stag: a.pstag || 0.25, power: (pl && a.plastPow) || a.ppow || 1, gb: pl && a.pgb, hs: 0.02, arc: 0, unblock: a.unblock, noParry: a.unblock, key: a.key, reveal: a.reveal };
+        if (a.cone) turnToward(f, toO, 3, dt);
+        enemiesOf(f).forEach(function (e) {
+          var inR = a.cone ? (dist(f, e) <= a.reach + FR && Math.abs(angDiff(f.face, angTo(f, e))) <= a.arc) : dist(f, e) <= a.r + FR;
+          if (!inR || e.fadeT > 0) return;
+          var hr = hurt(f, e, pw, 1);
+          if (a.pkb && (hr === 'hit' || hr === 'block' || hr === 'gbreak')) { var pa = angTo(f, e); e.kx = Math.cos(pa) * a.pkb; e.ky = Math.sin(pa) * a.pkb; }
+        });
+        if (a.cone) { hitMobsArc(f, { dmg: a.dmg, reach: a.reach, arc: a.arc, key: a.key }, 1); FX.fx('windCone', f.x, f.y, f); FX.snd('pulse', f, f.pulseN); }
+        else { FX.shake(pl && a.plast ? 8 : 3); FX.spark(f.x, f.y, '#e2515c', 6); FX.snd('pulse', f, f.pulseN); FX.fx('pulse', f.x, f.y, f); }
       }
     }
     if (f.t >= a.act) toRec(f);
@@ -2942,6 +2956,17 @@ function stepProj(dt) {
 function stepZones(dt) {
   for (var i = G.zones.length - 1; i >= 0; i--) {
     var z = G.zones[i]; z.t += dt;
+    if (z.a && z.a.ticks) {
+      // ground that keeps hurting (Cú's burning rune, the chariot's lightning): a light blow every `every` s, `ticks` times
+      z.nt = z.nt || 0;
+      while (z.nt < z.a.ticks && z.t >= z.delay + z.nt * z.a.every) {
+        z.nt++; z.done = true;
+        enemiesOf(z.owner).forEach(function (o) { if (Math.hypot(o.x - z.x, o.y - z.y) <= z.r + FR && !(o.fadeT > 0)) hurt(z.owner, o, { dmg: z.a.dmg, stag: z.a.stag || 0.12, power: 1, hs: 0.01, arc: 0, spell: true, key: z.a.key }, 1, { x: z.x, y: z.y }); });
+        FX.fx('zoneTick', z.x, z.y, z);
+      }
+      if (z.t > z.delay + z.a.ticks * z.a.every) G.zones.splice(i, 1);
+      continue;
+    }
     if (!z.done && z.t >= z.delay) {
       z.done = true;
       enemiesOf(z.owner).forEach(function (o) { if (Math.hypot(o.x - z.x, o.y - z.y) <= z.r + FR && !(o.fadeT > 0)) hurt(z.owner, o, { dmg: z.a.dmg, stag: 0.5, power: 2, gb: true, hs: 0.06, arc: 0, spell: true, key: z.a.key, root: z.a.root }, 1, { x: z.x, y: z.y }); });
@@ -6464,6 +6489,7 @@ function drawWorld() {
   g.strokeStyle = '#5a7388'; g.lineWidth = 8; g.strokeRect(0, 0, W, H);
   G.zones.forEach(function (z) {
     if (!visL(z.owner)) return;
+    if (z.a && TICKZ[z.a.zshape]) { drawTickZone(g, z); return; }
     var p = clamp(z.t / z.delay, 0, 1), zs = z.a.zshape || 'arrow', zc = (zs === 'flame' || zs === 'pillar') ? '255,140,60' : zs === 'excal' ? '255,210,110' : rgbOf(z.owner.def.col);
     g.beginPath(); g.arc(z.x, z.y, z.r, 0, 6.283); g.fillStyle = z.done ? 'rgba(' + zc + ',.5)' : 'rgba(' + zc + ',' + (0.08 + 0.2 * p) + ')'; g.fill();
     g.strokeStyle = 'rgba(' + zc + ',.9)'; g.lineWidth = 2; g.stroke();
@@ -9909,6 +9935,85 @@ FX.fx = function (name, x, y, f) {
   if (a.bleed) for (var b = 0; b < 5; b++) parts.push({ x: hx, y: hy, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 80, t: 0, life: 0.4, col: '#a3262f' });
   if (a.unblock) slashFx(hx, hy, f.face, 50, 0, '220,60,70', 0.25, 5);
   if (a.hop) puffAt(x, y, '170,160,140', 12, 0.4, -c * 60, -s * 60, 0.35);
+};
+/* ---- combat feel (2.0 update 18): King Arthur's wind cone, ground that keeps hurting (Cú's burning rune, the
+   chariot's lightning) and the heavy hitters' finisher armor. ---- */
+var TICKZ = { runefire: 1, thunder: 1 };
+function drawTickZone(g, z) {
+  var life = (z.a.ticks || 4) * (z.a.every || 0.4), p = clamp((z.t - z.delay) / life, 0, 1), fade = z.t < z.delay ? z.t / Math.max(0.05, z.delay) : Math.min(1, (1 - p) * 4);
+  g.save();
+  if (z.a.zshape === 'runefire') {
+    g.globalAlpha = fade;
+    g.beginPath(); g.arc(z.x, z.y, z.r, 0, 6.283); g.fillStyle = 'rgba(255,110,40,.22)'; g.fill();
+    runeCircle(g, z.x, z.y, z.r * 0.85, '#ff9a3c', G.time * 1.5, 0.75);
+    g.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 9; i++) {
+      var a = i * 0.698 + Math.sin(G.time * 2 + i) * 0.3, r = z.r * (0.25 + 0.6 * ((i * 37) % 10) / 10), fx = z.x + Math.cos(a) * r, fy = z.y + Math.sin(a) * r;
+      var fl = 10 + 6 * Math.sin(G.time * 11 + i * 2);
+      g.beginPath(); g.moveTo(fx - 6, fy + 4); g.quadraticCurveTo(fx, fy - fl * 2, fx + 6, fy + 4); g.closePath();
+      g.fillStyle = 'rgba(255,' + (140 + (i % 3) * 30) + ',60,.75)'; g.fill();
+    }
+  } else {
+    // lightning left by Gordius Wheel: a scorched patch with bolts flickering across it
+    g.globalAlpha = fade;
+    g.beginPath(); g.arc(z.x, z.y, z.r, 0, 6.283); g.fillStyle = 'rgba(40,50,90,.28)'; g.fill();
+    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    for (var b = 0; b < 3; b++) {
+      var an = Math.random() * 6.283, x = z.x + Math.cos(an) * z.r * 0.9, y = z.y + Math.sin(an) * z.r * 0.9;
+      g.beginPath(); g.moveTo(x, y);
+      for (var s = 1; s <= 4; s++) { var k = s / 4; g.lineTo(x + (z.x - x) * k * 1.6 + (Math.random() - 0.5) * 26, y + (z.y - y) * k * 1.6 + (Math.random() - 0.5) * 26); }
+      g.strokeStyle = 'rgba(150,190,255,.8)'; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1; g.stroke();
+    }
+  }
+  g.restore();
+}
+var sfFx0 = FX.fx;
+FX.fx = function (name, x, y, f) {
+  if (name === 'windCone' && f && f.def) {
+    if (!FX.near(x, y)) return;
+    var a = f.act || {}, reach = a.reach || 280, arc = a.arc || 0.45;
+    for (var i = 0; i < 5; i++) {
+      var an = f.face + (Math.random() * 2 - 1) * arc, sp = reach * (2 + Math.random());
+      puffAt(f.x + Math.cos(an) * 40, f.y + Math.sin(an) * 40, '220,235,250', 14 + Math.random() * 10, 0.4, Math.cos(an) * sp, Math.sin(an) * sp, 0.35);
+    }
+    var la = f.face + (Math.random() * 2 - 1) * arc * 0.8;
+    lineFx(f.x + Math.cos(la) * 50, f.y + Math.sin(la) * 50, f.x + Math.cos(la) * reach, f.y + Math.sin(la) * reach, '210,230,255', 0.22, 6);
+    return;
+  }
+  if (name === 'zoneTick' && f && f.a) {
+    if (!FX.near(x, y)) return;
+    if (f.a.zshape === 'runefire') { burst(x, y, 4, '#ffb060', 90, 0.35); puffAt(x, y, '90,60,50', 18, 0.6, 0, -30, 0.25); }
+    else burst(x, y, 5, '#bcd4ff', 160, 0.25);
+    return;
+  }
+  return sfFx0.apply(this, arguments);
+};
+var sfFfx0 = drawFighterFx;
+drawFighterFx = function (g, f) {
+  sfFfx0(g, f);
+  if (f.st === 'dead' || (G.mode === 'war' && typeof visL === 'function' && !visL(f))) return;
+  var a = f.act;
+  // the cone itself while Strike Air blows: a pale wedge with streaks running outward
+  if (a && f.def.id === 'caerwyn' && f.key === 'skill' && f.st === 'act' && a.cone) {
+    var p = clamp(f.t / a.act, 0, 1);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    var gr = g.createRadialGradient(f.x, f.y, 30, f.x, f.y, a.reach);
+    gr.addColorStop(0, 'rgba(230,240,255,.35)'); gr.addColorStop(1, 'rgba(200,225,255,0)');
+    g.beginPath(); g.moveTo(f.x, f.y); g.arc(f.x, f.y, a.reach, f.face - a.arc, f.face + a.arc); g.closePath(); g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(235,245,255,.5)'; g.lineWidth = 2; g.lineCap = 'round';
+    for (var i = 0; i < 6; i++) {
+      var an = f.face + (i / 5 - 0.5) * 2 * a.arc * 0.85, d0 = 40 + ((G.time * 900 + i * 47) % (a.reach - 60));
+      g.beginPath(); g.moveTo(f.x + Math.cos(an) * d0, f.y + Math.sin(an) * d0); g.lineTo(f.x + Math.cos(an) * (d0 + 50), f.y + Math.sin(an) * (d0 + 50)); g.stroke();
+    }
+    g.restore();
+  }
+  // finisher armor: a heavy hitter pushing through shows a steady glint around him
+  if (a && a.str === 'f' && typeof FIN_ARMOR !== 'undefined' && FIN_ARMOR[f.def.id] && armored(f)) {
+    g.save(); g.globalCompositeOperation = 'lighter';
+    g.beginPath(); g.arc(f.x, f.y, 34 + Math.sin(G.time * 18) * 2, 0, 6.283);
+    g.strokeStyle = 'rgba(255,230,170,.55)'; g.lineWidth = 3; g.stroke();
+    g.restore();
+  }
 };
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and

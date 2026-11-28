@@ -1279,3 +1279,25 @@ test('strings flow without timing: presses mashed during a chain, hit or miss, p
   assert.ok(sawFin, 'light, light, light, heavy mashed at once still reaches the finisher');
   assert.ok(E.STRINGS.kiritsugu.f[3].spread < 0.06, 'the Calico Fallback is a tight burst');
 });
+
+test('combat feel: Strike Air is a battering wind cone, Stone Slam a leap, Rune of Fire burns on, the chariot leaves lightning, heavy finishers are armored', () => {
+  const E = loadEngine(), S = E.SERV_DUEL;
+  const duel = (x, y, dx) => { const G = E.newGame(S[x], S[y], { map: 'arena' }); G.ai = [null, null]; const [a, b] = G.f; b.x = a.x + dx; b.y = a.y; a.face = 0; a.sta = 100; a.cd = 0; return [G, a, b]; };
+  const go = (s) => { for (let i = 0; i < s * 60; i++) E.simStep(E.STEP); };
+  let [G, a, b] = duel('caerwyn', 'richard', 200); let hp0 = b.hp, x0 = b.x;
+  E.press(a, 'skill'); go(1.2);
+  assert.ok(b.hp < hp0 - 12 && b.x > x0 + 20, 'the wind cone hurts over several gusts and pushes back');
+  [G, a, b] = duel('heracles', 'richard', 290); hp0 = b.hp; const ax = a.x;
+  E.press(a, 'skill'); go(1.2);
+  assert.ok(a.x > ax + 120 && b.hp < hp0, 'Heracles leaps in and slams');
+  [G, a, b] = duel('cu', 'richard', 320); hp0 = b.hp;
+  E.press(a, 'skill'); go(1.5); const mid = b.hp; go(2.5);
+  assert.ok(mid < hp0 && b.hp < mid, 'the rune keeps burning after the first flare');
+  [G, a, b] = duel('iskandar', 'richard', 1500);
+  E.press(a, 'skill'); go(0.9);
+  assert.ok(G.zones.filter((z) => z.a.zshape === 'thunder').length >= 3, 'Gordius Wheel leaves lightning on the ground');
+  [G, a, b] = duel('heracles', 'kojirou', 1500);
+  a.act = E.stringAct(a, 'f'); a.key = 'heavy'; a.st = 'act'; a.t = 0;
+  b.act = E.stringAct(b, 'f'); b.key = 'heavy'; b.st = 'act'; b.t = 0;
+  assert.ok(E.armored(a) && !E.armored(b), 'a heavy hitter\'s finisher is armored, a swift fighter\'s is not');
+});
