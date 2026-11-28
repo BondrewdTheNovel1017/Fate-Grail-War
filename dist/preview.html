@@ -1427,6 +1427,195 @@ function marbleTick(dt) {
 }
 // an Arena marble that runs out: the arena returns, like a broken one but quietly
 function fadeMarble() { var mb = G.marble; if (!mb) return; G.marble = null; setMap(MAP.id); FX.fx('marbleOff', mb.owner.x, mb.owner.y, mb.owner); FX.text(mb.owner, 'THE MARBLE FADES'); }
+/* ---- the new Fuyuki (2.0 update 21, step 1): the layout as data, and the rules it must keep.
+   Not used by wars yet: steps 2-4 build the districts on it and then move the war onto it.
+   World units, the map about 14000 x 8600. Roads are centre lines with a class (width); curved ones are smoothed
+   with Catmull-Rom. Every base, estate and safehouse is a lot (centre, size) that must sit inside its district,
+   off every road and the water, with road frontage: its nearest road edge between RULES.setMin and RULES.setMax away.
+   planCheck(PLAN) lists every broken rule; the tests require none. ---- */
+var PL_W = { av: 180, st: 120, ln: 80, track: 90, path: 40, stair: 70, arcade: 100 };
+var PL_RULES = { setMin: 40, setMax: 320, edge: 60, rivalMin: 2200, safeMin: 1300, bridgeR: 200, joinTol: 6, step: 25 };
+var PLAN = {
+  W: 14000, H: 8600,
+  outline: [[400, 2000], [1200, 1500], [800, 200], [3000, 100], [3300, 1300], [5600, 1150], [7000, 850], [10600, 650], [11800, 100], [13850, 400], [13900, 5600], [12800, 6400], [13000, 8200], [10200, 8500], [8200, 8000], [7000, 8600], [4800, 8250], [3000, 7950], [2300, 8550], [400, 8000], [200, 5600], [700, 4700]],
+  districts: [
+    { id: 'enzou', name: 'Mount Enzou', kind: 'forest', poly: [[800, 200], [3000, 100], [3300, 1300], [3000, 2950], [1700, 3200], [600, 2500], [400, 2000], [1200, 1500]] },
+    { id: 'hill', name: 'Western Hill', kind: 'manors', poly: [[3300, 1300], [5600, 1150], [7000, 850], [7000, 3180], [3150, 3180], [3000, 2950]] },
+    { id: 'outskirts', name: 'Miyama Outskirts', kind: 'fields', poly: [[400, 2000], [600, 2500], [1700, 3200], [3000, 2950], [3150, 3180], [2950, 3420], [2900, 5600], [200, 5600], [700, 4700]] },
+    { id: 'oldtown', name: 'Miyama Old Town', kind: 'oldtown', poly: [[2950, 3420], [7000, 3420], [7000, 6050], [4300, 6250], [2900, 5600]] },
+    { id: 'south', name: 'Miyama South', kind: 'suburb', poly: [[4300, 6250], [7000, 6050], [7000, 8600], [4800, 8250], [3000, 7950], [3700, 6800], [2900, 5600]] },
+    { id: 'church', name: 'Church Headland', kind: 'headland', poly: [[200, 5600], [2900, 5600], [3700, 6800], [3000, 7950], [2300, 8550], [400, 8000]] },
+    { id: 'core', name: 'Shinto Core', kind: 'business', poly: [[7450, 800], [10600, 650], [10950, 1200], [10950, 4300], [7450, 4300]] },
+    { id: 'harbour', name: 'Shinto South and Harbour', kind: 'harbour', poly: [[7450, 4300], [10950, 4300], [11300, 4600], [12800, 6400], [13000, 8200], [10200, 8500], [8200, 8000], [7450, 8400]] },
+    { id: 'forest', name: 'Einzbern Forest', kind: 'forest', poly: [[10600, 650], [11800, 100], [13850, 400], [13900, 5600], [12800, 6400], [11300, 4600], [10950, 4300], [10950, 1200]] }
+  ],
+  river: { name: 'Mion River', w: 420, pts: [[7200, 700], [7180, 2400], [7230, 4200], [7260, 5600], [7240, 7200], [7230, 8700]] },
+  lake: { x: 1800, y: 430, rx: 600, ry: 170 },
+  // b: bridges (the only places a road may cross the river)
+  bridges: [{ name: 'Fuyuki Bridge', x: 7210, y: 3300 }, { name: 'Mion Bridge', x: 7255, y: 5225 }, { name: 'Rail bridge', x: 7240, y: 4700, rail: true }],
+  roads: [
+    // avenues
+    { id: 'fuyuki_av', name: 'Fuyuki Avenue', c: 'av', pts: [[2400, 3300], [4300, 3300], [6000, 3300], [7210, 3300], [8800, 3300], [9900, 3300], [10950, 3300]] },
+    { id: 'mion_av', name: 'Mion Avenue', c: 'av', curve: true, ends: ['edge', 0], pts: [[250, 6520], [1300, 6340], [2200, 6150], [3600, 5880], [5000, 5600], [6000, 5420], [7255, 5225], [8800, 5180], [9900, 5200], [10900, 5260], [11500, 5420]] },
+    // trunks
+    { id: 'miyama_tr', name: 'Miyama Road', c: 'st', pts: [[6000, 3300], [6000, 4100], [6000, 5420], [6000, 6400], [6000, 7400], [6000, 8080]] },
+    { id: 'shinto_tr', name: 'Shinto Road', c: 'st', ends: ['edge', 0], pts: [[8800, 700], [8800, 1600], [8800, 3300], [8800, 4400], [8800, 5180], [8800, 5950], [8800, 6300], [8800, 7680]] },
+    { id: 'hill_rd', name: 'Hill Road', c: 'st', curve: true, ends: [0, 'site'], pts: [[3300, 3300], [3470, 4300], [3600, 5300], [3700, 6300], [3820, 7330]] },
+    // Shinto core: business blocks (a real grid is natural here)
+    { id: 'core_n', name: 'Center Street', c: 'st', pts: [[7700, 1600], [8800, 1600], [9900, 1600], [10500, 1600]] },
+    { id: 'core_x', name: 'Verde Street', c: 'st', pts: [[9900, 1600], [9900, 3300], [9900, 4400], [9900, 5200], [9900, 6300]] },
+    { id: 'river_dr', name: 'Riverside Drive', c: 'st', pts: [[7700, 1600], [7700, 3300], [7700, 4400]] },
+    { id: 'core_e', name: 'Higashi Street', c: 'st', pts: [[10500, 1600], [10500, 3300], [10500, 4400]] },
+    { id: 'core_s', name: 'Station Street', c: 'st', pts: [[7700, 4400], [8800, 4400], [9900, 4400], [10500, 4400]] },
+    // Shinto south and harbour
+    { id: 'acad_rd', name: 'Academy Lane', c: 'ln', ends: ['site', 0], pts: [[7650, 5950], [8800, 5950]] },
+    { id: 'south_st', name: 'Kaigan Street', c: 'st', curve: true, pts: [[8800, 6300], [9900, 6300], [10800, 6350], [11400, 6800]] },
+    { id: 'harbour_rd', name: 'Harbour Road', c: 'st', curve: true, ends: ['site', 'site'], pts: [[7700, 7640], [8800, 7680], [10200, 7860], [11400, 7780], [12050, 7350], [12300, 6800]] },
+    { id: 'dock_ln', name: 'Dock Lane', c: 'ln', pts: [[11400, 6800], [11800, 7500]] },
+    // Miyama old town: bending lanes and T-junctions, no grid
+    { id: 'ot_1', name: 'Kita Lane', c: 'ln', curve: true, pts: [[3370, 3820], [4200, 3860], [5100, 3780], [6000, 3800]] },
+    { id: 'ot_2', name: 'Naka Lane', c: 'ln', curve: true, pts: [[3470, 4300], [4300, 4420], [5200, 4360], [6000, 4460]] },
+    { id: 'ot_c1', name: 'Saka Lane', c: 'ln', curve: true, pts: [[4800, 3800], [4760, 4100], [4780, 4390]] },
+    { id: 'ot_c2', name: 'Minami Lane', c: 'ln', curve: true, pts: [[5500, 4385], [5330, 4900], [5450, 5540]] },
+    { id: 'arcade', name: 'Shopping arcade', c: 'arcade', ends: ['site', 0], pts: [[5300, 4110], [6000, 4110]] },
+    { id: 'west_cul', name: 'Nishi Lane', c: 'ln', ends: ['site', 0], pts: [[2780, 4300], [3470, 4300]] },
+    // Miyama south: a crescent and a coast road
+    { id: 'crescent', name: 'Midori Crescent', c: 'ln', curve: true, pts: [[6000, 6400], [5350, 6330], [4850, 6750], [5000, 7300], [5600, 7450], [6000, 7400]] },
+    { id: 'coast_rd', name: 'Coast Road', c: 'st', curve: true, ends: ['site', 'site'], pts: [[4950, 7980], [6000, 8080], [6750, 8230]] },
+    // western hill: drives to the manors, lanes for other houses
+    { id: 'tohsaka_dr', name: 'Tohsaka drive', c: 'ln', curve: true, ends: [0, 'site'], pts: [[4300, 3300], [4250, 3000], [4120, 2560]] },
+    { id: 'matou_dr', name: 'Matou drive', c: 'ln', curve: true, ends: [0, 'site'], pts: [[6500, 3300], [6420, 3000], [6370, 2560]] },
+    { id: 'hill_w', name: 'Hill lane west', c: 'ln', curve: true, ends: [0, 'site'], pts: [[4245, 2950], [3850, 2800], [3500, 2620]] },
+    { id: 'hill_e', name: 'Hill lane east', c: 'ln', curve: true, ends: [0, 'site'], pts: [[6425, 2940], [6150, 2790], [5900, 2660]] },
+    // outskirts and headland
+    { id: 'outer_rd', name: 'Outskirts road', c: 'st', curve: true, pts: [[2400, 3300], [1900, 3700], [1350, 4150], [950, 4750], [820, 5400], [950, 6000], [1300, 6340]] },
+    { id: 'church_rd', name: 'Church road', c: 'ln', curve: true, ends: [0, 'site'], pts: [[1950, 6200], [1720, 6440], [1300, 6640]] },
+    // Mount Enzou: the long stair, the hidden trail
+    { id: 'stair', name: 'Ryuudou stair', c: 'stair', curve: true, ends: [0, 'site'], pts: [[2400, 3300], [2250, 2600], [2000, 1800], [1820, 1300]] },
+    { id: 'cave_tr', name: 'Hidden trail', c: 'path', curve: true, hidden: true, ends: [0, 'site'], pts: [[1950, 1650], [1450, 1700], [1150, 1950], [1100, 2250]] },
+    // Einzbern forest: the castle road, the southern track, the path to Waver's clearing
+    { id: 'castle_rd', name: 'Forest road', c: 'track', curve: true, ends: [0, 'site'], pts: [[10950, 3300], [11600, 3150], [12300, 2850], [12900, 2620]] },
+    { id: 'forest_s', name: 'Southern track', c: 'track', curve: true, pts: [[11500, 5420], [12100, 5100], [12650, 4500], [12900, 3500], [12600, 2735]] },
+    { id: 'clearing_p', name: 'Path to the clearing', c: 'path', curve: true, ends: [0, 'site'], pts: [[11600, 3150], [11650, 2300], [11780, 1500]] }
+  ],
+  rail: { name: 'Fuyuki Line', pts: [[6400, 5100], [6800, 4900], [7240, 4700], [7800, 4520], [8600, 4180], [9300, 3980], [10300, 3900]] },
+  // homes and plots: lots that must keep the frontage rules. kind: canon | unique | estate | safe
+  sites: [
+    { id: 'temple', name: 'Ryuudou Temple', kind: 'canon', d: 'enzou', x: 1800, y: 1030, w: 1100, h: 480 },
+    { id: 'tohsaka', name: 'Tohsaka', kind: 'canon', d: 'hill', x: 4100, y: 2180, w: 800, h: 640 },
+    { id: 'matou', name: 'Matou', kind: 'canon', d: 'hill', x: 6350, y: 2180, w: 800, h: 640 },
+    { id: 'emiya', name: 'Emiya', kind: 'canon', d: 'oldtown', x: 4700, y: 5020, w: 900, h: 560 },
+    { id: 'mackenzie', name: 'Mackenzie', kind: 'canon', d: 'south', x: 6400, y: 7000, w: 480, h: 400 },
+    { id: 'church', name: 'Kotomine Church', kind: 'canon', d: 'church', x: 1250, y: 7000, w: 700, h: 560 },
+    { id: 'hyatt', name: 'Hyatt hotel', kind: 'canon', d: 'core', x: 9350, y: 2800, w: 800, h: 560 },
+    { id: 'einzbern', name: 'Einzbern Castle', kind: 'canon', d: 'forest', x: 12950, y: 2150, w: 1100, h: 780 },
+    { id: 'uryuu', name: 'Uryuu storehouse', kind: 'unique', d: 'south', x: 3820, y: 7620, w: 480, h: 380 },
+    { id: 'estA', name: 'Estate A', kind: 'estate', d: 'harbour', x: 9350, y: 5980, w: 560, h: 420 },
+    { id: 'estB', name: 'Estate B', kind: 'estate', d: 'harbour', x: 11100, y: 7450, w: 600, h: 440 },
+    { id: 'estC', name: 'Estate C', kind: 'estate', d: 'outskirts', x: 2420, y: 4300, w: 600, h: 440 },
+    { id: 'safe1', name: 'Safehouse 1', kind: 'safe', d: 'harbour', x: 8300, y: 4720, w: 360, h: 260 },
+    { id: 'safe2', name: 'Safehouse 2', kind: 'safe', d: 'harbour', x: 8300, y: 7380, w: 360, h: 260 },
+    { id: 'safe3', name: 'Safehouse 3', kind: 'safe', d: 'outskirts', x: 1150, y: 5300, w: 360, h: 260 },
+    { id: 'safe4', name: 'Safehouse 4', kind: 'safe', d: 'oldtown', x: 5700, y: 3570, w: 340, h: 240 },
+    { id: 'safe5', name: 'Safehouse 5', kind: 'safe', d: 'forest', x: 11950, y: 4650, w: 360, h: 260 }
+  ],
+  // places events use (no lot rules yet: step 2 gives each one its buildings)
+  pois: [
+    { name: 'Homurahara Academy', x: 8150, y: 6450 }, { name: 'Shopping arcade', x: 5650, y: 4110 }, { name: 'Miyama Station', x: 6400, y: 5100 },
+    { name: 'River (Horror)', x: 7220, y: 4250 }, { name: 'Fuyuki Station', x: 9300, y: 3980 }, { name: 'Center Building', x: 10250, y: 1300 },
+    { name: 'Verde mall', x: 10400, y: 2700 }, { name: 'Semina Apartments', x: 8250, y: 2450 }, { name: 'Civic Hall and park', x: 10400, y: 4800 },
+    { name: 'Docks and warehouses', x: 12000, y: 6900 }, { name: 'Cemetery', x: 550, y: 6150 }, { name: 'Church summons', x: 1900, y: 7300 },
+    { name: "Waver's clearing", x: 11780, y: 1350 }, { name: 'Einzbern courtyard', x: 13400, y: 1700 }, { name: 'Great Cavern', x: 1100, y: 2300 }, { name: 'Seaside park', x: 4800, y: 7930 }, { name: 'Riverside warehouses', x: 7700, y: 7400 }
+  ]
+};
+/* ---------- geometry ---------- */
+function plSmooth(pts, curve) {
+  if (!curve || pts.length < 3) return pts.slice();
+  var out = [];
+  for (var i = 0; i < pts.length - 1; i++) {
+    var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    var n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 60));
+    for (var k = 0; k < n; k++) {
+      var t = k / n, t2 = t * t, t3 = t2 * t;
+      out.push([0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+        0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]);
+    }
+  }
+  out.push(pts[pts.length - 1]); return out;
+}
+function plSegD(px, py, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / L)) : 0; return Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t); }
+function plLineD(px, py, line) { var m = 1e9; for (var i = 0; i < line.length - 1; i++) m = Math.min(m, plSegD(px, py, line[i], line[i + 1])); return m; }
+function plInPoly(x, y, poly) { var c = false; for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) { var a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function plPolyEdgeD(x, y, poly) { var m = 1e9; for (var i = 0; i < poly.length; i++) m = Math.min(m, plSegD(x, y, poly[i], poly[(i + 1) % poly.length])); return m; }
+function plSegX(a, b, c, d) { function o(p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); } var d1 = o(a, b, c), d2 = o(a, b, d), d3 = o(c, d, a), d4 = o(c, d, b); return (d1 > 0) !== (d2 > 0) && (d3 > 0) !== (d4 > 0); }
+function plLinesD(A, B) { var m = 1e9; for (var i = 0; i < A.length - 1; i++) for (var j = 0; j < B.length - 1; j++) { if (plSegX(A[i], A[i + 1], B[j], B[j + 1])) return 0; m = Math.min(m, plSegD(A[i][0], A[i][1], B[j], B[j + 1]), plSegD(A[i + 1][0], A[i + 1][1], B[j], B[j + 1]), plSegD(B[j][0], B[j][1], A[i], A[i + 1]), plSegD(B[j + 1][0], B[j + 1][1], A[i], A[i + 1])); } return m; }
+function plRectPts(s, step) { var o = [], x0 = s.x - s.w / 2, y0 = s.y - s.h / 2; for (var x = x0; x <= x0 + s.w + 0.1; x += step) { o.push([x, y0], [x, y0 + s.h]); } for (var y = y0; y <= y0 + s.h + 0.1; y += step) { o.push([x0, y], [x0 + s.w, y]); } return o; }
+function plLines(P) { P.roads.forEach(function (r) { r.line = plSmooth(r.pts, r.curve); r.hw = PL_W[r.c] / 2; }); P.riverLine = plSmooth(P.river.pts, true); return P; }
+function plInLake(P, x, y, pad) { var L = P.lake; return Math.pow((x - L.x) / (L.rx + pad), 2) + Math.pow((y - L.y) / (L.ry + pad), 2) < 1; }
+/* ---------- the rules ---------- */
+function planCheck(P) {
+  plLines(P); var bad = [], R = PL_RULES, rw = P.river.w / 2;
+  function no(rule, msg) { bad.push(rule + ': ' + msg); }
+  // 1. roads stay on land inside the outline, out of the lake, and cross the river only at a bridge
+  P.roads.forEach(function (r) {
+    r.line.forEach(function (p, i) {
+      var end = i === 0 || i === r.line.length - 1, edgeEnd = end && r.ends && r.ends[i === 0 ? 0 : 1] === 'edge';
+      if (!plInPoly(p[0], p[1], P.outline) && !edgeEnd) no('outline', r.name + ' leaves the land at ' + p.map(Math.round));
+      if (plInLake(P, p[0], p[1], r.hw)) no('water', r.name + ' runs into the lake');
+      if (plLineD(p[0], p[1], P.riverLine) < rw + r.hw - 2 && !P.bridges.some(function (b) { return !b.rail && Math.hypot(b.x - p[0], b.y - p[1]) < R.bridgeR + rw; })) no('river', r.name + ' touches the river away from a bridge at ' + p.map(Math.round));
+    });
+  });
+  // 2. one connected network; every dead end is marked (a site, the map edge) or joins another road
+  var n = P.roads.length, adj = P.roads.map(function () { return []; });
+  for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) { var A = P.roads[i], B = P.roads[j]; if (plLinesD(A.line, B.line) <= Math.max(A.hw, B.hw) + R.joinTol) { adj[i].push(j); adj[j].push(i); } }
+  var seen = [0], k = 0; while (k < seen.length) { adj[seen[k]].forEach(function (q) { if (seen.indexOf(q) < 0) seen.push(q); }); k++; }
+  P.roads.forEach(function (r, i) { if (seen.indexOf(i) < 0) no('network', r.name + ' is not joined to the road network'); });
+  P.roads.forEach(function (r, i) {
+    [0, r.line.length - 1].forEach(function (e, side) {
+      var p = r.line[e]; if (r.ends && r.ends[side]) return;
+      var joined = P.roads.some(function (o, j) { return j !== i && plLineD(p[0], p[1], o.line) <= o.hw + R.joinTol; });
+      if (!joined) no('dead end', r.name + ' stops at ' + p.map(Math.round) + ' without joining a road (mark it a site or edge end)');
+    });
+  });
+  // 3. roads of different names may not run alongside each other too closely without joining
+  for (var a = 0; a < n; a++) for (var b = a + 1; b < n; b++) {
+    var ra = P.roads[a], rb = P.roads[b]; if (adj[a].indexOf(b) >= 0) continue;
+    var gap = plLinesD(ra.line, rb.line) - ra.hw - rb.hw; if (gap < 160) no('crowding', ra.name + ' and ' + rb.name + ' run ' + Math.round(gap) + ' apart without meeting (blocks between them need 160+)');
+  }
+  // 4. every lot: inside its district and the land, off the water, off every road, with frontage on one
+  P.sites.forEach(function (s) {
+    var d = P.districts.filter(function (q) { return q.id === s.d; })[0], pts = plRectPts(s, R.step), near = 1e9, nr = null;
+    pts.forEach(function (p) {
+      if (!plInPoly(p[0], p[1], P.outline) || plPolyEdgeD(p[0], p[1], P.outline) < R.edge) no('outline', s.name + ' lot is too close to the coast or edge');
+      if (d && !plInPoly(p[0], p[1], d.poly)) no('district', s.name + ' lot spills out of ' + d.name);
+      if (plLineD(p[0], p[1], P.riverLine) < rw + R.edge || plInLake(P, p[0], p[1], R.edge)) no('water', s.name + ' lot is in or at the water');
+    });
+    P.roads.forEach(function (r) {
+      if (r.hidden) return;
+      var m = 1e9; pts.forEach(function (p) { m = Math.min(m, plLineD(p[0], p[1], r.line) - r.hw); });
+      var inside = 0; r.line.forEach(function (p) { if (Math.abs(p[0] - s.x) < s.w / 2 - 1 && Math.abs(p[1] - s.y) < s.h / 2 - 1) inside++; });
+      // a drive that ends at this lot ('site' end) may run up to its gate, but not inside it
+      var gate = r.ends && [0, 1].some(function (sd) { var e = r.line[sd ? r.line.length - 1 : 0]; return r.ends[sd] === 'site' && Math.abs(e[0] - s.x) < s.w / 2 + r.hw + 80 && Math.abs(e[1] - s.y) < s.h / 2 + r.hw + 80; });
+      if (inside) no('setback', r.name + ' runs inside the ' + s.name + ' lot');
+      else if (gate) { if (m < near) { near = Math.max(0, m); nr = r; } return; }
+      if (m < R.setMin) no('setback', s.name + ' lot is ' + Math.round(m) + ' from ' + r.name + ' (min ' + R.setMin + ')');
+      if (m < near) { near = m; nr = r; }
+    });
+    if (near > R.setMax) no('frontage', s.name + ' has no road within ' + R.setMax + ' (nearest ' + Math.round(near) + ')');
+    s.front = nr && nr.id; s.frontD = Math.round(near);
+  });
+  // 5. spacing: rival homes apart, safehouses away from homes
+  var homes = P.sites.filter(function (s) { return s.kind !== 'safe'; }), safes = P.sites.filter(function (s) { return s.kind === 'safe'; });
+  homes.forEach(function (a, i) { homes.slice(i + 1).forEach(function (b) { var dd = Math.hypot(a.x - b.x, a.y - b.y); if (dd < R.rivalMin) no('spacing', a.name + ' and ' + b.name + ' are ' + Math.round(dd) + ' apart (min ' + R.rivalMin + ')'); }); });
+  safes.forEach(function (a) { homes.forEach(function (b) { var dd = Math.hypot(a.x - b.x, a.y - b.y); if (dd < R.safeMin) no('spacing', a.name + ' is ' + Math.round(dd) + ' from ' + b.name + ' (min ' + R.safeMin + ')'); }); });
+  // dedupe (a lot can break a rule at many sample points)
+  return bad.filter(function (m, i) { return bad.indexOf(m) === i; });
+}
+function planStats(P) {
+  var homes = P.sites.filter(function (s) { return s.kind !== 'safe'; }), ds = [];
+  homes.forEach(function (a) { var m = 1e9; homes.forEach(function (b) { if (a !== b) m = Math.min(m, Math.hypot(a.x - b.x, a.y - b.y)); }); ds.push(m); });
+  return { closest: Math.round(Math.min.apply(null, ds)), avgNearest: Math.round(ds.reduce(function (s, v) { return s + v; }, 0) / ds.length), roads: P.roads.length };
+}
 function rnd() { G.seed = (G.seed * 1664525 + 1013904223) >>> 0; return G.seed / 4294967296; }
 function gauss() { return (rnd() + rnd() + rnd() - 1.5) / 0.5; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }

@@ -1,4 +1,4 @@
-# Fuyuki map overhaul (planned Nov 26, not started)
+# Fuyuki map overhaul (planned Nov 26; step 1 done Nov 28)
 
 The owner's goals: bases evenly spaced; more distinct districts; Ryuudou Temple far from the manors in its own forest, with the cave on a hidden path; a map that need not be a rectangle; buildings that are not plain squares; a real neighbourhood (fences, gardens, props); dark alleys where a fight can happen by day; AI that knows not to fight in daylight.
 
@@ -75,3 +75,6 @@ This is the largest change since the city map itself: expect two or three sessio
 ## Docks and destructible props (owner, Nov 26)
 - The docks get real room: rows of shipping-container stacks that make lanes, with open yards between them (at least about 600 x 600) for duels; cranes over the quay (overhead layer); warehouses; the Challenge event moves to one of the yards. Every district gets the same care: enough open ground to fight in, detail around it.
 - Destructible props (only props, never homes or walls, so bases and the road graph stay fixed): shipping containers, crates, fences, lamp posts, vending machines, later cars. Each has hit points and four looks: whole, dented, torn open, wrecked. A wrecked container drops to low cover, so sight lines open and shots pass. Heavy blows, NPs and explosions damage them; light hits barely. Online, only each prop's stage (0–3) is sent. The AI's road graph ignores them.
+
+## Update 21, the owner's standard (Nov 28)
+Detail and consistency first: a natural, real town. No grids of boxes with no reason to be there, no house without a road, no trees in roads, nothing clipping. Done in steps, each reviewed with images: 1 layout and rules (done: `src/engine/16-plan.js`, `tools/planmap.js`, `docs/map-plan.png`), 2 a showcase district built in full (Miyama old town), 3 the other districts, 4 wiring the war onto it and the sims.

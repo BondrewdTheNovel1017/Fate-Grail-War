@@ -1301,3 +1301,12 @@ test('combat feel: Strike Air is a battering wind cone, Stone Slam a leap, Rune 
   b.act = E.stringAct(b, 'f'); b.key = 'heavy'; b.st = 'act'; b.t = 0;
   assert.ok(E.armored(a) && !E.armored(b), 'a heavy hitter\'s finisher is armored, a swift fighter\'s is not');
 });
+
+test('the new Fuyuki plan keeps its rules: roads joined and on land, river crossed only at bridges, every lot inside its district with road frontage, homes spaced', () => {
+  const E = loadEngine();
+  const bad = E.planCheck(E.PLAN);
+  assert.deepStrictEqual(bad, [], bad.join('\n'));
+  assert.ok(E.planStats(E.PLAN).closest >= 2200, 'rival homes at least 2200 apart');
+  const P = JSON.parse(JSON.stringify(E.PLAN)); P.sites[0].x = P.roads[0].pts[1][0]; P.sites[0].y = P.roads[0].pts[1][1];
+  assert.ok(E.planCheck(P).some((m) => /setback|district/.test(m)), 'a lot dropped on a road is caught');
+});
