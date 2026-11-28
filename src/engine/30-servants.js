@@ -15,7 +15,7 @@ var TUNE = {
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 8 },
     ubw: { cd: 2, rainEvery: 3, rainN: 2, rainDmg: 8 } },
   arena: { npWind: 0.8, npMom: 0.6, npDmg: 1, marbleLife: 18,
-    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.25 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.2 } },
+    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.2 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.2 } },
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 7 },
     ubw: { cd: 2, rainEvery: 3.5, rainN: 2, rainDmg: 7 } }
 };
