@@ -410,7 +410,7 @@ function stepF(f, dt) {
           var hr = hurt(f, e, pw, 1);
           if (a.pkb && (hr === 'hit' || hr === 'block' || hr === 'gbreak')) { var pa = angTo(f, e); e.kx = Math.cos(pa) * a.pkb; e.ky = Math.sin(pa) * a.pkb; }
         });
-        if (a.cone) { hitMobsArc(f, { dmg: a.dmg, reach: a.reach, arc: a.arc, key: a.key }, 1); FX.fx('windCone', f.x, f.y, f); FX.snd('pulse', f, f.pulseN); }
+        if (a.cone) { hitMobsArc(f, { dmg: a.dmg, reach: a.reach, arc: a.arc, key: a.key }, 1); FX.fx('windCone', f.x, f.y, f); FX.snd('gust', f, f.pulseN); }
         else { FX.shake(pl && a.plast ? 8 : 3); FX.spark(f.x, f.y, '#e2515c', 6); FX.snd('pulse', f, f.pulseN); FX.fx('pulse', f.x, f.y, f); }
       }
     }

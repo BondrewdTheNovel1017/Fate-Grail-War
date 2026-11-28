@@ -10,5 +10,5 @@ function zoneOfXY(x, y) { if (!MAP.cityW || x < MAP.cityW) return 'city'; var r 
 function viewDist(x, y) { return Math.hypot(x - cam.x, y - cam.y); }
 FX.near = function (x, y) { if (!G || G.mode !== 'war') return true; if (MAP.cityW && zoneOfXY(x, y) !== viewZone()) return false; return viewDist(x, y) < Math.max(900, VW / (VIEW.zoom || 1) * 0.7); };
 FX.shake = function (v) { if (fxPos && !FX.near(fxPos.x, fxPos.y)) return; shake = Math.max(shake, v); };
-FX.text = function (f, s) { var big = isNaN(+s); texts.push({ x: f.x + (Math.random() - 0.5) * 16, y: f.y - 30, t: 0, s: s, col: big ? '#ffd36b' : (f.idx === 0 ? '#ff9aa2' : '#e9e4d3'), big: big }); };
+FX.text = function (f, s) { var big = isNaN(+s), dy = 0; if (big) texts.forEach(function (o) { if (o.big && o.t < 0.9 && Math.abs(o.x - f.x) < 60 && Math.abs(o.y - o.t * 40 - (f.y - 30 - dy)) < 18) dy += 20; }); /* word labels stack instead of overlapping */ texts.push({ x: f.x + (big ? 0 : (Math.random() - 0.5) * 16), y: f.y - 30 - dy, t: 0, s: s, col: big ? '#ffd36b' : (f.idx === 0 ? '#ff9aa2' : '#e9e4d3'), big: big }); };
 
