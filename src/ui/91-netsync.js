@@ -95,7 +95,7 @@ function nsCiv() {
 }
 // effects: every FX call the host makes, so guests see and hear the same war
 var FXLOG = [], FXSEQ = 0, FXREPLAY = false;
-var FX_NET = ['text', 'banner', 'fx', 'snd', 'shake', 'spark', 'slow', 'say', 'duo', 'phase', 'church', 'field', 'truename', 'task', 'event', 'turned', 'unturned', 'hesitate', 'pact', 'shieldBroken', 'enkidu'];
+var FX_NET = ['text', 'banner', 'fx', 'snd', 'shake', 'spark', 'slow', 'say', 'duo', 'phase', 'church', 'field', 'truename', 'chron', 'task', 'event', 'turned', 'unturned', 'hesitate', 'pact', 'shieldBroken', 'enkidu'];
 function nsWrapFX() {
   FX_NET.forEach(function (m) {
     var orig = FX[m]; if (!orig || orig._net) return;

@@ -87,7 +87,9 @@ function aiTick(ai, dt) {
       var heavyish = a.power >= 2 || a.unblock || a.gb || a.kind === 'charge' || a.kind === 'pulses';
       var P = null;
       if (heavyish) {
-        if (r < 0.8 * sk) P = { kind: 'dodge', lead: 0.17 };
+        // true names (2.0 update 10): a known servant's Noble Phantasm is read and dodged more often, an unknown one less
+        var knK = e.key === 'np' && !e.def.isMaster && G.tn ? (trueName(f.team, e) ? TN.aiKnown : TN.aiUnknown) : 1;
+        if (r < 0.8 * sk * knK) P = { kind: 'dodge', lead: 0.17 };
         else if (r < 0.9 * sk && !a.unblock) P = { kind: 'parry', lead: 0.07 };
       } else if (a.kind === 'proj' || a.kind === 'volley') {
         if (r < 0.35 + 0.5 * sk) P = { kind: 'guard', lead: 0.7 };

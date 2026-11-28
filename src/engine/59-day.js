@@ -68,6 +68,9 @@ function fieldsTick(dt) {
     else F.boltT = Math.max(F.boltT, 1.5);
   }
 }
+// true names matter (2.0 update 10): +10% damage against a known servant (hurt), its NP wind-up drawn from the start (unknown: only after
+// TN.tell of it; 80-draw), and the AI reads a known NP better (aiKnown/aiUnknown scale its dodge chance)
+var TN = { dmg: 1.1, tell: 0.4, aiKnown: 1.15, aiUnknown: 0.8 };
 function trueName(team, s) { return !s || s.def.isMaster || !G.tn || !G.tn[team] || !!G.tn[team][s.def.id]; }
 function learnName(team, s, how) { if (!G.tn || !G.tn[team] || s.def.isMaster || G.tn[team][s.def.id]) return false; G.tn[team][s.def.id] = true; FX.truename(team, s, how); return true; }
 // using a Noble Phantasm where a team can see it gives the servant's identity away

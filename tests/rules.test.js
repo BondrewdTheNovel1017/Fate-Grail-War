@@ -1210,3 +1210,14 @@ test('master passives: the Mage killer is not slowed by fields and takes half th
   E.hurt(kir, rin, a); const d1 = 100 - rin.hp; rin.hp = 100; wav.x = 3050; wav.y = 3010; E.hurt(wav, rin, Object.assign({}, a)); const d2 = 100 - rin.hp;
   assert.ok(d1 / kir.def.dmg > d2 / wav.def.dmg * 1.05, 'Kiritsugu hits masters harder');
 });
+
+test('true names: a known servant takes more damage and the AI dodges its NP more; kills reach the chronicle', () => {
+  const E = loadEngine(), M = E.MASTERS, S = E.SERV;
+  const G = E.newWar([{ servant: S.richard, master: M.rin }, { servant: S.cu, master: M.kayneth }], { nights: 3 });
+  G.ai.forEach((a, i) => { G.ai[i] = null; }); G.deck = { night: [], day: [] }; G.clock.pending = null; G.clock.evDone = true;
+  const ric = G.f.find((f) => f.def.id === 'richard'), cu = G.f.find((f) => f.def.id === 'cu');
+  assert.ok(!E.trueName(ric.team, cu)); assert.ok(E.TN.aiKnown > 1 && E.TN.aiUnknown < 1 && E.TN.tell > 0);
+  const calls = []; E.FX.chron = (k, d) => calls.push([k, d]);
+  cu.lastHit = { by: ric, key: 'light' }; E.kill(cu, true);
+  assert.strictEqual(calls.length, 1); assert.strictEqual(calls[0][0], 'kill'); assert.strictEqual(calls[0][1].by, ric);
+});

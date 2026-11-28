@@ -23,7 +23,7 @@ function hurt(att, def, a, mult, src) {
   if (att && def.def.isMaster && mageKiller(att) && tuneMode() === 'war') dmg *= MTYPE.killer.vsMaster; // the Mage killer hunts masters
   if (att && ownMarble(att, 'ionioi')) dmg *= tune('ionioi').dmg; // his army fights beside him
   if (ownMarble(def, 'ionioi')) dmg *= tune('ionioi').taken;
-  if (att && G.tn && att.team !== def.team && !def.def.isMaster && G.clock && G.tn[att.team] && G.tn[att.team][def.def.id]) dmg *= 1.1; // true name known
+  if (att && G.tn && att.team !== def.team && !def.def.isMaster && G.clock && G.tn[att.team] && G.tn[att.team][def.def.id]) dmg *= TN.dmg; // true name known
   if (att && G.fields) { var hf = ownField(att); if (hf) dmg *= FIELD.home[hf.lvl]; }
   if (att && att.hidAct && melee) dmg *= 1.2; // struck from concealment
   if (att && att.rampT > G.time) dmg *= EVT.berserk.dmg; // Berserker unchained
