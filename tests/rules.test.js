@@ -1310,3 +1310,16 @@ test('the new Fuyuki plan keeps its rules: roads joined and on land, river cross
   const P = JSON.parse(JSON.stringify(E.PLAN)); P.sites[0].x = P.roads[0].pts[1][0]; P.sites[0].y = P.roads[0].pts[1][1];
   assert.ok(E.planCheck(P).some((m) => /setback|district/.test(m)), 'a lot dropped on a road is caught');
 });
+
+test('the old town is built to the rules: every building in a lot facing its road with a path to the door, nothing in a road, no trees in paths or buildings, no fence across a path', () => {
+  const E = loadEngine();
+  E.planCheck(E.PLAN);
+  const T = E.buildTown(E.PLAN, 'oldtown', 7);
+  const bad = E.townCheck(E.PLAN, T);
+  assert.deepStrictEqual(bad, [], bad.join('\n'));
+  assert.ok(T.lots.length >= 80 && T.bld.length >= 90, 'a full old town (' + T.lots.length + ' lots)');
+  assert.ok(T.lots.filter((L) => !L.shop && !L.site).every((L) => L.path && L.door), 'every house has a door and a path');
+  // a building dropped on a road is caught
+  T.bld.push({ x0: 6000 - 50, x1: 6000 + 50, y0: 4500, y1: 4600, roof: 'kawara' });
+  assert.ok(E.townCheck(E.PLAN, T).some((m) => /^road|^lot/.test(m)), 'a stray building is caught');
+});
