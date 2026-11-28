@@ -1,4 +1,4 @@
-/* ---- the War Board (2.0 update 11): what your side believes about every team. Button beside the menu, or key I.
+/* ---- the War Board (2.0 update 11): what your side believes about every team. Button beside the menu, or key M.
    Seen is solid; felt, ally and a battle site read are firm; Church notices and rumors are faded, because they can be wrong. ---- */
 var BOARD_SRC = ['unknown', 'seen', 'felt', 'ally', 'Church notice', 'rumor', 'battle site'];
 var WB = { open: false, t: 0 };
@@ -38,7 +38,7 @@ function wbEl() {
   var el = $('#warBoard'); if (el) return el;
   el = document.createElement('div'); el.id = 'warBoard'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'War Board');
   ($('#duel') || document.body).appendChild(el);
-  var top = $('#menuT'); if (top && !$('#boardT')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'boardT'; b.setAttribute('aria-label', 'War Board (I)'); b.title = 'War Board (I)'; b.textContent = 'Board'; top.parentNode.insertBefore(b, top); b.addEventListener('click', function (ev) { ev.stopPropagation(); wbToggle(); }); }
+  var top = $('#menuT'); if (top && !$('#boardT')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'boardT'; b.setAttribute('aria-label', 'War Board (M)'); b.title = 'War Board (M)'; b.textContent = 'Board'; top.parentNode.insertBefore(b, top); b.addEventListener('click', function (ev) { ev.stopPropagation(); wbToggle(); }); }
   return el;
 }
 function wbOk() { return !!(G && running && G.mode === 'war' && !G.quick && G.clock && G.f[MEI]); }
@@ -56,8 +56,8 @@ function wbTick() {
 requestAnimationFrame(wbTick);
 document.addEventListener('keydown', function (e) {
   if (e.repeat || !wbOk()) return; var tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
-  if (e.key === 'i' || e.key === 'I') { wbToggle(); e.preventDefault(); }
-  else if (WB.open && e.key === 'Escape') wbToggle(false);
+  if (e.key === 'm' || e.key === 'M') { wbToggle(); e.preventDefault(); }
+  else if (WB.open && e.key === 'Escape') { wbToggle(false); e.stopPropagation(); }
 });
 // closes on input elsewhere
 document.addEventListener('pointerdown', function (e) { if (!WB.open) return; if (e.target.closest && (e.target.closest('#warBoard') || e.target.closest('#boardT'))) { if (e.target.closest('[data-wbclose]')) wbToggle(false); return; } wbToggle(false); }, true);

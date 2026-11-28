@@ -1269,3 +1269,13 @@ test('combat strings: a heavy after one light is the opener, after the full chai
   const all = Object.keys(E.SERV).concat(Object.keys(E.MASTERS));
   all.forEach((id) => { const st = E.STRINGS[id]; assert.ok(st && st.o && st.f, id + ' has strings'); const d = E.SERV[id] || E.MASTERS[id]; ['o', 'm', 'f'].forEach((k) => { if (st[k]) { const a = E.stringAct({ def: d, A: d.A }, k); assert.ok(a.wind > 0 && a.dmg >= 0 && a.kind, id + ' ' + k); } }); });
 });
+
+test('strings flow without timing: presses mashed during a chain, hit or miss, play in order', () => {
+  const E = loadEngine(), S = E.SERV_DUEL;
+  const G = E.newGame(S.caerwyn, S.richard, { map: 'arena' }); G.ai = [null, null];
+  const [a, b] = G.f; b.x = a.x + 2500; a.sta = 100;
+  E.press(a, 'light'); E.simStep(E.STEP); E.press(a, 'light'); E.press(a, 'light'); E.press(a, 'heavy'); // all at once, nothing in reach
+  let sawFin = false; for (let i = 0; i < 400; i++) { E.simStep(E.STEP); if (a.act && a.act.str === 'f') sawFin = true; }
+  assert.ok(sawFin, 'light, light, light, heavy mashed at once still reaches the finisher');
+  assert.ok(E.STRINGS.kiritsugu.f[3].spread < 0.06, 'the Calico Fallback is a tight burst');
+});

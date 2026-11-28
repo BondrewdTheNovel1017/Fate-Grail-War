@@ -8,7 +8,7 @@ function mkF(def, x, y, face, idx) {
     stat: { dealt: 0, taken: 0, parry: 0, dodge: 0, gbreak: 0, blocks: 0, intr: 0, hits: 0, nps: 0 } };
 }
 /* Arena master duels only: the war keeps MASTERS as tuned by tools/sim.js; these even out masters fighting each other (from master-duel sims) */
-var MDUEL = { ryuunosuke: { hp: 1.0, dmg: 1.0 }, caren: { hp: 1.45, dmg: 1.5 }, sakura: { ls: 0.2, hp: 0.92 }, waver: { hp: 1.2, dmg: 1.2 }, kuzuki: { hp: 1.4, dmg: 1.4 }, illya: { dmg: 1.3 }, irisviel: { hp: 1.1, dmg: 1.22 }, kariya: { dmg: 1.3 }, shirou: { hp: 1.15, dmg: 1.08 }, rin: { dmg: 0.88 }, kayneth: { dmg: 0.88 }, kirei: { hp: 0.95, dmg: 0.95 }, tokiomi: { dmg: 0.92 }, kiritsugu: { dmg: 0.95 } };
+var MDUEL = { ryuunosuke: { hp: 1.0, dmg: 1.0 }, caren: { hp: 1.45, dmg: 1.5 }, sakura: { ls: 0.2, hp: 0.92 }, waver: { hp: 1.2, dmg: 1.2 }, kuzuki: { hp: 1.4, dmg: 1.4 }, illya: { dmg: 1.3 }, irisviel: { hp: 1.1, dmg: 1.22 }, kariya: { dmg: 1.3 }, shirou: { hp: 1.15, dmg: 1.08 }, rin: { dmg: 0.88 }, kayneth: { dmg: 0.88 }, kirei: { hp: 0.95, dmg: 0.95 }, tokiomi: { dmg: 0.92 }, kiritsugu: { dmg: 1.0 } };
 function mduelDef(d) { var t = MDUEL[d.id]; if (!t) return d; var c = Object.assign({}, d); if (t.hp) c.hp = Math.round(d.hp * t.hp); if (t.dmg) c.dmg = (d.dmg || 1) * t.dmg; if (t.ls !== undefined) c.lifesteal = t.ls; return c; }
 function newGame(dA, dB, opts) {
   var defs = Array.isArray(dA) ? dA : [dA, dB]; opts = (Array.isArray(dA) ? dB : opts) || {};
@@ -107,7 +107,15 @@ function useSeal(f, kind) {
   FX.text(f, 'COMMAND SEAL'); FX.fx('seal', f.x, f.y, f); FX.fx('seal', sv.x, sv.y, sv); FX.snd('godhand', f);
   return true;
 }
-function press(f, name) { f.buf.name = name; f.buf.t = 0.18; }
+// lights and heavies pressed during a light chain, hit or miss, queue up in order and are played as the chain allows,
+// so strings flow without timing however fast the buttons are pressed (2.0 update 15)
+function press(f, name) {
+  if ((name === 'light' || name === 'heavy') && f.key === 'light' && (f.st === 'wind' || f.st === 'act' || f.st === 'rec') && f.buf.name !== 'dodge') {
+    if (!f.buf.name) { f.buf.name = name; f.buf.t = 1.2; return; } // held until the chain can take it
+    f.chainQ = f.chainQ || []; if (f.chainQ.length < 6) f.chainQ.push(name); return;
+  }
+  f.chainQ = null; f.buf.name = name; f.buf.t = 0.18;
+}
 function npCharging(f) { return !!(f.act && f.act.npArmor && f.key === 'np' && f.st === 'wind'); }
 function armored(f) {
   if (f.wallT > 0) return true;

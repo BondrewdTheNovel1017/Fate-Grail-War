@@ -1822,7 +1822,7 @@ var STRINGS = {
   // masters
   kiritsugu: {
     o: ['Contender Snap', 1.2, 1, { kind: 'proj', dmg: 12, speed: 2200, range: 700, ammo: false, shape: 'tracer', power: 2, gb: true, desc: 'A snap shot from the Contender that breaks a guard.' }],
-    f: ['Calico Fallback', 1.6, 1, { kind: 'volley', dmg: 2.4, count: 6, spread: 0.12, speed: 1700, range: 560, hop: 140, ammo: false, shape: 'tracer', desc: 'He kicks off his foe and empties a Calico burst as he lands.' }] },
+    f: ['Calico Fallback', 1.6, 1, { kind: 'volley', dmg: 2.4, count: 6, spread: 0.045, speed: 1700, range: 560, hop: 140, ammo: false, shape: 'tracer', desc: 'He kicks off his foe and empties a Calico burst as he lands.' }] },
   kirei: {
     o: ['Bajiquan Elbow', 0.8, 1, { kind: 'melee', dmg: 17, reach: 85, lunge: 70, arc: 1.0, gb: true, kb: 120, stag: 0.9, desc: 'A short elbow that breaks a guard.' }],
     m: ['Iron Mountain', 1.1, 1, { kind: 'melee', dmg: 21, reach: 90, lunge: 50, arc: 1.0, kb: 200, power: 2, desc: 'His back slams into the foe and throws them across the room.' }],
@@ -1895,7 +1895,7 @@ function mkF(def, x, y, face, idx) {
     stat: { dealt: 0, taken: 0, parry: 0, dodge: 0, gbreak: 0, blocks: 0, intr: 0, hits: 0, nps: 0 } };
 }
 /* Arena master duels only: the war keeps MASTERS as tuned by tools/sim.js; these even out masters fighting each other (from master-duel sims) */
-var MDUEL = { ryuunosuke: { hp: 1.0, dmg: 1.0 }, caren: { hp: 1.45, dmg: 1.5 }, sakura: { ls: 0.2, hp: 0.92 }, waver: { hp: 1.2, dmg: 1.2 }, kuzuki: { hp: 1.4, dmg: 1.4 }, illya: { dmg: 1.3 }, irisviel: { hp: 1.1, dmg: 1.22 }, kariya: { dmg: 1.3 }, shirou: { hp: 1.15, dmg: 1.08 }, rin: { dmg: 0.88 }, kayneth: { dmg: 0.88 }, kirei: { hp: 0.95, dmg: 0.95 }, tokiomi: { dmg: 0.92 }, kiritsugu: { dmg: 0.95 } };
+var MDUEL = { ryuunosuke: { hp: 1.0, dmg: 1.0 }, caren: { hp: 1.45, dmg: 1.5 }, sakura: { ls: 0.2, hp: 0.92 }, waver: { hp: 1.2, dmg: 1.2 }, kuzuki: { hp: 1.4, dmg: 1.4 }, illya: { dmg: 1.3 }, irisviel: { hp: 1.1, dmg: 1.22 }, kariya: { dmg: 1.3 }, shirou: { hp: 1.15, dmg: 1.08 }, rin: { dmg: 0.88 }, kayneth: { dmg: 0.88 }, kirei: { hp: 0.95, dmg: 0.95 }, tokiomi: { dmg: 0.92 }, kiritsugu: { dmg: 1.0 } };
 function mduelDef(d) { var t = MDUEL[d.id]; if (!t) return d; var c = Object.assign({}, d); if (t.hp) c.hp = Math.round(d.hp * t.hp); if (t.dmg) c.dmg = (d.dmg || 1) * t.dmg; if (t.ls !== undefined) c.lifesteal = t.ls; return c; }
 function newGame(dA, dB, opts) {
   var defs = Array.isArray(dA) ? dA : [dA, dB]; opts = (Array.isArray(dA) ? dB : opts) || {};
@@ -1994,7 +1994,15 @@ function useSeal(f, kind) {
   FX.text(f, 'COMMAND SEAL'); FX.fx('seal', f.x, f.y, f); FX.fx('seal', sv.x, sv.y, sv); FX.snd('godhand', f);
   return true;
 }
-function press(f, name) { f.buf.name = name; f.buf.t = 0.18; }
+// lights and heavies pressed during a light chain, hit or miss, queue up in order and are played as the chain allows,
+// so strings flow without timing however fast the buttons are pressed (2.0 update 15)
+function press(f, name) {
+  if ((name === 'light' || name === 'heavy') && f.key === 'light' && (f.st === 'wind' || f.st === 'act' || f.st === 'rec') && f.buf.name !== 'dodge') {
+    if (!f.buf.name) { f.buf.name = name; f.buf.t = 1.2; return; } // held until the chain can take it
+    f.chainQ = f.chainQ || []; if (f.chainQ.length < 6) f.chainQ.push(name); return;
+  }
+  f.chainQ = null; f.buf.name = name; f.buf.t = 0.18;
+}
 function npCharging(f) { return !!(f.act && f.act.npArmor && f.key === 'np' && f.st === 'wind'); }
 function armored(f) {
   if (f.wallT > 0) return true;
@@ -2650,7 +2658,7 @@ function startDodge(f) {
   f.dodgeX = mx / L; f.dodgeY = my / L;
   f.sta -= 12 * (f.def.dodgeCost || 1); f.stDelay = 0.6; if (f.sta <= 0) { f.sta = 0; f.exh = 0.8; }
   f.dodges--; FX.snd('dodge', f); FX.fx('dodge', f.x, f.y, f);
-  f.st = 'dodge'; f.t = 0; f.act = null; f.combo = 0;
+  f.st = 'dodge'; f.t = 0; f.act = null; f.combo = 0; f.chainQ = null;
 }
 function toRec(f, last) {
   f.st = 'rec'; f.t = 0;
@@ -2688,6 +2696,7 @@ function strikeInit(f) {
   }
   if (f.key === 'heavy') mult = a.str ? 1 : 1 + 0.3 * f.chg;
   if (a.reveal) f.revealT = G.time + 0.6;
+  if (a.str) FX.fx('strfire', f.x, f.y, f); // a combat string strikes: its look is drawn by the UI per character
   if (a.traceGrow) mult *= 1 + 0.15 * (f.traceTier || 0) + (f.ubwUsed ? 0.15 : 0);
   if (f.veilT > 0 && f.A.skill.reachMul) mult *= 1.2;
   var k = a.kind;
@@ -2811,7 +2820,7 @@ function stepF(f, dt) {
       else if (n === 'spirit' && f.def.cls === 'Assassin') { if (f.cnc) { f.cnc = false; f.hid = false; f.cncCd = G.time + 1; FX.fx('spiritOut', f.x, f.y, f); } else if (G.time >= (f.cncCd || 0) && f.st === 'idle') { f.cnc = true; f.hid = true; FX.fx('hide', f.x, f.y, f); } ok = true; }
       else if (n === 'spirit') { if (!f.def.isMaster) { if (f.spirit === 0 && !spiritCan(f)) {} else if (f.spirit === 0) { f.spirit = 1; f.spT = 1.5; FX.text(f, 'SPIRIT FORM'); FX.fx('spiritIn', f.x, f.y, f); } else if (f.spirit === 2) { f.spirit = 3; f.spT = 1.0; FX.fx('spiritOut', f.x, f.y, f); } } ok = true; }
       else if (n === 'heavy') { f.combo = 0; ok = startAct(f, 'heavy'); }
-      else if (n === 'light') { f.combo = 0; ok = startAct(f, 'light'); }
+      else if (n === 'light') { f.combo = 0; f.chainQ = null; ok = startAct(f, 'light'); }
       f.buf.name = null;
     }
   }
@@ -2871,7 +2880,8 @@ function stepF(f, dt) {
   }
   else if (f.st === 'rec') {
     var n2 = f.def.combo;
-    if (f.key === 'light' && f.combo < n2 - 1 && f.buf.name === 'light' && f.t >= f.recDur * 0.5 && f.exh <= 0) {
+    if (!f.buf.name && f.chainQ && f.chainQ.length && f.key === 'light') { f.buf.name = f.chainQ.shift(); f.buf.t = 1.2; } // the next queued chain press
+    if (f.key === 'light' && f.combo < n2 - 1 && f.buf.name === 'light' && f.t >= f.recDur * 0.35 && f.exh <= 0) {
       f.combo++; f.buf.name = null; var c = f.combo; startAct(f, 'light'); f.combo = c; f.curWind = f.act.wind * 0.8; f.windTotal = f.curWind;
     }
     else if (f.key === 'light' && f.buf.name === 'heavy' && f.t >= f.recDur * STR.window && f.exh <= 0 && f.sta > 0) {
@@ -2879,10 +2889,11 @@ function stepF(f, dt) {
       var sk = stringKind(f, f.combo + 1); f.buf.name = null; f.strNext = sk; startAct(f, 'heavy'); f.strNext = null;
     }
     else if (f.buf.name === 'dodge' && f.t >= f.recDur * 0.35 && f.sta > 0 && f.exh <= 0 && f.dodges > 0) { f.buf.name = null; startDodge(f); }
-    else if (f.t >= f.recDur) { f.st = 'idle'; f.combo = 0; f.t = 0; }
+    else if (f.t >= f.recDur) { f.st = 'idle'; f.combo = 0; f.t = 0; f.chainQ = null; }
     else { var sr = f.def.spd * 0.12; vx = f.inp.mx * sr; vy = f.inp.my * sr; }
   }
   else if (f.st === 'stag') {
+    f.chainQ = null;
     if (f.t >= f.dur) { f.st = 'idle'; f.t = 0; }
   }
   else if (f.st === 'dodge') {
@@ -9526,7 +9537,7 @@ showEnd = function () {
   list.forEach(function (e) { if (e.ph !== ph) { ph = e.ph; html += '<li class="ph">' + esc(ph) + '</li>'; } html += '<li style="--c:' + e.col + '">' + esc(e.text) + '</li>'; });
   el.innerHTML = html + '</ol>'; el.hidden = false;
 };
-/* ---- the War Board (2.0 update 11): what your side believes about every team. Button beside the menu, or key I.
+/* ---- the War Board (2.0 update 11): what your side believes about every team. Button beside the menu, or key M.
    Seen is solid; felt, ally and a battle site read are firm; Church notices and rumors are faded, because they can be wrong. ---- */
 var BOARD_SRC = ['unknown', 'seen', 'felt', 'ally', 'Church notice', 'rumor', 'battle site'];
 var WB = { open: false, t: 0 };
@@ -9566,7 +9577,7 @@ function wbEl() {
   var el = $('#warBoard'); if (el) return el;
   el = document.createElement('div'); el.id = 'warBoard'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'War Board');
   ($('#duel') || document.body).appendChild(el);
-  var top = $('#menuT'); if (top && !$('#boardT')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'boardT'; b.setAttribute('aria-label', 'War Board (I)'); b.title = 'War Board (I)'; b.textContent = 'Board'; top.parentNode.insertBefore(b, top); b.addEventListener('click', function (ev) { ev.stopPropagation(); wbToggle(); }); }
+  var top = $('#menuT'); if (top && !$('#boardT')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'boardT'; b.setAttribute('aria-label', 'War Board (M)'); b.title = 'War Board (M)'; b.textContent = 'Board'; top.parentNode.insertBefore(b, top); b.addEventListener('click', function (ev) { ev.stopPropagation(); wbToggle(); }); }
   return el;
 }
 function wbOk() { return !!(G && running && G.mode === 'war' && !G.quick && G.clock && G.f[MEI]); }
@@ -9584,8 +9595,8 @@ function wbTick() {
 requestAnimationFrame(wbTick);
 document.addEventListener('keydown', function (e) {
   if (e.repeat || !wbOk()) return; var tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;
-  if (e.key === 'i' || e.key === 'I') { wbToggle(); e.preventDefault(); }
-  else if (WB.open && e.key === 'Escape') wbToggle(false);
+  if (e.key === 'm' || e.key === 'M') { wbToggle(); e.preventDefault(); }
+  else if (WB.open && e.key === 'Escape') { wbToggle(false); e.stopPropagation(); }
 });
 // closes on input elsewhere
 document.addEventListener('pointerdown', function (e) { if (!WB.open) return; if (e.target.closest && (e.target.closest('#warBoard') || e.target.closest('#boardT'))) { if (e.target.closest('[data-wbclose]')) wbToggle(false); return; } wbToggle(false); }, true);
@@ -9733,6 +9744,64 @@ featHTML = function (kind, id) {
   if (!S) return h;
   var rows = ['o', 'm', 'f'].filter(function (k) { return S[k]; }).map(function (k) { return '<div class="fstr"><small>' + esc(strSeq(d, k)) + '</small><b>' + esc(S[k][0]) + '</b><span>' + esc((S[k][3] && S[k][3].desc) || '') + '</span></div>'; }).join('');
   return h + '<div class="fstrs"><small class="fstr-h">Strings</small>' + rows + '</div>';
+};
+/* ---- finisher looks, batch 1 (2.0 update 15): King Arthur, EMIYA, Heracles, Kiritsugu, Kirei.
+   Each finisher has a wind-up you can read (drawn every frame from the fighter's state) and a strike drawn once from
+   FX.fx('strfire'). The other strings keep the shared looks until batches 2-6. ---- */
+function finWind(f, id) { return f.def.id === id && f.st === 'wind' && f.act && f.act.str === 'f' ? clamp(f.t / (f.windTotal || f.curWind || 0.5), 0, 1) : -1; }
+var finFfx0 = drawFighterFx;
+drawFighterFx = function (g, f) {
+  finFfx0(g, f);
+  if (f.st === 'dead' || (G.mode === 'war' && typeof visL === 'function' && !visL(f))) return;
+  var t = G.time, c = Math.cos(f.face), s = Math.sin(f.face), p;
+  // King Arthur: the wind around the hidden blade spirals in and tightens before it bursts
+  if ((p = finWind(f, 'caerwyn')) >= 0) {
+    g.save(); g.lineCap = 'round';
+    for (var i = 0; i < 5; i++) { var a0 = t * (6 + 6 * p) + i * 1.257, r = 70 - 40 * p; g.beginPath(); g.arc(f.x, f.y, r, a0, a0 + 1.1); g.strokeStyle = 'rgba(236,244,252,' + (0.25 + 0.5 * p) + ')'; g.lineWidth = 2 + 2 * p; g.stroke(); }
+    if (p > 0.6) { var tip = locOf(f, 70, 9); g.globalAlpha = (p - 0.6) / 0.4; g.strokeStyle = '#ffd36b'; g.lineWidth = 3; g.beginPath(); g.moveTo(f.x + c * 20, f.y + s * 20); g.lineTo(tip.x, tip.y); g.stroke(); }
+    g.restore();
+  }
+  // EMIYA: two thrown falchions arc out to either side, traced in cyan, ready to swing back in
+  if ((p = finWind(f, 'emiya')) >= 0) {
+    g.save();
+    [-1, 1].forEach(function (sd) {
+      var ang = f.face + sd * (0.4 + 1.6 * p), rr = 40 + 70 * p, x = f.x + Math.cos(ang) * rr, y = f.y + Math.sin(ang) * rr;
+      g.save(); g.translate(x, y); g.rotate(ang + sd * t * 14); g.fillStyle = sd < 0 ? '#1d1f26' : '#eef0f2'; g.strokeStyle = '#7fe8ff'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(-12, -3); g.quadraticCurveTo(4, -7, 16, 0); g.quadraticCurveTo(4, 3, -12, 3); g.closePath(); g.fill(); g.stroke(); g.restore();
+      g.strokeStyle = 'rgba(127,232,255,' + (0.35 * p) + ')'; g.lineWidth = 1.2; g.setLineDash([4, 5]); g.beginPath(); g.arc(f.x, f.y, rr, f.face, ang, sd < 0); g.stroke(); g.setLineDash([]);
+    });
+    g.restore();
+  }
+  // Heracles: cracks race out across the ground under him as he raises the slab
+  if ((p = finWind(f, 'heracles')) >= 0) {
+    g.save(); var R = (f.act.r || 190) * p;
+    g.strokeStyle = 'rgba(40,28,20,' + (0.5 + 0.3 * p) + ')'; g.lineWidth = 2.4;
+    for (var k = 0; k < 9; k++) { var ca = k * 0.698 + 0.3, x0 = f.x, y0 = f.y; g.beginPath(); g.moveTo(x0, y0); for (var j = 1; j <= 4; j++) { var rr2 = R * j / 4, jit = (drng(k * 7 + j) - 0.5) * 0.5; g.lineTo(f.x + Math.cos(ca + jit) * rr2, f.y + Math.sin(ca + jit) * rr2); } g.stroke(); }
+    g.beginPath(); g.arc(f.x, f.y, f.act.r || 190, 0, 6.283); g.strokeStyle = 'rgba(226,81,92,' + (0.2 + 0.4 * p) + ')'; g.lineWidth = 3; g.setLineDash([12, 10]); g.stroke(); g.setLineDash([]);
+    g.restore();
+  }
+  // Kiritsugu: the kick, a boot swinging at the foe before he pushes off it
+  if ((p = finWind(f, 'kiritsugu')) >= 0 && p < 0.45) {
+    var kq = p / 0.45, kx = f.x + c * (14 + 30 * Math.sin(kq * 3.14)), ky = f.y + s * (14 + 30 * Math.sin(kq * 3.14)) + -s * 0 + c * 6;
+    g.save(); g.fillStyle = '#22252b'; g.strokeStyle = '#0b121a'; g.lineWidth = 2; g.beginPath(); g.ellipse(kx, ky, 8, 5, f.face, 0, 6.283); g.fill(); g.stroke(); g.restore();
+  }
+  // Kirei: Black Keys fan out between his fingers, three in each hand
+  if ((p = finWind(f, 'kirei')) >= 0) {
+    g.save(); g.lineCap = 'round';
+    [-1, 1].forEach(function (sd) { var h = locOf(f, 24, 8 * sd); for (var b = 0; b < 3; b++) { var ang = f.face + sd * (0.25 + b * 0.22) * p; g.strokeStyle = '#0b121a'; g.lineWidth = 4; g.beginPath(); g.moveTo(h.x, h.y); g.lineTo(h.x + Math.cos(ang) * 30 * p, h.y + Math.sin(ang) * 30 * p); g.stroke(); g.strokeStyle = '#e6ecf2'; g.lineWidth = 2; g.stroke(); } });
+    g.restore();
+  }
+};
+var finFx0 = FX.fx;
+FX.fx = function (name, x, y, f) {
+  if (name !== 'strfire' || !f || !f.act || f.act.str !== 'f') return finFx0.apply(this, arguments);
+  if (!FX.near(x, y)) return;
+  var id = f.def.id, c = Math.cos(f.face), s = Math.sin(f.face);
+  if (id === 'caerwyn') { flashFx('#fff2c4', 0.18, 0.15); for (var i = 0; i < 9; i++) { var a = f.face + (i - 4) * 0.09; puffs.push({ x: x + c * 30, y: y + s * 30, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, r: 12, t: 0, life: 0.42, rgb: '236,244,252', a: 0.42 }); } slashFx(x + c * 60, y + s * 60, f.face + 1.5708, 120, 0, '255,211,107', 0.35, 8); }
+  else if (id === 'emiya') { [-1, 0, 1].forEach(function (k, i) { var o = f.face + k * 1.2; setTimeout(function () { if (G) slashFx(f.x + Math.cos(f.face) * 50, f.y + Math.sin(f.face) * 50, o + 1.5708, 150, 18 * (k || 1), k < 0 ? '60,64,80' : '230,236,244', 0.3, 9); }, i * 90); }); traceLines(f, 14); }
+  else if (id === 'heracles') { decal('crater', x, y, { r: 70, life: 8 }); rocks(x, y, 14, 260, '#6f6a66', 7); dustRing(x, y, 200, '150,140,120', 0.6); ringFx(x, y, 30, f.act.r || 190, '#e2515c', 0.45, 8); FX.shake(9); }
+  else if (id === 'kiritsugu') { puffs.push({ x: x + c * 40, y: y + s * 40, vx: c * 60, vy: s * 60, r: 14, t: 0, life: 0.4, rgb: '160,150,130', a: 0.4 }); for (var j = 0; j < 6; j++) parts.push({ x: x - s * 10, y: y + c * 10, vx: -s * (80 + Math.random() * 60) - c * 30, vy: c * (80 + Math.random() * 60) - s * 30, t: 0, life: 0.5, col: '#d9b45a' }); }
+  else if (id === 'kirei') { for (var m = 0; m < 5; m++) { var aa = f.face + (m - 2) * 0.16; parts.push({ x: x + Math.cos(aa) * 26, y: y + Math.sin(aa) * 26, vx: Math.cos(aa) * 200, vy: Math.sin(aa) * 200, t: 0, life: 0.18, col: '#e6ecf2' }); } }
 };
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and
@@ -10774,7 +10843,7 @@ renderSetup(); renderNet(); shellBoot();
 requestAnimationFrame(frame);
 window.__duel = { get MAP() { return MAP; }, get DOWN() { return DOWN; }, get talk() { return typeof DOWNRUN !== 'undefined' && DOWNRUN ? DOWNRUN.lines.map(function (l) { return l[1]; }) : null; }, mapShot: function (sc, x0, y0, w, h, id) { var m = MAPS[id || 'city'], c = document.createElement('canvas'); x0 = x0 || 0; y0 = y0 || 0; w = w || (m.cityW || m.w); h = h || m.h; c.width = Math.round(w * sc); c.height = Math.round(h * sc); var g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x0, -y0); var vr0 = VIEWR; VIEWR = { x0: x0, y0: y0, x1: x0 + w, y1: y0 + h }; var M0 = MAP; MAP = m; try { drawFloor(g, m); m.b.forEach(function (b, i) { drawBlock(g, b, i, m); }); (m.o || []).forEach(function (p) { drawObs(g, p); }); if (m.theme === 'city' && typeof drawOverhead === 'function') try { drawOverhead(g); } catch (e) {} } finally { VIEWR = vr0; MAP = M0; } return c.toDataURL('image/png'); }, thumb: thumb, ids: ORDER, net: { resolve: function () { netHostResolve(); }, self: function () { return netSelfPeer(); }, guests: function () { return netGuests().map(function (p) { return [p.peer, JSON.stringify(p.presence.req)]; }); } }, get G() { return G; }, get NET() { return NET; }, get MEI() { return MEI; }, get INTRO() { return INTRO; }, skipIntro: skipIntro, CFG: CFG, cam: cam, FX: FX, ev: { hurt: hurt, civStruck: civStruck, startSchool: startSchool, grantPerk: grantPerk, sendExecutors: sendExecutors, formPact: formPact, gilBetrayTick: gilBetrayTick, startHorror: startHorror, startBerserk: startBerserk, startFalseDeath: devFalseDeath, startBanquet: startBanquet, startGrail: startGrail, startChallenge: startChallenge, startDemolition: startDemolition, startShadow: startShadow, startFestival: startFestival, cavernSite: cavernSite, ruleBreak: ruleBreak }, netApplyInputs: netApplyInputs, simStep: simStep, STEP: STEP, startMatch: startMatch,
   // the effects lab: one fighter performs an action against a still target on the Training Hall (for screenshots)
-  fxLab: function (id, key, foeId, d) { var D = function (k) { return MASTERS[k] || SERV_DUEL[k]; }; MEI = 0; NET.mirror = false; newGame([D(id), D(foeId || 'leonidas')], { map: 'arena', mode: 'duel' }); G.ai = [null, null]; enterGame(0); band.t = 0; INTRO = null; var f = G.f[0], o = G.f[1]; f.x = 640; f.y = 560; o.x = 640 + (d || 230); o.y = 560; f.face = 0; o.face = Math.PI; f.foe = o; o.foe = f; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; f.mp = 999; cam.x = f.x + (d || 230) / 2; cam.y = f.y; if (key) startAct(f, key); return { f: f.def.id, act: f.act && f.act.name }; },
+  fxLab: function (id, key, foeId, d) { var D = function (k) { return MASTERS[k] || SERV_DUEL[k]; }; MEI = 0; NET.mirror = false; newGame([D(id), D(foeId || 'leonidas')], { map: 'arena', mode: 'duel' }); G.ai = [null, null]; enterGame(0); band.t = 0; INTRO = null; var f = G.f[0], o = G.f[1]; f.x = 640; f.y = 560; o.x = 640 + (d || 230); o.y = 560; f.face = 0; o.face = Math.PI; f.foe = o; o.foe = f; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; f.mp = 999; cam.x = f.x + (d || 230) / 2; cam.y = f.y; if (key) { var sk = { fin: 'f', open: 'o', mid: 'm' }[key]; if (sk) { f.strNext = sk; startAct(f, 'heavy'); f.strNext = null; } else startAct(f, key); } return { f: f.def.id, act: f.act && f.act.name }; },
   fxAct: function (key) { var f = G.f[0]; f.st = 'idle'; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; startAct(f, key); }, audioTest: audioTest, sounds: Object.keys(SND) };
 })();
 </script>

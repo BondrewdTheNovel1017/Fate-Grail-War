@@ -64,7 +64,7 @@ var STRINGS = {
   // masters
   kiritsugu: {
     o: ['Contender Snap', 1.2, 1, { kind: 'proj', dmg: 12, speed: 2200, range: 700, ammo: false, shape: 'tracer', power: 2, gb: true, desc: 'A snap shot from the Contender that breaks a guard.' }],
-    f: ['Calico Fallback', 1.6, 1, { kind: 'volley', dmg: 2.4, count: 6, spread: 0.12, speed: 1700, range: 560, hop: 140, ammo: false, shape: 'tracer', desc: 'He kicks off his foe and empties a Calico burst as he lands.' }] },
+    f: ['Calico Fallback', 1.6, 1, { kind: 'volley', dmg: 2.4, count: 6, spread: 0.045, speed: 1700, range: 560, hop: 140, ammo: false, shape: 'tracer', desc: 'He kicks off his foe and empties a Calico burst as he lands.' }] },
   kirei: {
     o: ['Bajiquan Elbow', 0.8, 1, { kind: 'melee', dmg: 17, reach: 85, lunge: 70, arc: 1.0, gb: true, kb: 120, stag: 0.9, desc: 'A short elbow that breaks a guard.' }],
     m: ['Iron Mountain', 1.1, 1, { kind: 'melee', dmg: 21, reach: 90, lunge: 50, arc: 1.0, kb: 200, power: 2, desc: 'His back slams into the foe and throws them across the room.' }],

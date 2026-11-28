@@ -186,7 +186,7 @@ function startDodge(f) {
   f.dodgeX = mx / L; f.dodgeY = my / L;
   f.sta -= 12 * (f.def.dodgeCost || 1); f.stDelay = 0.6; if (f.sta <= 0) { f.sta = 0; f.exh = 0.8; }
   f.dodges--; FX.snd('dodge', f); FX.fx('dodge', f.x, f.y, f);
-  f.st = 'dodge'; f.t = 0; f.act = null; f.combo = 0;
+  f.st = 'dodge'; f.t = 0; f.act = null; f.combo = 0; f.chainQ = null;
 }
 function toRec(f, last) {
   f.st = 'rec'; f.t = 0;
@@ -224,6 +224,7 @@ function strikeInit(f) {
   }
   if (f.key === 'heavy') mult = a.str ? 1 : 1 + 0.3 * f.chg;
   if (a.reveal) f.revealT = G.time + 0.6;
+  if (a.str) FX.fx('strfire', f.x, f.y, f); // a combat string strikes: its look is drawn by the UI per character
   if (a.traceGrow) mult *= 1 + 0.15 * (f.traceTier || 0) + (f.ubwUsed ? 0.15 : 0);
   if (f.veilT > 0 && f.A.skill.reachMul) mult *= 1.2;
   var k = a.kind;
@@ -347,7 +348,7 @@ function stepF(f, dt) {
       else if (n === 'spirit' && f.def.cls === 'Assassin') { if (f.cnc) { f.cnc = false; f.hid = false; f.cncCd = G.time + 1; FX.fx('spiritOut', f.x, f.y, f); } else if (G.time >= (f.cncCd || 0) && f.st === 'idle') { f.cnc = true; f.hid = true; FX.fx('hide', f.x, f.y, f); } ok = true; }
       else if (n === 'spirit') { if (!f.def.isMaster) { if (f.spirit === 0 && !spiritCan(f)) {} else if (f.spirit === 0) { f.spirit = 1; f.spT = 1.5; FX.text(f, 'SPIRIT FORM'); FX.fx('spiritIn', f.x, f.y, f); } else if (f.spirit === 2) { f.spirit = 3; f.spT = 1.0; FX.fx('spiritOut', f.x, f.y, f); } } ok = true; }
       else if (n === 'heavy') { f.combo = 0; ok = startAct(f, 'heavy'); }
-      else if (n === 'light') { f.combo = 0; ok = startAct(f, 'light'); }
+      else if (n === 'light') { f.combo = 0; f.chainQ = null; ok = startAct(f, 'light'); }
       f.buf.name = null;
     }
   }
@@ -407,7 +408,8 @@ function stepF(f, dt) {
   }
   else if (f.st === 'rec') {
     var n2 = f.def.combo;
-    if (f.key === 'light' && f.combo < n2 - 1 && f.buf.name === 'light' && f.t >= f.recDur * 0.5 && f.exh <= 0) {
+    if (!f.buf.name && f.chainQ && f.chainQ.length && f.key === 'light') { f.buf.name = f.chainQ.shift(); f.buf.t = 1.2; } // the next queued chain press
+    if (f.key === 'light' && f.combo < n2 - 1 && f.buf.name === 'light' && f.t >= f.recDur * 0.35 && f.exh <= 0) {
       f.combo++; f.buf.name = null; var c = f.combo; startAct(f, 'light'); f.combo = c; f.curWind = f.act.wind * 0.8; f.windTotal = f.curWind;
     }
     else if (f.key === 'light' && f.buf.name === 'heavy' && f.t >= f.recDur * STR.window && f.exh <= 0 && f.sta > 0) {
@@ -415,10 +417,11 @@ function stepF(f, dt) {
       var sk = stringKind(f, f.combo + 1); f.buf.name = null; f.strNext = sk; startAct(f, 'heavy'); f.strNext = null;
     }
     else if (f.buf.name === 'dodge' && f.t >= f.recDur * 0.35 && f.sta > 0 && f.exh <= 0 && f.dodges > 0) { f.buf.name = null; startDodge(f); }
-    else if (f.t >= f.recDur) { f.st = 'idle'; f.combo = 0; f.t = 0; }
+    else if (f.t >= f.recDur) { f.st = 'idle'; f.combo = 0; f.t = 0; f.chainQ = null; }
     else { var sr = f.def.spd * 0.12; vx = f.inp.mx * sr; vy = f.inp.my * sr; }
   }
   else if (f.st === 'stag') {
+    f.chainQ = null;
     if (f.t >= f.dur) { f.st = 'idle'; f.t = 0; }
   }
   else if (f.st === 'dodge') {
