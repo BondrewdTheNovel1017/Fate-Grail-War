@@ -1434,20 +1434,20 @@ function fadeMarble() { var mb = G.marble; if (!mb) return; G.marble = null; set
    off every road and the water, with road frontage: its nearest road edge between RULES.setMin and RULES.setMax away.
    planCheck(PLAN) lists every broken rule; the tests require none. ---- */
 var PL_W = { av: 180, st: 120, ln: 80, track: 90, path: 40, stair: 70, arcade: 100 };
-var PL_RULES = { setMin: 40, setMax: 320, edge: 60, rivalMin: 2200, safeMin: 1300, bridgeR: 200, joinTol: 6, step: 25 };
+var PL_RULES = { homeX: 4, estX: 3, safeX: 1.5, frontUse: 0.55, setMin: 40, setMax: 320, edge: 60, rivalMin: 2200, safeMin: 1300, bridgeR: 200, joinTol: 6, step: 25 };
 var PLAN = {
   W: 14000, H: 8600,
   outline: [[400, 2000], [1200, 1500], [800, 200], [3000, 100], [3300, 1300], [5600, 1150], [7000, 850], [10600, 650], [11800, 100], [13850, 400], [13900, 5600], [12800, 6400], [13000, 8200], [10200, 8500], [8200, 8000], [7000, 8600], [4800, 8250], [3000, 7950], [2300, 8550], [400, 8000], [200, 5600], [700, 4700]],
   districts: [
-    { id: 'enzou', name: 'Mount Enzou', kind: 'forest', poly: [[800, 200], [3000, 100], [3300, 1300], [3000, 2950], [1700, 3200], [600, 2500], [400, 2000], [1200, 1500]] },
-    { id: 'hill', name: 'Western Hill', kind: 'manors', poly: [[3300, 1300], [5600, 1150], [7000, 850], [7000, 3180], [3150, 3180], [3000, 2950]] },
-    { id: 'outskirts', name: 'Miyama Outskirts', kind: 'fields', poly: [[400, 2000], [600, 2500], [1700, 3200], [3000, 2950], [3150, 3180], [2950, 3420], [2900, 5600], [200, 5600], [700, 4700]] },
-    { id: 'oldtown', name: 'Miyama Old Town', kind: 'oldtown', poly: [[2950, 3420], [7000, 3420], [7000, 6050], [4300, 6250], [2900, 5600]] },
-    { id: 'south', name: 'Miyama South', kind: 'suburb', poly: [[4300, 6250], [7000, 6050], [7000, 8600], [4800, 8250], [3000, 7950], [3700, 6800], [2900, 5600]] },
-    { id: 'church', name: 'Church Headland', kind: 'headland', poly: [[200, 5600], [2900, 5600], [3700, 6800], [3000, 7950], [2300, 8550], [400, 8000]] },
-    { id: 'core', name: 'Shinto Core', kind: 'business', poly: [[7450, 800], [10600, 650], [10950, 1200], [10950, 4300], [7450, 4300]] },
-    { id: 'harbour', name: 'Shinto South and Harbour', kind: 'harbour', poly: [[7450, 4300], [10950, 4300], [11300, 4600], [12800, 6400], [13000, 8200], [10200, 8500], [8200, 8000], [7450, 8400]] },
-    { id: 'forest', name: 'Einzbern Forest', kind: 'forest', poly: [[10600, 650], [11800, 100], [13850, 400], [13900, 5600], [12800, 6400], [11300, 4600], [10950, 4300], [10950, 1200]] }
+    { id: 'enzou', free: true, name: 'Mount Enzou', kind: 'forest', poly: [[800, 200], [3000, 100], [3300, 1300], [3000, 2950], [1700, 3200], [600, 2500], [400, 2000], [1200, 1500]] },
+    { id: 'hill', lot: [380, 320], houses: 10, name: 'Western Hill', kind: 'manors', poly: [[3300, 1300], [5600, 1150], [7000, 850], [7000, 3180], [3150, 3180], [3000, 2950]] },
+    { id: 'outskirts', lot: [300, 260], houses: 8, name: 'Miyama Outskirts', kind: 'fields', poly: [[400, 2000], [600, 2500], [1700, 3200], [3000, 2950], [3150, 3180], [2950, 3420], [2900, 5600], [200, 5600], [700, 4700]] },
+    { id: 'oldtown', lot: [260, 220], houses: 60, name: 'Miyama Old Town', kind: 'oldtown', poly: [[2950, 3420], [7000, 3420], [7000, 6050], [4300, 6250], [2900, 5600]] },
+    { id: 'south', lot: [260, 220], houses: 40, name: 'Miyama South', kind: 'suburb', poly: [[4300, 6250], [7000, 6050], [7000, 8600], [4800, 8250], [3000, 7950], [3700, 6800], [2900, 5600]] },
+    { id: 'church', lot: [320, 260], houses: 4, name: 'Church Headland', kind: 'headland', poly: [[200, 5600], [2900, 5600], [3700, 6800], [3000, 7950], [2300, 8550], [400, 8000]] },
+    { id: 'core', lot: [400, 350], houses: 20, name: 'Shinto Core', kind: 'business', poly: [[7450, 800], [10600, 650], [10950, 1200], [10950, 4300], [7450, 4300]] },
+    { id: 'harbour', lot: [320, 260], houses: 30, name: 'Shinto South and Harbour', kind: 'harbour', poly: [[7450, 4300], [10950, 4300], [11300, 4600], [12800, 6400], [13000, 8200], [10200, 8500], [8200, 8000], [7450, 8400]] },
+    { id: 'forest', free: true, name: 'Einzbern Forest', kind: 'forest', poly: [[10600, 650], [11800, 100], [13850, 400], [13900, 5600], [12800, 6400], [11300, 4600], [10950, 4300], [10950, 1200]] }
   ],
   river: { name: 'Mion River', w: 420, pts: [[7200, 700], [7180, 2400], [7230, 4200], [7260, 5600], [7240, 7200], [7230, 8700]] },
   lake: { x: 1800, y: 430, rx: 600, ry: 170 },
@@ -1487,6 +1487,11 @@ var PLAN = {
     { id: 'matou_dr', name: 'Matou drive', c: 'ln', curve: true, ends: [0, 'site'], pts: [[6500, 3300], [6420, 3000], [6370, 2560]] },
     { id: 'hill_w', name: 'Hill lane west', c: 'ln', curve: true, ends: [0, 'site'], pts: [[4245, 2950], [3850, 2800], [3500, 2620]] },
     { id: 'hill_e', name: 'Hill lane east', c: 'ln', curve: true, ends: [0, 'site'], pts: [[6425, 2940], [6150, 2790], [5900, 2660]] },
+    { id: 'hill_up', name: 'Upper hill lane', c: 'ln', curve: true, ends: [0, 'site'], pts: [[3500, 2620], [3560, 2050], [4000, 1720], [4700, 1650], [5150, 1820]] },
+    { id: 'hill_ne', name: 'Hill lane north', c: 'ln', curve: true, ends: [0, 'site'], pts: [[5900, 2660], [5880, 2100], [6150, 1700], [6600, 1450]] },
+    { id: 'ura_ln', name: 'Ura Lane', c: 'ln', curve: true, pts: [[3535, 4800], [4100, 4750], [4560, 4725], [5375, 4760]] },
+    { id: 'sakura_ln', name: 'Sakura Lane', c: 'ln', curve: true, pts: [[3760, 6820], [4300, 6880], [4870, 6850]] },
+    { id: 'kawa_ln', name: 'Kawabe Lane', c: 'ln', curve: true, ends: [0, 'site'], pts: [[6000, 6650], [6400, 6600], [6720, 6520]] },
     // outskirts and headland
     { id: 'outer_rd', name: 'Outskirts road', c: 'st', curve: true, pts: [[2400, 3300], [1900, 3700], [1350, 4150], [950, 4750], [820, 5400], [950, 6000], [1300, 6340]] },
     { id: 'church_rd', name: 'Church road', c: 'ln', curve: true, ends: [0, 'site'], pts: [[1950, 6200], [1720, 6440], [1300, 6640]] },
@@ -1499,25 +1504,35 @@ var PLAN = {
     { id: 'clearing_p', name: 'Path to the clearing', c: 'path', curve: true, ends: [0, 'site'], pts: [[11600, 3150], [11650, 2300], [11780, 1500]] }
   ],
   rail: { name: 'Fuyuki Line', pts: [[6400, 5100], [6800, 4900], [7240, 4700], [7800, 4520], [8600, 4180], [9300, 3980], [10300, 3900]] },
+  // open ground for fights: parks, plazas, yards (circles that roads and lots must keep out of)
+  open: [
+    { name: 'Ravine park', d: 'hill', x: 5380, y: 2500, r: 300 },
+    { name: 'Shrine grounds', d: 'oldtown', x: 4000, y: 5200, r: 300 },
+    { name: 'Midori park', d: 'south', x: 5450, y: 6900, r: 300 },
+    { name: 'Station plaza', d: 'core', x: 8250, y: 3850, r: 300 },
+    { name: 'Container yard', d: 'harbour', x: 12500, y: 7750, r: 320 },
+    { name: 'Cemetery lawn', d: 'church', x: 600, y: 6950, r: 300 },
+    { name: 'Rice fields', d: 'outskirts', x: 2200, y: 5000, r: 360 }
+  ],
   // homes and plots: lots that must keep the frontage rules. kind: canon | unique | estate | safe
   sites: [
     { id: 'temple', name: 'Ryuudou Temple', kind: 'canon', d: 'enzou', x: 1800, y: 1030, w: 1100, h: 480 },
-    { id: 'tohsaka', name: 'Tohsaka', kind: 'canon', d: 'hill', x: 4100, y: 2180, w: 800, h: 640 },
-    { id: 'matou', name: 'Matou', kind: 'canon', d: 'hill', x: 6350, y: 2180, w: 800, h: 640 },
-    { id: 'emiya', name: 'Emiya', kind: 'canon', d: 'oldtown', x: 4700, y: 5020, w: 900, h: 560 },
-    { id: 'mackenzie', name: 'Mackenzie', kind: 'canon', d: 'south', x: 6400, y: 7000, w: 480, h: 400 },
-    { id: 'church', name: 'Kotomine Church', kind: 'canon', d: 'church', x: 1250, y: 7000, w: 700, h: 560 },
-    { id: 'hyatt', name: 'Hyatt hotel', kind: 'canon', d: 'core', x: 9350, y: 2800, w: 800, h: 560 },
+    { id: 'tohsaka', name: 'Tohsaka', kind: 'canon', d: 'hill', x: 4100, y: 2290, w: 520, h: 420 },
+    { id: 'matou', name: 'Matou', kind: 'canon', d: 'hill', x: 6350, y: 2290, w: 520, h: 420 },
+    { id: 'emiya', name: 'Emiya', kind: 'canon', d: 'oldtown', x: 4870, y: 5040, w: 560, h: 400 },
+    { id: 'mackenzie', name: 'Mackenzie', kind: 'canon', d: 'south', x: 6340, y: 7000, w: 360, h: 300 },
+    { id: 'church', name: 'Kotomine Church', kind: 'canon', d: 'church', x: 1250, y: 6960, w: 600, h: 480 },
+    { id: 'hyatt', name: 'Hyatt hotel', kind: 'canon', d: 'core', x: 9300, y: 2830, w: 700, h: 500 },
     { id: 'einzbern', name: 'Einzbern Castle', kind: 'canon', d: 'forest', x: 12950, y: 2150, w: 1100, h: 780 },
-    { id: 'uryuu', name: 'Uryuu storehouse', kind: 'unique', d: 'south', x: 3820, y: 7620, w: 480, h: 380 },
-    { id: 'estA', name: 'Estate A', kind: 'estate', d: 'harbour', x: 9350, y: 5980, w: 560, h: 420 },
-    { id: 'estB', name: 'Estate B', kind: 'estate', d: 'harbour', x: 11100, y: 7450, w: 600, h: 440 },
-    { id: 'estC', name: 'Estate C', kind: 'estate', d: 'outskirts', x: 2420, y: 4300, w: 600, h: 440 },
-    { id: 'safe1', name: 'Safehouse 1', kind: 'safe', d: 'harbour', x: 8300, y: 4720, w: 360, h: 260 },
-    { id: 'safe2', name: 'Safehouse 2', kind: 'safe', d: 'harbour', x: 8300, y: 7380, w: 360, h: 260 },
-    { id: 'safe3', name: 'Safehouse 3', kind: 'safe', d: 'outskirts', x: 1150, y: 5300, w: 360, h: 260 },
-    { id: 'safe4', name: 'Safehouse 4', kind: 'safe', d: 'oldtown', x: 5700, y: 3570, w: 340, h: 240 },
-    { id: 'safe5', name: 'Safehouse 5', kind: 'safe', d: 'forest', x: 11950, y: 4650, w: 360, h: 260 }
+    { id: 'uryuu', name: 'Uryuu storehouse', kind: 'unique', d: 'south', x: 3820, y: 7590, w: 420, h: 320 },
+    { id: 'estA', name: 'Estate A', kind: 'estate', d: 'harbour', x: 9350, y: 6030, w: 420, h: 320 },
+    { id: 'estB', name: 'Estate B', kind: 'estate', d: 'harbour', x: 11100, y: 7510, w: 420, h: 320 },
+    { id: 'estC', name: 'Estate C', kind: 'estate', d: 'outskirts', x: 2510, y: 4300, w: 420, h: 320 },
+    { id: 'safe1', name: 'Safehouse 1', kind: 'safe', d: 'harbour', x: 8300, y: 4700, w: 300, h: 220 },
+    { id: 'safe2', name: 'Safehouse 2', kind: 'safe', d: 'harbour', x: 8300, y: 7400, w: 300, h: 220 },
+    { id: 'safe3', name: 'Safehouse 3', kind: 'safe', d: 'outskirts', x: 1150, y: 5300, w: 300, h: 220 },
+    { id: 'safe4', name: 'Safehouse 4', kind: 'safe', d: 'oldtown', x: 5700, y: 3570, w: 300, h: 220 },
+    { id: 'safe5', name: 'Safehouse 5', kind: 'safe', d: 'forest', x: 11950, y: 4650, w: 300, h: 220 }
   ],
   // places events use (no lot rules yet: step 2 gives each one its buildings)
   pois: [
@@ -1525,7 +1540,7 @@ var PLAN = {
     { name: 'River (Horror)', x: 7220, y: 4250 }, { name: 'Fuyuki Station', x: 9300, y: 3980 }, { name: 'Center Building', x: 10250, y: 1300 },
     { name: 'Verde mall', x: 10400, y: 2700 }, { name: 'Semina Apartments', x: 8250, y: 2450 }, { name: 'Civic Hall and park', x: 10400, y: 4800 },
     { name: 'Docks and warehouses', x: 12000, y: 6900 }, { name: 'Cemetery', x: 550, y: 6150 }, { name: 'Church summons', x: 1900, y: 7300 },
-    { name: "Waver's clearing", x: 11780, y: 1350 }, { name: 'Einzbern courtyard', x: 13400, y: 1700 }, { name: 'Great Cavern', x: 1100, y: 2300 }, { name: 'Seaside park', x: 4800, y: 7930 }, { name: 'Riverside warehouses', x: 7700, y: 7400 }
+    { name: "Waver's clearing", x: 11780, y: 1350 }, { name: 'Einzbern courtyard', x: 13400, y: 1700 }, { name: 'Great Cavern', x: 1100, y: 2300 }, { name: 'Seaside park', x: 4800, y: 7930 }, { name: 'Riverside warehouses', x: 7700, y: 7150 }
   ]
 };
 /* ---------- geometry ---------- */
@@ -1604,7 +1619,29 @@ function planCheck(P) {
     if (near > R.setMax) no('frontage', s.name + ' has no road within ' + R.setMax + ' (nearest ' + Math.round(near) + ')');
     s.front = nr && nr.id; s.frontD = Math.round(near);
   });
-  // 5. spacing: rival homes apart, safehouses away from homes
+  // 5. no base dwarfs its street: a home is at most PL_RULES.homeX (an estate estX, a safehouse safeX) times the district's usual lot
+  P.sites.forEach(function (s) {
+    var d = P.districts.filter(function (q) { return q.id === s.d; })[0]; if (!d || d.free) return;
+    var k = s.kind === 'safe' ? R.safeX : s.kind === 'estate' ? R.estX : R.homeX, ratio = (s.w * s.h) / (d.lot[0] * d.lot[1]);
+    if (ratio > k) no('scale', s.name + ' is ' + ratio.toFixed(1) + ' times a usual ' + d.name + ' lot (max ' + k + ')');
+  });
+  // 6. room for neighbours: the frontage along the district's roads must fit its target number of houses
+  P.districts.forEach(function (d) {
+    if (d.free) return; var len = 0;
+    P.roads.forEach(function (r) { if (r.hidden || r.c === 'path' || r.c === 'stair' || r.c === 'track' || r.c === 'arcade') return; for (var i = 0; i < r.line.length - 1; i++) { var a = r.line[i], b = r.line[i + 1]; if (plInPoly((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d.poly)) len += Math.hypot(b[0] - a[0], b[1] - a[1]); } });
+    d.room = Math.floor(len * 2 * R.frontUse / d.lot[0]);
+    if (d.room < d.houses) no('room', d.name + ' has road frontage for about ' + d.room + ' houses (needs ' + d.houses + ')');
+  });
+  // 7. open ground: every lived-in district keeps at least one, clear of roads and lots
+  (P.open || []).forEach(function (o) {
+    var d = P.districts.filter(function (q) { return q.id === o.d; })[0];
+    if (!d || !plInPoly(o.x, o.y, d.poly) || plPolyEdgeD(o.x, o.y, d.poly) < o.r * 0.6) no('open', o.name + ' is not inside ' + (d ? d.name : o.d));
+    P.roads.forEach(function (r) { if (r.hidden || r.c === 'path') return; var m = plLineD(o.x, o.y, r.line) - r.hw; if (m < o.r) no('open', r.name + ' cuts through ' + o.name); });
+    P.sites.forEach(function (s) { var dx = Math.max(0, Math.abs(o.x - s.x) - s.w / 2), dy = Math.max(0, Math.abs(o.y - s.y) - s.h / 2); if (Math.hypot(dx, dy) < o.r) no('open', s.name + ' lot sits in ' + o.name); });
+    if (plLineD(o.x, o.y, P.riverLine) < o.r + rw) no('open', o.name + ' is in the river');
+  });
+  P.districts.forEach(function (d) { if (!d.free && !(P.open || []).some(function (o) { return o.d === d.id; })) no('open', d.name + ' has no open ground to fight in'); });
+  // 8. spacing: rival homes apart, safehouses away from homes
   var homes = P.sites.filter(function (s) { return s.kind !== 'safe'; }), safes = P.sites.filter(function (s) { return s.kind === 'safe'; });
   homes.forEach(function (a, i) { homes.slice(i + 1).forEach(function (b) { var dd = Math.hypot(a.x - b.x, a.y - b.y); if (dd < R.rivalMin) no('spacing', a.name + ' and ' + b.name + ' are ' + Math.round(dd) + ' apart (min ' + R.rivalMin + ')'); }); });
   safes.forEach(function (a) { homes.forEach(function (b) { var dd = Math.hypot(a.x - b.x, a.y - b.y); if (dd < R.safeMin) no('spacing', a.name + ' is ' + Math.round(dd) + ' from ' + b.name + ' (min ' + R.safeMin + ')'); }); });
