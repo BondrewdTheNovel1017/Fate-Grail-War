@@ -22,6 +22,7 @@ const pl = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + fx(p[0]) + ',' + fy(p[1]
 const offL = (line, k) => line.map((p, i) => { const q = line[Math.min(i + 1, line.length - 1)], pr = line[Math.max(i - 1, 0)], dx = q[0] - pr[0], dy = q[1] - pr[1], L = Math.hypot(dx, dy) || 1; return [p[0] - dy / L * k, p[1] + dx / L * k]; });
 const rc = (R, fill, stroke, sw, extra) => '<rect x="' + fx(R.x0) + '" y="' + fy(R.y0) + '" width="' + fs_(R.x1 - R.x0) + '" height="' + fs_(R.y1 - R.y0) + '" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="' + sw + '"' : '') + (extra || '') + '/>';
 let o = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="Inter,Arial,sans-serif">'];
+{ const fp = 8 * S; o.push('<defs><pattern id="flw" width="' + fp.toFixed(2) + '" height="' + fp.toFixed(2) + '" patternUnits="userSpaceOnUse"><rect width="' + fp.toFixed(2) + '" height="' + fp.toFixed(2) + '" fill="#2f4a30"/>' + [[0.25, 0.3, '#bcd8ff'], [0.75, 0.78, '#c4dcff']].map(([u, v, c]) => [0, 1, 2, 3, 4].map((k) => '<circle cx="' + (fp * u + Math.cos(k * 1.2566) * 1.6 * S).toFixed(2) + '" cy="' + (fp * v + Math.sin(k * 1.2566) * 1.6 * S).toFixed(2) + '" r="' + (1.3 * S).toFixed(2) + '" fill="' + c + '"/>').join('') + '<circle cx="' + (fp * u).toFixed(2) + '" cy="' + (fp * v).toFixed(2) + '" r="' + (0.8 * S).toFixed(2) + '" fill="#fff8d8"/>').join('') + '</pattern></defs>'); }
 o.push('<defs><pattern id="tile" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0,3 L6,3" stroke="#00000030" stroke-width="1"/></pattern></defs>');
 o.push('<rect width="' + W + '" height="' + H + '" fill="#1d2b20"/>');
 // the sea: lighter shallows along the shore, the deep beyond
@@ -107,7 +108,7 @@ ALL.paths.forEach((p) => o.push(rc(p, p.pad ? '#a29d92' : p.stone ? '#e2dac6' : 
 ALL.feats.filter((q) => q.kind === 'deck').forEach((q) => { o.push(rc(q, '#9a7448', '#5a4028', 0.8)); for (let x = q.x0 + 8; x < q.x1; x += 8) o.push('<path d="M' + fx(x) + ',' + fy(q.y0) + ' L' + fx(x) + ',' + fy(q.y1) + '" stroke="#7a5838" stroke-width=".5"/>'); });
 // fences
 const FC = { iron: ['#2a2c30', 2], wall: ['#b8b0a0', 3], hedge: ['#3e6a34', 5], fence: ['#7a6a52', 2], tsuiji: ['#e6ddc8', 7], stone: ['#9a968c', 4], tamagaki: ['#c8463a', 2.5] };
-ALL.fences.forEach((z) => o.push('<path d="M' + fx(z.x0) + ',' + fy(z.y0) + ' L' + fx(z.x1) + ',' + fy(z.y1) + '" stroke="' + FC[z.kind][0] + '" stroke-width="' + FC[z.kind][1] * S * 4 + '" stroke-linecap="square"/>'));
+ALL.fences.filter((z) => !z.roof).forEach((z) => o.push('<path d="M' + fx(z.x0) + ',' + fy(z.y0) + ' L' + fx(z.x1) + ',' + fy(z.y1) + '" stroke="' + FC[z.kind][0] + '" stroke-width="' + FC[z.kind][1] * S * 4 + '" stroke-linecap="square"/>'));
 // a balcony: a pale strip with a railing along the front of the upper floor
 function balcony(B) { const f2 = B.face, d = 16; const R = f2 === 'n' ? { x0: B.x0 + 14, x1: B.x1 - 14, y0: B.y0, y1: B.y0 + d } : f2 === 's' ? { x0: B.x0 + 14, x1: B.x1 - 14, y0: B.y1 - d, y1: B.y1 } : f2 === 'w' ? { x0: B.x0, x1: B.x0 + d, y0: B.y0 + 14, y1: B.y1 - 14 } : { x0: B.x1 - d, x1: B.x1, y0: B.y0 + 14, y1: B.y1 - 14 }; o.push(rc(R, '#c8c4ba', '#6a6a66', 0.8)); }
 // buildings with roofs
@@ -147,7 +148,19 @@ ALL.bld.forEach((B) => {
   if (B.balc) balcony(B);
 });
 // rooftop gardens (the Einzbern great hall: the courtyard of the King's Banquet)
-ALL.feats.filter((q) => q.kind === 'court' && q.roof).forEach(courtDraw);
+ALL.feats.filter((q) => q.kind === 'court' && q.roof).forEach((z) => {
+  // as the old courtyard: stone paving, four lawns carpeted in pale blue flowers, a stone cross, a round plaza at its heart
+  const P2 = 38, X2 = 50, cx = (z.x0 + z.x1) / 2, cy = (z.y0 + z.y1) / 2, R = Math.min(80, (z.y1 - z.y0) / 2 - P2 - 4);
+  o.push(rc(z, '#a7a49c')); for (let x = z.x0 + 28; x < z.x1; x += 28) o.push('<path d="M' + fx(x) + ',' + fy(z.y0) + ' L' + fx(x) + ',' + fy(z.y1) + '" stroke="#00000020" stroke-width=".5"/>'); for (let y = z.y0 + 28; y < z.y1; y += 28) o.push('<path d="M' + fx(z.x0) + ',' + fy(y) + ' L' + fx(z.x1) + ',' + fy(y) + '" stroke="#00000020" stroke-width=".5"/>');
+  [[z.x0 + P2, z.y0 + P2, cx - X2 / 2, cy - X2 / 2], [cx + X2 / 2, z.y0 + P2, z.x1 - P2, cy - X2 / 2], [z.x0 + P2, cy + X2 / 2, cx - X2 / 2, z.y1 - P2], [cx + X2 / 2, cy + X2 / 2, z.x1 - P2, z.y1 - P2]].forEach((q) => o.push(rc({ x0: q[0], y0: q[1], x1: q[2], y1: q[3] }, 'url(#flw)', '#6e6a60', Math.max(0.6, 3 * S))));
+  o.push('<circle cx="' + fx(cx) + '" cy="' + fy(cy) + '" r="' + fs_(R + 15) + '" fill="#a7a49c"/><circle cx="' + fx(cx) + '" cy="' + fy(cy) + '" r="' + fs_(R) + '" fill="#b4b0a6"/><circle cx="' + fx(cx) + '" cy="' + fy(cy) + '" r="' + fs_(R + 14) + '" fill="none" stroke="#6e6a60" stroke-width="' + Math.max(0.6, 3 * S) + '"/><circle cx="' + fx(cx) + '" cy="' + fy(cy) + '" r="' + fs_(R * 0.55) + '" fill="none" stroke="#00000026" stroke-width="' + Math.max(0.4, 2 * S) + '"/>');
+  for (let k = 0; k < 16; k++) { const a = k * 0.3927; o.push('<path d="M' + fx(cx + Math.cos(a) * R * 0.55) + ',' + fy(cy + Math.sin(a) * R * 0.55) + ' L' + fx(cx + Math.cos(a) * R) + ',' + fy(cy + Math.sin(a) * R) + '" stroke="#00000026" stroke-width="' + Math.max(0.4, 2 * S) + '"/>'); }
+  // the grand stair coming up through the roof at the door
+  if (z.stair) { const st = z.stair, v = z.face === 'n' || z.face === 's'; o.push(rc(st, '#5e5a52')); for (let k = 1; k < 6; k++) o.push(v ? '<path d="M' + fx(st.x0) + ',' + fy(st.y0 + (st.y1 - st.y0) * k / 6) + ' L' + fx(st.x1) + ',' + fy(st.y0 + (st.y1 - st.y0) * k / 6) + '" stroke="#00000066" stroke-width=".7"/>' : '<path d="M' + fx(st.x0 + (st.x1 - st.x0) * k / 6) + ',' + fy(st.y0) + ' L' + fx(st.x0 + (st.x1 - st.x0) * k / 6) + ',' + fy(st.y1) + '" stroke="#00000066" stroke-width=".7"/>'); }
+});
+// walls on the roof: thick stone with crenels, a dark door where the stair arrives
+ALL.fences.filter((z) => z.roof).forEach((z) => { const hz = z.x1 - z.x0 > z.y1 - z.y0, t = 16, R = hz ? { x0: z.x0 - t / 2, x1: z.x1 + t / 2, y0: z.y0 - t / 2, y1: z.y1 + t / 2 } : { x0: z.x0 - t / 2, x1: z.x1 + t / 2, y0: z.y0 - t / 2, y1: z.y1 + t / 2 }; o.push(rc({ x0: R.x0 + 4, x1: R.x1 + 4, y0: R.y0 + 4, y1: R.y1 + 4 }, '#00000050')); o.push(rc(R, '#8e9096', '#2a2c30', 0.8)); if (hz) for (let k = R.x0 + 4; k < R.x1 - 8; k += 22) o.push(rc({ x0: k, x1: k + 10, y0: R.y0 + 4, y1: R.y1 - 4 }, '#6a6c72')); else for (let k = R.y0 + 4; k < R.y1 - 8; k += 22) o.push(rc({ x0: R.x0 + 4, x1: R.x1 - 4, y0: k, y1: k + 10 }, '#6a6c72')); });
+ALL.feats.filter((q) => q.kind === 'rdoor').forEach((q) => { const R = q.horiz ? { x0: q.x - q.w / 2, x1: q.x + q.w / 2, y0: q.y - 10, y1: q.y + 10 } : { x0: q.x - 10, x1: q.x + 10, y0: q.y - q.w / 2, y1: q.y + q.w / 2 }; o.push(rc(R, '#3a2a1c', '#c8a050', 1)); });
 // doors
 ALL.lots.forEach((L) => { if (L.door && !L.site) o.push(rc(L.door, '#c8a060')); });
 // props

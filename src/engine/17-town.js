@@ -57,21 +57,21 @@ var TW_SITE = {
     bld: [
       // the keep's front, its door between two round gate towers; wings stepping back to round corner towers
       { x: 0, y: 90, w: 360, h: 200, roof: 'castle', door: true, name: 'keep', summon: true, spire: true },
-      { x: -222, y: 178, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
-      { x: 222, y: 178, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
-      { x: -310, y: 40, w: 260, h: 180, roof: 'castle', name: 'west wing' },
-      { x: 310, y: 40, w: 260, h: 180, roof: 'castle', name: 'east wing' },
+      { x: -222, y: 186, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
+      { x: 222, y: 186, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
+      { x: -310, y: 50, w: 260, h: 180, roof: 'castle', name: 'west wing' },
+      { x: 310, y: 50, w: 260, h: 180, roof: 'castle', name: 'east wing' },
       { x: -490, y: 80, w: 100, h: 100, roof: 'castle', round: true, name: 'west tower' },
       { x: 490, y: 80, w: 100, h: 100, roof: 'castle', round: true, name: 'east tower' },
       // the great hall behind, its flat roof a walled garden: the courtyard of the King's Banquet, reached by the grand stair
-      { x: 0, y: -30, w: 200, h: 40, roof: 'castle', name: 'stair hall' },
-      { x: 0, y: -180, w: 560, h: 260, roof: 'terrace', name: 'great hall' },
-      { x: -325, y: -280, w: 90, h: 90, roof: 'castle', round: true, name: 'north-west tower' },
-      { x: 325, y: -280, w: 90, h: 90, roof: 'castle', round: true, name: 'north-east tower' }
+      { x: 0, y: -25, w: 200, h: 30, roof: 'castle', name: 'stair hall' },
+      { x: 0, y: -200, w: 460, h: 320, roof: 'terrace', name: 'great hall' },
+      { x: -275, y: -300, w: 90, h: 90, roof: 'castle', round: true, name: 'north-west tower' },
+      { x: 275, y: -300, w: 90, h: 90, roof: 'castle', round: true, name: 'north-east tower' }
     ],
-    roofCourt: [{ x: 0, y: -180, w: 480, h: 200 }],
+    roofCourt: [{ x: 0, y: -200, w: 424, h: 284, walls: true, doorW: 80 }],
     gravel: [{ x: 0, y: 300, w: 680, h: 170 }],
-    trees: [[-500, 300, 26], [500, 300, 26], [-470, -180, 26], [470, -180, 26], [-420, -330, 22], [420, -330, 22], [-150, -350, 20], [150, -350, 20]]
+    trees: [[-500, 300, 26], [500, 300, 26], [-470, -180, 26], [470, -180, 26], [-420, -330, 22], [420, -330, 22]]
   },
   /* Kotomine Church on the headland: the chapel with its bell tower at the front, facing the forecourt (open ground, built by
      twForecourt: stone paving, lawns and a statue, where Archer and Lancer fought), the priest's residence behind, cypresses
@@ -307,7 +307,15 @@ function buildTown(P, did, seed, shared) {
     (spec.paved || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'paved'; D2.lot = L; T.feats.push(D2); });
     (spec.court || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'court'; D2.lot = L; T.feats.push(D2); });
     (spec.lawn || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'lawn'; D2.lot = L; T.feats.push(D2); });
-    (spec.roofCourt || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'court'; D2.roof = true; D2.lot = L; T.feats.push(D2); });
+    (spec.roofCourt || []).forEach(function (q) {
+      var D2 = tr(q); D2.kind = 'court'; D2.roof = true; D2.lot = L; T.feats.push(D2);
+      if (!q.walls) return;
+      // the garden's own walls on the roof, whole but for a door on the gate side, where the grand stair comes up
+      var hx = q.w / 2, hy = q.h / 2, dw = (q.doorW || 80) / 2, c = [tp(q.x - hx, q.y - hy), tp(q.x + hx, q.y - hy), tp(q.x + hx, q.y + hy), tp(q.x - hx, q.y + hy)], d0 = tp(q.x - dw, q.y + hy), d1 = tp(q.x + dw, q.y + hy);
+      [[c[0], c[1]], [c[1], c[2]], [c[3], c[0]], [c[3], d0], [d1, c[2]]].forEach(function (z) { T.fences.push({ x0: Math.min(z[0][0], z[1][0]), y0: Math.min(z[0][1], z[1][1]), x1: Math.max(z[0][0], z[1][0]), y1: Math.max(z[0][1], z[1][1]), kind: 'castle', roof: true, lot: L }); });
+      var dc = tp(q.x, q.y + hy); T.feats.push({ kind: 'rdoor', x: dc[0], y: dc[1], w: 2 * dw, horiz: L.face === 'n' || L.face === 's', lot: L });
+      var stR = tr({ x: q.x, y: q.y + hy - 26, w: 2 * dw - 8, h: 44 }); stR.kind = 'rstair'; stR.lot = L; T.feats.push(stR); D2.stair = stR; D2.face = L.face;
+    });
     (spec.yard || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'schoolyard'; D2.lot = L; T.feats.push(D2); });
     var gw = spec.gateW || 60, g0 = tp(spec.gate - gw / 2, hh), g1 = tp(spec.gate + gw / 2, hh), gc = tp(spec.gate, hh);
     var P2 = tr({ x: spec.gate, y: (spec.entry + hh) / 2, w: 40, h: hh - spec.entry }); P2.lot = L; P2.stone = true; T.paths.push(P2); L.path = P2; L.door = P2;
