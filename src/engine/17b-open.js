@@ -108,7 +108,7 @@ function twPark(P, T, C, o) {
   var ents = [];
   cands.forEach(function (c) {
     if (ents.length >= 2 || c.d > (style === 'paddy' ? 700 : 260)) return;
-    if (ents.some(function (e2) { var dk = Math.abs(e2.k - c.k); return Math.min(dk, N - dk) < N / 5; })) return;
+    if (ents.some(function (e2) { var dk = Math.abs(e2.k - c.k); return Math.min(dk, N - dk) < (e2.rd === c.rd ? N / 3 : N / 5); })) return;
     var op = ptAt(c.k, 1), q = c.rd.line.reduce(function (m, p) { var dd = Math.hypot(p[0] - op[0], p[1] - op[1]); return !m || dd < m.d ? { d: dd, p: p } : m; }, null).p;
     var out = twReach(C, T, op[0], op[1], q[0] - op[0], q[1] - op[1], TWO.trail, c.d + 80); if (!out) return;
     var inner = loop ? ptAt(c.k, lf[c.k]) : ptAt(c.k, 0.55), mid = ptAt((c.k + 1) % N, (loop ? lf[c.k] : 0.55) / 2 + 0.5);
@@ -357,17 +357,17 @@ function twInfill(P, T, C) {
   // the harbour only fills the ground near its warehouse roads, with port yards (its housing keeps its lawns)
   var port = !!C.K.yards, wroads = port ? P.roads.filter(function (q) { return C.K.roadStyle && C.K.roadStyle[q.id]; }) : [];
   if (port) for (var j5 = 0; j5 < NY; j5++) for (var i5 = 0; i5 < NX; i5++) if (free[j5][i5]) { var cx5 = X0 + (i5 + 0.5) * INF.cell, cy5 = Y0 + (j5 + 0.5) * INF.cell; if (!wroads.some(function (q) { return plLineD(cx5, cy5, q.line) < 650; })) free[j5][i5] = 0; }
-  var own = function (q) { q.feature = 'infill'; return q; }, n = 0;
+  var own = function (q) { q.feature = 'infill'; return q; }, n = 0, bigN = 0;
   while (n++ < INF.max) {
     var b = largest(); if (!b) break;
     for (var jj = Math.max(0, b.j0 - 1); jj < Math.min(NY, b.j1 + 1); jj++) for (var ii = Math.max(0, b.i0 - 1); ii < Math.min(NX, b.i1 + 1); ii++) free[jj][ii] = 0;
     var Rr = { x0: X0 + b.i0 * INF.cell, y0: Y0 + b.j0 * INF.cell, x1: X0 + b.i1 * INF.cell, y1: Y0 + b.j1 * INF.cell }, w2 = Rr.x1 - Rr.x0, h2 = Rr.y1 - Rr.y0, mn = Math.min(w2, h2), mx = Math.max(w2, h2);
     var In = function (k) { return { x0: Rr.x0 + k, y0: Rr.y0 + k, x1: Rr.x1 - k, y1: Rr.y1 - k }; };
     if (port) { twPortYard(T, In, w2, h2, mn, mx, r, own); continue; }
-    if (mn >= INF.big && r() < 0.55) {
+    if (mn >= INF.big && (bigN++ % 2) === 0) {
       // a multi-storey car park: a deck of bays, a ramp at one end, a stair core
       var B = In(16); B.roof = 'garage'; B.feature = 'infill'; B.horiz = w2 >= h2; T.bld.push(B);
-    } else if (mn >= INF.big) {
+    } else if (mn >= INF.big || (mn >= 200 && !T.feats.some(function (q) { return q.kind === 'plaza' && q.feature === 'infill'; }))) {
       // a pocket plaza: paving, planters with trees at the corners, benches, a sculpture or fountain at its heart if it is big
       var Pz = own(twK(In(10), 'plaza')); T.feats.push(Pz);
       [[Pz.x0 + 50, Pz.y0 + 50], [Pz.x1 - 50, Pz.y0 + 50], [Pz.x0 + 50, Pz.y1 - 50], [Pz.x1 - 50, Pz.y1 - 50]].forEach(function (q) { T.props.push(own({ kind: 'planter', x0: q[0] - 30, x1: q[0] + 30, y0: q[1] - 30, y1: q[1] + 30 })); T.trees.push(own({ x: q[0], y: q[1], r: 24, planter: true })); });
@@ -402,4 +402,76 @@ function twPortYard(T, In, w2, h2, mn, mx, r, own) {
     var S2 = own(twK(In(8), 'lawn')); S2.strip = true; T.feats.push(S2);
     var hz2 = w2 >= h2; for (var t2 = 50; t2 < mx - 40; t2 += 90) T.trees.push(own({ x: hz2 ? S2.x0 + t2 : (S2.x0 + S2.x1) / 2, y: hz2 ? (S2.y0 + S2.y1) / 2 : S2.y0 + t2, r: Math.min(26, mn / 2 - 14), planter: true }));
   }
+}
+/* ---------- back yards ---------- */
+// the strip behind a lot's main building, in the lot's own frame (null if the lot has no room)
+function twBackYard(L) {
+  var B0 = L.b && L.b[0]; if (!B0 || L.shop || L.site) return null;
+  // the back edge of everything built on the lot (an L wing reaches further back than the house)
+  var B = { x0: Math.min.apply(null, L.b.map(function (b) { return b.x0; })), x1: Math.max.apply(null, L.b.map(function (b) { return b.x1; })), y0: Math.min.apply(null, L.b.map(function (b) { return b.y0; })), y1: Math.max.apply(null, L.b.map(function (b) { return b.y1; })) };
+  var R = L.face === 'n' ? { x0: L.x0 + 14, x1: L.x1 - 14, y0: B.y1 + 14, y1: L.y1 - 12 } : L.face === 's' ? { x0: L.x0 + 14, x1: L.x1 - 14, y0: L.y0 + 12, y1: B.y0 - 14 } : L.face === 'w' ? { x0: B.x1 + 14, x1: L.x1 - 12, y0: L.y0 + 14, y1: L.y1 - 14 } : { x0: L.x0 + 12, x1: B.x0 - 14, y0: L.y0 + 14, y1: L.y1 - 14 };
+  return (R.x1 - R.x0 > 40 && R.y1 - R.y0 > 40) ? R : null;
+}
+function twYards(T, K, r) {
+  T.lots.forEach(function (L) {
+    if (!L.b || !L.b.length || L.shop || L.site) return;
+    var Y = twBackYard(L); if (!Y && K.yard !== 'farm') return; Y = Y || { x0: L.x0, y0: L.y0, x1: L.x1, y1: L.y1 };
+    var W = Y.x1 - Y.x0, H = Y.y1 - Y.y0, hz = (L.face === 'n' || L.face === 's'), roll = r();
+    // yard trees and the lot's own small props (laundry poles, air-conditioners) make way for what goes in the yard
+    function clear(R, pad) { return !T.bld.some(function (b) { return twOverlap(R, b, pad); }) && !T.trees.some(function (t) { return t.lot !== L && twRectD(R, t.x, t.y) < t.r + pad; }) && !T.props.some(function (q) { return q.lot !== L && (q.x0 !== undefined ? twOverlap(R, q, pad) : twRectD(R, q.x, q.y) < (q.r || 6) + pad); }) && !T.paths.some(function (q) { return twOverlap(R, q, pad); }) && !T.feats.some(function (q) { return q.x0 !== undefined && twOverlap(R, q, pad); }); }
+    function make(R, pad) { T.trees = T.trees.filter(function (t) { return t.lot !== L || twRectD(R, t.x, t.y) >= t.r + pad; }); T.props = T.props.filter(function (q) { return q.lot !== L || (q.x0 !== undefined ? !twOverlap(R, q, pad) : twRectD(R, q.x, q.y) >= (q.r || 6) + pad); }); }
+    var slide = 0; function centred(w, h) { var cx = (Y.x0 + Y.x1) / 2, cy = (Y.y0 + Y.y1) / 2; if (hz) cx += slide * Math.max(0, (Y.x1 - Y.x0 - w) / 2); else cy += slide * Math.max(0, (Y.y1 - Y.y0 - h) / 2); return { x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 }; }
+    if (K.yard === 'villa' || (K.yard === 'suburb' && roll < 0.1)) {
+      // a swimming pool on a paved terrace (villas mostly), else a garden pond
+      var pw = Math.min(hz ? 150 : 80, W - 20), ph = Math.min(hz ? 70 : 150, H - 18);
+      if (K.yard === 'villa' && roll > 0.65 && W > 90 && H > 60) { var Pd = centred(Math.min(110, W - 20), Math.min(70, H - 14)); if (clear(Pd, 6)) { make(Pd, 6); Pd.kind = 'pond'; Pd.lot = L; T.feats.push(Pd); return; } }
+      if (!hz) { var t0 = pw; pw = Math.min(80, W - 20); ph = Math.min(150, H - 20); }
+      if (pw >= 60 && ph >= 34) [0, -1, 1].some(function (sl) { slide = sl; var Te = centred(pw + 14, ph + 14), Po = centred(pw, ph); if (!clear(Te, 4)) return false; make(Te, 4); Te.kind = 'patio'; Te.lot = L; T.feats.push(Te); Po.kind = 'pool'; Po.lot = L; T.feats.push(Po); return true; });
+    } else if (K.yard === 'suburb' && roll < 0.5) {
+      // a wooden deck against the back of the house
+      var B = L.b[0], D = L.face === 'n' ? { x0: B.x0 + 10, x1: B.x1 - 10, y0: B.y1, y1: B.y1 + 34 } : L.face === 's' ? { x0: B.x0 + 10, x1: B.x1 - 10, y0: B.y0 - 34, y1: B.y0 } : L.face === 'w' ? { x0: B.x1, x1: B.x1 + 34, y0: B.y0 + 10, y1: B.y1 - 10 } : { x0: B.x0 - 34, x1: B.x0, y0: B.y0 + 10, y1: B.y1 - 10 };
+      if (twOverlap(D, Y, -1) || true) { var inLot = D.x0 >= L.x0 && D.x1 <= L.x1 && D.y0 >= L.y0 && D.y1 <= L.y1; if (inLot && clear(D, 2)) { make(D, 2); D.kind = 'deck'; D.lot = L; T.feats.push(D); } }
+    } else if (K.yard === 'farm') {
+      // a tool shed in the farmyard: in a corner of the yard (front corners first: a farmhouse's yard is in front of it)
+      var sw = 70, sh = 54, Ls = [[L.x0 + 14, L.y0 + 14], [L.x1 - 14 - sw, L.y0 + 14], [L.x0 + 14, L.y1 - 14 - sh], [L.x1 - 14 - sw, L.y1 - 14 - sh]];
+      Ls.some(function (q) { var S = { x0: q[0], y0: q[1], x1: q[0] + sw, y1: q[1] + sh }; if (!clear(S, 10)) return false; make(S, 10); S.roof = 'shed'; S.lot = L; S.name = ''; T.bld.push(S); L.b.push(S); return true; });
+    }
+  });
+}
+/* ---------- the forests' own details ----------
+   Stone lanterns in pairs up the Ryuudou stair; a stream (PLAN.streams) from the temple lake down the hillside to a pool;
+   and undergrowth: bushes and ferns in the gaps between crowns, a few boulders and fallen trunks. Bushes and ferns are
+   ground cover (they never collide); boulders and trunks do. */
+var FOR = { lantern: 190, bushes: 0.6, boulders: 0.04 };
+function twForestDetail(P, T, C) {
+  var r = C.r, d = C.d, own = function (q) { q.feature = 'forest'; return q; };
+  (P.roads || []).filter(function (q) { return q.c === 'stair' && plInPoly(q.line[Math.floor(q.line.length / 2)][0], q.line[Math.floor(q.line.length / 2)][1], d.poly); }).forEach(function (q) {
+    var cum = [0]; for (var i = 1; i < q.line.length; i++) cum.push(cum[i - 1] + Math.hypot(q.line[i][0] - q.line[i - 1][0], q.line[i][1] - q.line[i - 1][1]));
+    for (var s = 120; s < cum[cum.length - 1] - 120; s += FOR.lantern) {
+      var k = 1; while (k < cum.length - 1 && cum[k] < s) k++; var a = q.line[k - 1], b = q.line[k], L = cum[k] - cum[k - 1] || 1, t = (s - cum[k - 1]) / L, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L;
+      [-1, 1].forEach(function (sd) { var lx = x - ty * sd * (q.hw + 20), ly = y + tx * sd * (q.hw + 20); T.trees = T.trees.filter(function (tr) { return Math.hypot(tr.x - lx, tr.y - ly) > tr.r + 14; }); T.props.push(own({ kind: 'lantern', x: lx, y: ly, r: 9 })); });
+    }
+  });
+  (P.streams || []).filter(function (st) { return st.d === C.did; }).forEach(function (st) {
+    var line = plSmooth(st.pts, true), S = own({ kind: 'stream', pts: line, w: st.w || 34, pond: st.pond, bb: twBB(line) }); T.feats.push(S);
+    T.trees = T.trees.filter(function (tr) { return plLineD(tr.x, tr.y, line) > S.w / 2 + tr.r + 6 && (!st.pond || Math.hypot((tr.x - st.pond.x) / (st.pond.rx + tr.r + 8), (tr.y - st.pond.y) / (st.pond.ry + tr.r + 8)) > 1); });
+  });
+  // undergrowth in the gaps; boulders and fallen trunks here and there
+  var xs = d.poly.map(function (p) { return p[0]; }), ys = d.poly.map(function (p) { return p[1]; }), X0 = Math.min.apply(null, xs), Y0 = Math.min.apply(null, ys), X1 = Math.max.apply(null, xs), Y1 = Math.max.apply(null, ys);
+  var grid = {}; T.trees.forEach(function (t) { var k = Math.floor(t.x / 100) + ',' + Math.floor(t.y / 100); (grid[k] = grid[k] || []).push(t); });
+  function nearTree(x, y, pad) { for (var gx = -1; gx <= 1; gx++) for (var gy = -1; gy <= 1; gy++) { var l = grid[(Math.floor(x / 100) + gx) + ',' + (Math.floor(y / 100) + gy)]; if (l && l.some(function (t) { return Math.hypot(t.x - x, t.y - y) < t.r + pad; })) return true; } return false; }
+  var streams = T.feats.filter(function (q) { return q.kind === 'stream'; });
+  function clearGround(x, y, pad) {
+    if (!plInPoly(x, y, d.poly) || !plInPoly(x, y, P.outline)) return false;
+    if (P.roads.some(function (q) { return plLineD(x, y, q.line) < q.hw + pad + 10; })) return false;
+    if (P.lake && plInLake(P, x, y, pad + 50)) return false;
+    if (streams.some(function (q) { return plLineD(x, y, q.pts) < q.w / 2 + pad + 6; })) return false;
+    if (T.lots.some(function (L) { return twRectD(L, x, y) < pad + 10; }) || T.feats.some(function (q) { return q.kind === 'park' && plInPoly(x, y, q.poly); }) || T.feats.some(function (q) { return q.kind === 'cave' && Math.hypot(q.x - x, q.y - y) < 160; })) return false;
+    return true;
+  }
+  var area = (X1 - X0) * (Y1 - Y0), nB = Math.round(area / 9000 * FOR.bushes);
+  for (var n = 0; n < nB; n++) { var x = X0 + r() * (X1 - X0), y = Y0 + r() * (Y1 - Y0), br = 8 + r() * 10; if (nearTree(x, y, br * 0.4) || !clearGround(x, y, br)) continue; T.props.push(own({ kind: r() < 0.6 ? 'bush' : 'fern', x: x, y: y, r: br })); }
+  var nR = Math.round(area / 90000 * FOR.boulders * 10);
+  for (var m = 0; m < nR; m++) { var bx = X0 + r() * (X1 - X0), by = Y0 + r() * (Y1 - Y0), rr = 14 + r() * 16; if (nearTree(bx, by, rr + 4) || !clearGround(bx, by, rr + 20)) continue;
+    if (r() < 0.5) T.props.push(own({ kind: 'boulder', x: bx, y: by, r: rr })); else { var hz = r() < 0.5, Lg = hz ? { x0: bx - 60, x1: bx + 60, y0: by - 11, y1: by + 11 } : { x0: bx - 11, x1: bx + 11, y0: by - 60, y1: by + 60 }; if (!nearTree(Lg.x0, Lg.y0, 10) && !nearTree(Lg.x1, Lg.y1, 10) && clearGround(Lg.x0, Lg.y0, 20) && clearGround(Lg.x1, Lg.y1, 20)) { Lg.kind = 'log'; T.props.push(own(Lg)); } } }
 }

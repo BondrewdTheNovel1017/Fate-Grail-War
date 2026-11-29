@@ -74,6 +74,9 @@ var PLAN = {
     { id: 'kawa_ln', name: 'Kawabe Lane', c: 'ln', curve: true, ends: [0, 'site'], pts: [[6000, 6650], [6400, 6600], [6720, 6520]] },
     // outskirts and headland
     { id: 'outer_rd', name: 'Outskirts road', c: 'st', curve: true, pts: [[2400, 3300], [1900, 3700], [1350, 4150], [950, 4750], [820, 5400], [950, 6000], [1300, 6340]] },
+    // farm lanes in the outskirts: farmhouses along them, fields behind
+    { id: 'nora_ln', name: 'Nora Lane', c: 'ln', curve: true, ends: [0, 'site'], pts: [[1900, 3700], [2350, 3800], [2720, 3720]] },
+    { id: 'ta_ln', name: 'Tanbo Lane', c: 'ln', curve: true, ends: [0, 'site'], pts: [[950, 4750], [1250, 4800], [1560, 4880]] },
     { id: 'church_rd', name: 'Church road', c: 'ln', curve: true, ends: [0, 'site'], pts: [[1950, 6200], [1720, 6440], [1300, 6640]] },
     // Mount Enzou: the long stair, the hidden trail
     { id: 'stair', name: 'Ryuudou stair', c: 'stair', curve: true, ends: [0, 'site'], pts: [[2400, 3300], [2250, 2600], [2000, 1800], [1820, 1300]] },
@@ -83,6 +86,8 @@ var PLAN = {
     { id: 'forest_s', name: 'Southern track', c: 'track', curve: true, pts: [[11500, 5420], [12100, 5100], [12650, 4500], [12900, 3500], [12600, 2735]] },
     { id: 'clearing_p', name: 'Path to the clearing', c: 'path', curve: true, ends: [0, 'site'], pts: [[11600, 3150], [11650, 2300], [11780, 1500]] }
   ],
+  // streams (ground: walkable, drawn as water): Mount Enzou's runs from the temple lake down the hillside to a pool
+  streams: [{ d: 'enzou', w: 34, pts: [[2390, 470], [2560, 880], [2470, 1450], [2640, 2050], [2780, 2600]], pond: { x: 2800, y: 2700, rx: 90, ry: 60 } }],
   rail: { name: 'Fuyuki Line', pts: [[6400, 5100], [6800, 4900], [7240, 4700], [7800, 4520], [8600, 4180], [9300, 3980], [10300, 3900]] },
   // open ground for fights: parks, plazas, yards (circles that roads and lots must keep out of)
   open: [

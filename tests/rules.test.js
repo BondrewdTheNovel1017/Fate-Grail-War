@@ -1336,6 +1336,13 @@ test('the whole city keeps the town rules: every district built together, no lot
   ['emiya', 'tohsaka', 'matou', 'church', 'temple', 'einzbern', 'uryuu', 'mackenzie'].forEach((id) => assert.ok(summons.includes(id), id + ' has its summoning spot'));
   // the business core fills its block interiors: multi-storey car parks, pocket plazas, car parks
   assert.ok(C.core.bld.some((b) => b.roof === 'garage') && C.core.feats.some((q) => q.kind === 'plaza' && q.feature === 'infill') && C.core.gardens.some((g) => g.parking && g.feature === 'infill'), 'core infill');
+  // each district's own touches: convenience stores on suburb corners, villa pools, farm sheds and greenhouses, the forest's
+  // lanterns, stream and undergrowth
+  assert.ok(C.south.bld.some((b) => b.roof === 'konbini'), 'a convenience store in the suburb');
+  assert.ok(C.hill.feats.some((q) => q.kind === 'pool' || q.kind === 'pond'), 'a villa pool or pond');
+  assert.ok(C.outskirts.bld.some((b) => b.roof === 'shed') && [].concat(C.outskirts.bld, C.church.bld).some((b) => b.roof === 'greenhouse'), 'farm sheds and greenhouses');
+  assert.ok(C.enzou.feats.some((q) => q.kind === 'stream') && C.enzou.props.filter((p) => p.kind === 'lantern').length >= 10 && C.enzou.props.some((p) => p.kind === 'bush'), 'the forest stream, stair lanterns and undergrowth');
+  C.enzou.trees.forEach((t) => C.enzou.feats.filter((q) => q.kind === 'stream').forEach((q) => assert.ok(E.plLineD(t.x, t.y, q.pts) > q.w / 2, 'no tree in the stream')));
   // the banquet garden on the castle roof is square (four even lawns), walled, with one door
   const rc = C.forest.feats.find((q) => q.kind === 'court' && q.roof);
   assert.ok(rc && Math.abs((rc.x1 - rc.x0) - (rc.y1 - rc.y0)) < 1, 'the roof court is square');
