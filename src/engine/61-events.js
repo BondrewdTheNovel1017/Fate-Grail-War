@@ -139,14 +139,15 @@ function horrorTick(E, dt) {
     FX.event('horrorDown', { team: best }); endEvent(null); return;
   }
   m.t += dt;
-  var goal = H.path[Math.min(m.leg, H.path.length - 1)], d = Math.hypot(goal[0] - m.x, goal[1] - m.y);
-  if (d > 6) { m.x += (goal[0] - m.x) / d * H.spd * dt; m.y += (goal[1] - m.y) / d * H.spd * dt; }
-  else { m.x = 6000 + Math.sin(m.t * 0.3) * 200; }
+  // it wades down the river along its path, then sways back and forth along the last stretch (any map)
+  var last = H.path.length - 1;
+  if (m.leg <= last) { var goal = H.path[m.leg], d = Math.hypot(goal[0] - m.x, goal[1] - m.y), st = H.spd * dt; if (d <= st) { m.x = goal[0]; m.y = goal[1]; m.leg++; m.swT = 0; } else { m.x += (goal[0] - m.x) / d * st; m.y += (goal[1] - m.y) / d * st; } }
+  else { var pa = H.path[Math.max(0, last - 1)], pb = H.path[last], pl = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) || 1, reach = Math.min(300, pl); m.swT = (m.swT || 0) + dt; var u = (1 - Math.cos(m.swT * H.spd / reach * 1.57)) / 2 * reach; m.x = pb[0] - (pb[0] - pa[0]) / pl * u; m.y = pb[1] - (pb[1] - pa[1]) / pl * u; }
   if (E.culprit >= 0) { var cm = masterOf(E.culprit); if (cm && cm.manaMax) cm.mana = Math.min(cm.manaMax, cm.mana + 1.2 * dt); }
   // the horror slams at whoever is in reach: a marked circle, then the blow
   m.slamT -= dt;
-  if (m.slamT <= 0) { m.slamT = H.slamEvery; var tg = G.f.filter(function (f) { return f.st !== 'dead' && f.spirit !== 2 && f.team !== E.culprit && Math.hypot(f.x - m.x, f.y - m.y) < m.r + 260; }); if (tg.length) { var v = tg[Math.floor(rnd() * tg.length)]; m.slams.push({ x: v.x, y: v.y, t: 0 }); } }
-  m.slams.forEach(function (s) { s.t += dt; if (!s.hit && s.t >= 0.9) { s.hit = true; G.f.forEach(function (f) { if (f.st !== 'dead' && f.spirit !== 2 && f.team !== E.culprit && Math.hypot(f.x - s.x, f.y - s.y) < H.slamR + FR) hurt(null, f, { dmg: H.slamDmg, power: 2, stag: 0.5, kind: 'melee', key: 'horror', hs: 0.06 }, 1, { x: s.x, y: s.y }); }); FX.shake(5); } });
+  if (m.slamT <= 0) { m.slamT = H.slamEvery; var tg = G.f.filter(function (f) { return f.st !== 'dead' && f.spirit !== 2 && f.team !== E.culprit && Math.hypot(f.x - m.x, f.y - m.y) < m.r + 260; }); if (tg.length) { var v = tg[Math.floor(rnd() * tg.length)]; m.slams.push({ x: v.x, y: v.y, t: 0 }); FX.fx('horrorSlam0', v.x, v.y); } }
+  m.slams.forEach(function (s) { s.t += dt; if (!s.hit && s.t >= 0.9) { s.hit = true; FX.fx('horrorSlam', s.x, s.y); G.f.forEach(function (f) { if (f.st !== 'dead' && f.spirit !== 2 && f.team !== E.culprit && Math.hypot(f.x - s.x, f.y - s.y) < H.slamR + FR) hurt(null, f, { dmg: H.slamDmg, power: 2, stag: 0.5, kind: 'melee', key: 'horror', hs: 0.06 }, 1, { x: s.x, y: s.y }); }); FX.shake(5); } });
   m.slams = m.slams.filter(function (s) { return s.t < 1.4; });
 }
 function horrorDawn(E) { if (E.boss.dead) return; for (var t in G.fields) if (+t !== E.culprit) expose(+t, 40); if (E.culprit >= 0) expose(E.culprit, 100); FX.event('horrorDawn', E); }
@@ -282,7 +283,7 @@ function mobsTick(E, dt) {
 // fighters' blows and shots also strike familiars
 function hitMobsArc(f, a, mult) { if (!G.mobs || !G.mobs.length) return; G.mobs.forEach(function (m) { if (!m.dead && Math.hypot(m.x - f.x, m.y - f.y) - (m.r || 16) <= (a.reach || 60) + 20) mobHurt(m, a.dmg * (mult || 1) * f.def.dmg * (f.def.isMaster ? 2 : 1), f.team); }); }
 function hitMobsAt(x, y, r, dmg, team) { if (!G.mobs || !G.mobs.length) return false; var hit = false; G.mobs.forEach(function (m) { if (!m.dead && Math.hypot(m.x - x, m.y - y) <= r + (m.r || 16)) { mobHurt(m, dmg, team); hit = true; } }); return hit; }
-function mobHurt(m, d, team) { if (m.team !== undefined && m.team === team) return; d = Math.max(4, d); m.hp -= d; if (m.scout) m.stunT = 0.9; if (team !== undefined) { m.dmgBy = m.dmgBy || {}; m.dmgBy[team] = (m.dmgBy[team] || 0) + d; } FX.spark(m.x, m.y, m.boss ? '#7a3a8a' : '#e8e2d0', 5); if (m.hp <= 0) { m.dead = true; FX.fx(m.boss ? 'bossDie' : 'mobDie', m.x, m.y, null); } }
+function mobHurt(m, d, team) { if (m.team !== undefined && m.team === team) return; d = Math.max(4, d); m.hp -= d; if (m.boss && !(m.hurtFx > G.time)) { m.hurtFx = G.time + 0.2; FX.fx('horrorHurt', m.x, m.y); } if (m.scout) m.stunT = 0.9; if (team !== undefined) { m.dmgBy = m.dmgBy || {}; m.dmgBy[team] = (m.dmgBy[team] || 0) + d; } FX.spark(m.x, m.y, m.boss ? '#7a3a8a' : '#e8e2d0', 5); if (m.hp <= 0) { m.dead = true; FX.fx(m.boss ? 'bossDie' : 'mobDie', m.x, m.y, null); } }
 /* ---- truce: the sealed school (and a moment after), the horror in the river, the banquet table, the Church's summons ---- */
 function truceZone(f) {
   var E = G.event;

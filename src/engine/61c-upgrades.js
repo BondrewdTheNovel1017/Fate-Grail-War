@@ -8,7 +8,7 @@ var UPGRADES = {
   alarm: { name: 'Alarm Wards', icon: '☎', r: ['Intruders stay marked for 30 s after they are felt', 'The alarm reaches 300 beyond the field'] },
   mire: { name: 'Binding Mire', icon: '≈', r: ['Intruders are slowed more', 'No dodging inside the field'] },
   well: { name: 'Mana Well', icon: '✦', r: ['The master’s mana refills twice as fast at home', 'Three times as fast, and the servant’s NP charges 20% faster at home'] },
-  veil: { name: 'Veil', icon: '◐', r: ['Rival scouts cannot find your home', 'Your field cannot be seen by rivals'] },
+  veil: { name: 'Veil', icon: '◐', r: ['Rival scouts cannot find your home', 'Intruders do not feel that they have crossed your field'] },
   bulwark: { name: 'Bulwark', icon: '▣', r: ['Demolition charges take half again as long to plant', 'Masters inside take 25% less damage'] }
 };
 var UPG_ORDER = ['thunder', 'spring', 'alarm', 'mire', 'well', 'veil', 'bulwark'];
@@ -27,7 +27,7 @@ function initUpgrades() {
   }
 }
 // at home: inside one's own rooms, or on the grounds close to the house
-function atHome(f) { var F = G.fields && G.fields[f.team]; return inOwnHome(f) || !!(F && f.x < MAP.cityW && Math.hypot(f.x - F.x, f.y - F.y) < 300); }
+function atHome(f) { var F = G.fields && G.fields[f.team]; return inOwnHome(f) || !!(F && f.x < MAP.cityW && (F.rect ? fieldDist(F, f.x, f.y) <= 0 : Math.hypot(f.x - F.x, f.y - F.y) < 300)); }
 function upg(team, id) { var U = G.upg && G.upg[team]; return U ? U.have[id] || 0 : 0; }
 function upgCan(team, id) { var U = G.upg && G.upg[team]; return !!(U && U.picks > 0 && UPGRADES[id] && (U.have[id] || 0) < 2); }
 function chooseUpgrade(f, id) {

@@ -17,14 +17,28 @@ FX.truename = function (team, s, how) {
 FX.task = function (t, k, msg, step) { if (!G.f[MEI] || t !== G.f[MEI].team) return; if (step) { note(msg, TASK_COL[k.kind]); return; } FX.banner(k.name, msg); FX.snd('chant', G.f[MEI]); };
 var TASK_ICON = { fortify: 'Fortify', ley: 'Ley line', trace: 'Investigate', school: 'School', banquet: 'The King\u2019s Banquet', summons: 'The Church' }, TASK_COL = { summons: '#e9e4d3', fortify: '#7fc4ee', ley: '#b48cff', trace: '#f0a85a', school: '#7ac08a', banquet: '#e8bf4a' };
 // bounded fields: a ring of runes in the owner's color; a Caster's Temple gets a second ring
+// a bounded field is seen only by its own team and pact partners (rivals feel it, they do not see it); on the new map it
+// follows its base's grounds: a glowing boundary along the lot, runes along it, a faint wash inside
 function drawFields(g, vr, t) {
-  if (!G || !G.fields) return;
+  if (!G || !G.fields) return; var my = G.f[MEI].team;
   for (var k in G.fields) {
-    var F = G.fields[k]; if (F.lvl <= 0) continue; if (F.team !== G.f[MEI].team && G.upg && upg(F.team, 'veil') >= 2) continue; var r = fieldR(F);
-    if (!vis(vr, F.x - r, F.y - r, F.x + r, F.y + r)) continue;
-    var col = teamColOf(F.team), al = 0.16 + F.lvl * 0.05;
+    var F = G.fields[k]; if (F.lvl <= 0) continue; if (F.team !== my && !pactTeams(F.team, my)) continue;
+    var col = teamColOf(F.team), al = 0.18 + F.lvl * 0.05;
+    if (F.rect) { al = 0.38 + F.lvl * 0.08;
+      var p = fieldPad(F), x0 = F.rect[0] - p, y0 = F.rect[1] - p, x1 = F.rect[2] + p, y1 = F.rect[3] + p;
+      if (!vis(vr, x0, y0, x1, y1)) continue;
+      g.save(); g.fillStyle = rgbaOf(col, 0.035 + F.lvl * 0.012); g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      g.strokeStyle = col; g.globalAlpha = al * 0.35; g.lineWidth = 14; g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.globalAlpha = al; g.lineWidth = 4; g.setLineDash([26, 14]); g.lineDashOffset = -t * 12; g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.setLineDash([]);
+      // runes stepping along the boundary, more with each level
+      var per = 2 * (x1 - x0 + y1 - y0), n = Math.round(per / Math.max(60, 170 - F.lvl * 25)), off = (t * 20) % (per / n);
+      g.lineWidth = 2; g.globalAlpha = al * 1.4;
+      for (var i = 0; i < n; i++) { var d = (i * per / n + off) % per, px, py; if (d < x1 - x0) { px = x0 + d; py = y0; } else if ((d -= x1 - x0) < y1 - y0) { px = x1; py = y0 + d; } else if ((d -= y1 - y0) < x1 - x0) { px = x1 - d; py = y1; } else { d -= x1 - x0; px = x0; py = y1 - d; } g.beginPath(); g.arc(px, py, 5, 0, 6.283); g.stroke(); g.beginPath(); g.moveTo(px - 4, py); g.lineTo(px + 4, py); g.stroke(); }
+      if (F.temple) { g.globalAlpha = al * 0.9; g.lineWidth = 2; g.setLineDash([8, 10]); g.lineDashOffset = t * 20; g.strokeRect(x0 + 24, y0 + 24, x1 - x0 - 48, y1 - y0 - 48); g.setLineDash([]); }
+      g.restore(); continue;
+    }
+    var r = fieldR(F); if (!vis(vr, F.x - r, F.y - r, F.x + r, F.y + r)) continue;
     g.save(); g.strokeStyle = col; g.globalAlpha = al; g.lineWidth = 4; g.setLineDash([26, 14]); g.lineDashOffset = -t * 12; g.beginPath(); g.arc(F.x, F.y, r, 0, 6.283); g.stroke();
-    g.setLineDash([]); g.lineWidth = 2; for (var i = 0; i < 12 + F.lvl * 4; i++) { var a = i / (12 + F.lvl * 4) * 6.283 + t * 0.05; g.beginPath(); g.moveTo(F.x + Math.cos(a) * (r - 10), F.y + Math.sin(a) * (r - 10)); g.lineTo(F.x + Math.cos(a) * (r + 10), F.y + Math.sin(a) * (r + 10)); g.stroke(); }
+    g.setLineDash([]); g.lineWidth = 2; for (var i2 = 0; i2 < 12 + F.lvl * 4; i2++) { var a = i2 / (12 + F.lvl * 4) * 6.283 + t * 0.05; g.beginPath(); g.moveTo(F.x + Math.cos(a) * (r - 10), F.y + Math.sin(a) * (r - 10)); g.lineTo(F.x + Math.cos(a) * (r + 10), F.y + Math.sin(a) * (r + 10)); g.stroke(); }
     if (F.temple) { g.globalAlpha = al * 0.9; g.lineWidth = 3; g.setLineDash([8, 10]); g.lineDashOffset = t * 20; g.beginPath(); g.arc(F.x, F.y, r - 34, 0, 6.283); g.stroke(); g.setLineDash([]); }
     var lg = g.createRadialGradient(F.x, F.y, r * 0.6, F.x, F.y, r); lg.addColorStop(0, rgbaOf(col, 0)); lg.addColorStop(1, rgbaOf(col, 0.05 + F.lvl * 0.015)); g.globalAlpha = 1; g.fillStyle = lg; g.beginPath(); g.arc(F.x, F.y, r, 0, 6.283); g.fill();
     g.restore();
@@ -129,7 +143,7 @@ function dayMiniMarks(c, k, my, mx0, my0, mw, mh, MW) {
 }
 // a familiar watching your home is felt by your bounded field; one near your fighters is seen
 function scoutSeen(m, my) {
-  var F = G.fields && G.fields[my]; if (F && Math.hypot(m.x - F.x, m.y - F.y) < fieldR(F) + 500) return true;
+  var F = G.fields && G.fields[my]; if (F && fieldDist(F, m.x, m.y) < 500) return true;
   return G.f.some(function (f) { return f.team === my && f.st !== 'dead' && f.x < (MAP.cityW || W) && Math.hypot(f.x - m.x, f.y - m.y) < 900; });
 }
 function scoutMiniMarks(c, my, mx0, my0, mw, mh, MW) {

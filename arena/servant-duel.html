@@ -3890,7 +3890,7 @@ function aimFoe(f) {
 function aimMob(f) {
   if (G.mode !== 'war' || G.ai[f.idx] || !G.mobs || !G.mobs.length) return null;
   var best = null, bd = 300;
-  G.mobs.forEach(function (m) { if (m.dead || m.scout || (m.team !== undefined && m.team === f.team)) return; var d = Math.hypot(m.x - f.x, m.y - f.y); if (d < bd && (f.x >= MAP.cityW) === (m.x >= MAP.cityW)) { bd = d; best = m; } });
+  G.mobs.forEach(function (m) { if (m.dead || m.scout || (m.team !== undefined && m.team === f.team)) return; var d = Math.hypot(m.x - f.x, m.y - f.y) - (m.boss ? m.r + 350 : 0); if (d < bd && (f.x >= MAP.cityW) === (m.x >= MAP.cityW)) { bd = d; best = m; } });
   return best;
 }
 function pickTarget(f) {
@@ -4289,7 +4289,7 @@ function initFields() {
     if (m && m.def.type === 'Outsider' && !temple) { lvl = 0; max = 0; }
     if (temple) { lvl += 1; max += 1; }
     var rooms = (MAP.rooms || []).filter(function (r) { return (h.canon && (r.id === h.key || (h.key === 'emiya' && r.id === 'shed'))) || r.id === h.room; }).map(function (r) { return r.id; });
-    G.fields[t] = { team: t, x: h.x, y: h.y, lvl: lvl, max: max, temple: temple, rooms: rooms, boltT: 3, name: h.name, inside: {} };
+    G.fields[t] = { team: t, x: h.x, y: h.y, lvl: lvl, max: max, temple: temple, rooms: rooms, boltT: 3, name: h.name, inside: {}, rect: homeLotRect(h) };
     G.seenBy[t] = {}; G.tn[t] = {};
   });
   G.f.forEach(function (f) { if (!f.def.isMaster) G.tn[f.team][f.def.id] = true; });
@@ -4297,10 +4297,27 @@ function initFields() {
   if (G.clock) newPhaseEvents();
 }
 function fieldR(F) { return FIELD.baseR + FIELD.perLvl * F.lvl; }
+/* (owner, Nov 29) on the new map a field covers its base's own grounds: the lot the home stands on, reaching a little
+   past its boundary as it grows (FIELD.lotPad + FIELD.lotLvl a level); elsewhere it stays a circle round the home */
+FIELD.lotPad = 20; FIELD.lotLvl = 35;
+function homeLotRect(h) {
+  var D = MAP.data; if (!D || !D.lots) return null; var best = null, bd = 420;
+  D.lots.forEach(function (L) { var r = L.r, dx = Math.max(r[0] - h.x, 0, h.x - r[2]), dy = Math.max(r[1] - h.y, 0, h.y - r[3]), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = r; } });
+  return best ? best.slice() : null;
+}
+function fieldPad(F) { return FIELD.lotPad + FIELD.lotLvl * Math.max(0, F.lvl - 1); }
+// how far a point lies outside the field (0 or less: inside)
+function fieldDist(F, x, y) {
+  if (!F.rect) return Math.hypot(x - F.x, y - F.y) - fieldR(F);
+  var r = F.rect, p = fieldPad(F), dx = Math.max(r[0] - p - x, 0, x - r[2] - p), dy = Math.max(r[1] - p - y, 0, y - r[3] - p);
+  return dx || dy ? Math.hypot(dx, dy) : -Math.min(x - r[0] + p, r[2] + p - x, y - r[1] + p, r[3] + p - y);
+}
+// how far from the home spot the field reaches at most (for perches and nearness checks)
+function fieldReach(F) { if (!F.rect) return fieldR(F); var r = F.rect, p = fieldPad(F); return Math.max(Math.hypot(F.x - r[0], F.y - r[1]), Math.hypot(F.x - r[2], F.y - r[3]), Math.hypot(F.x - r[0], F.y - r[3]), Math.hypot(F.x - r[2], F.y - r[1])) + p; }
 function fieldAlive(F) { return G.f.some(function (f) { return f.team === F.team && f.st !== 'dead' && (f.def.isMaster || f.def.cls === 'Caster'); }); }
 function inHomeField(F, f) {
   if (f.x > MAP.cityW) { var rm = roomAt(f.x, f.y); return !!(rm && F.rooms.indexOf(rm.id) >= 0); }
-  return Math.hypot(f.x - F.x, f.y - F.y) <= fieldR(F);
+  return fieldDist(F, f.x, f.y) <= 0;
 }
 function concealed(f) { return !!(f.cnc && f.def.cls === 'Assassin'); }
 // a field senses mana: a concealed Assassin and an Outsider with no magecraft (Kuzuki) pass unfelt, though the field still drags at them
@@ -4318,7 +4335,7 @@ function fieldsTick(dt) {
       if (e.team === F.team || pactTeams(e.team, F.team) || e.st === 'dead' || e.inM) { F.inside[e.idx] = false; return; }
       var inside = !hostsTruce && inHomeField(F, e);
       // Alarm Wards, rank 2: the alarm reaches beyond the field (felt only: no slowing or bolts out there)
-      if (!inside && uAl >= 2 && !hostsTruce && !concealed(e) && !unfelt(e) && e.x < MAP.cityW && Math.hypot(e.x - F.x, e.y - F.y) <= fieldR(F) + 300) G.seenBy[F.team][e.idx] = G.time + 30;
+      if (!inside && uAl >= 2 && !hostsTruce && !concealed(e) && !unfelt(e) && e.x < MAP.cityW && fieldDist(F, e.x, e.y) <= 300) G.seenBy[F.team][e.idx] = G.time + 30;
       if (inside && !concealed(e) && !truceZone(e)) {
         if (!unfelt(e)) { G.seenBy[F.team][e.idx] = G.time + (uAl ? 30 : FIELD.seen); if (uMi >= 2 && !mageKiller(e)) e.fieldNoDodge = G.time + 0.3; if (!F.inside[e.idx]) FX.field('intrude', F, e); intr.push(e);
           // level 2: the field starves intruders (no mana regeneration, no healing in spirit form); level 4: no slipping into spirit form
@@ -5096,14 +5113,15 @@ function horrorTick(E, dt) {
     FX.event('horrorDown', { team: best }); endEvent(null); return;
   }
   m.t += dt;
-  var goal = H.path[Math.min(m.leg, H.path.length - 1)], d = Math.hypot(goal[0] - m.x, goal[1] - m.y);
-  if (d > 6) { m.x += (goal[0] - m.x) / d * H.spd * dt; m.y += (goal[1] - m.y) / d * H.spd * dt; }
-  else { m.x = 6000 + Math.sin(m.t * 0.3) * 200; }
+  // it wades down the river along its path, then sways back and forth along the last stretch (any map)
+  var last = H.path.length - 1;
+  if (m.leg <= last) { var goal = H.path[m.leg], d = Math.hypot(goal[0] - m.x, goal[1] - m.y), st = H.spd * dt; if (d <= st) { m.x = goal[0]; m.y = goal[1]; m.leg++; m.swT = 0; } else { m.x += (goal[0] - m.x) / d * st; m.y += (goal[1] - m.y) / d * st; } }
+  else { var pa = H.path[Math.max(0, last - 1)], pb = H.path[last], pl = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) || 1, reach = Math.min(300, pl); m.swT = (m.swT || 0) + dt; var u = (1 - Math.cos(m.swT * H.spd / reach * 1.57)) / 2 * reach; m.x = pb[0] - (pb[0] - pa[0]) / pl * u; m.y = pb[1] - (pb[1] - pa[1]) / pl * u; }
   if (E.culprit >= 0) { var cm = masterOf(E.culprit); if (cm && cm.manaMax) cm.mana = Math.min(cm.manaMax, cm.mana + 1.2 * dt); }
   // the horror slams at whoever is in reach: a marked circle, then the blow
   m.slamT -= dt;
-  if (m.slamT <= 0) { m.slamT = H.slamEvery; var tg = G.f.filter(function (f) { return f.st !== 'dead' && f.spirit !== 2 && f.team !== E.culprit && Math.hypot(f.x - m.x, f.y - m.y) < m.r + 260; }); if (tg.length) { var v = tg[Math.floor(rnd() * tg.length)]; m.slams.push({ x: v.x, y: v.y, t: 0 }); } }
-  m.slams.forEach(function (s) { s.t += dt; if (!s.hit && s.t >= 0.9) { s.hit = true; G.f.forEach(function (f) { if (f.st !== 'dead' && f.spirit !== 2 && f.team !== E.culprit && Math.hypot(f.x - s.x, f.y - s.y) < H.slamR + FR) hurt(null, f, { dmg: H.slamDmg, power: 2, stag: 0.5, kind: 'melee', key: 'horror', hs: 0.06 }, 1, { x: s.x, y: s.y }); }); FX.shake(5); } });
+  if (m.slamT <= 0) { m.slamT = H.slamEvery; var tg = G.f.filter(function (f) { return f.st !== 'dead' && f.spirit !== 2 && f.team !== E.culprit && Math.hypot(f.x - m.x, f.y - m.y) < m.r + 260; }); if (tg.length) { var v = tg[Math.floor(rnd() * tg.length)]; m.slams.push({ x: v.x, y: v.y, t: 0 }); FX.fx('horrorSlam0', v.x, v.y); } }
+  m.slams.forEach(function (s) { s.t += dt; if (!s.hit && s.t >= 0.9) { s.hit = true; FX.fx('horrorSlam', s.x, s.y); G.f.forEach(function (f) { if (f.st !== 'dead' && f.spirit !== 2 && f.team !== E.culprit && Math.hypot(f.x - s.x, f.y - s.y) < H.slamR + FR) hurt(null, f, { dmg: H.slamDmg, power: 2, stag: 0.5, kind: 'melee', key: 'horror', hs: 0.06 }, 1, { x: s.x, y: s.y }); }); FX.shake(5); } });
   m.slams = m.slams.filter(function (s) { return s.t < 1.4; });
 }
 function horrorDawn(E) { if (E.boss.dead) return; for (var t in G.fields) if (+t !== E.culprit) expose(+t, 40); if (E.culprit >= 0) expose(E.culprit, 100); FX.event('horrorDawn', E); }
@@ -5239,7 +5257,7 @@ function mobsTick(E, dt) {
 // fighters' blows and shots also strike familiars
 function hitMobsArc(f, a, mult) { if (!G.mobs || !G.mobs.length) return; G.mobs.forEach(function (m) { if (!m.dead && Math.hypot(m.x - f.x, m.y - f.y) - (m.r || 16) <= (a.reach || 60) + 20) mobHurt(m, a.dmg * (mult || 1) * f.def.dmg * (f.def.isMaster ? 2 : 1), f.team); }); }
 function hitMobsAt(x, y, r, dmg, team) { if (!G.mobs || !G.mobs.length) return false; var hit = false; G.mobs.forEach(function (m) { if (!m.dead && Math.hypot(m.x - x, m.y - y) <= r + (m.r || 16)) { mobHurt(m, dmg, team); hit = true; } }); return hit; }
-function mobHurt(m, d, team) { if (m.team !== undefined && m.team === team) return; d = Math.max(4, d); m.hp -= d; if (m.scout) m.stunT = 0.9; if (team !== undefined) { m.dmgBy = m.dmgBy || {}; m.dmgBy[team] = (m.dmgBy[team] || 0) + d; } FX.spark(m.x, m.y, m.boss ? '#7a3a8a' : '#e8e2d0', 5); if (m.hp <= 0) { m.dead = true; FX.fx(m.boss ? 'bossDie' : 'mobDie', m.x, m.y, null); } }
+function mobHurt(m, d, team) { if (m.team !== undefined && m.team === team) return; d = Math.max(4, d); m.hp -= d; if (m.boss && !(m.hurtFx > G.time)) { m.hurtFx = G.time + 0.2; FX.fx('horrorHurt', m.x, m.y); } if (m.scout) m.stunT = 0.9; if (team !== undefined) { m.dmgBy = m.dmgBy || {}; m.dmgBy[team] = (m.dmgBy[team] || 0) + d; } FX.spark(m.x, m.y, m.boss ? '#7a3a8a' : '#e8e2d0', 5); if (m.hp <= 0) { m.dead = true; FX.fx(m.boss ? 'bossDie' : 'mobDie', m.x, m.y, null); } }
 /* ---- truce: the sealed school (and a moment after), the horror in the river, the banquet table, the Church's summons ---- */
 function truceZone(f) {
   var E = G.event;
@@ -5385,7 +5403,7 @@ var UPGRADES = {
   alarm: { name: 'Alarm Wards', icon: '☎', r: ['Intruders stay marked for 30 s after they are felt', 'The alarm reaches 300 beyond the field'] },
   mire: { name: 'Binding Mire', icon: '≈', r: ['Intruders are slowed more', 'No dodging inside the field'] },
   well: { name: 'Mana Well', icon: '✦', r: ['The master’s mana refills twice as fast at home', 'Three times as fast, and the servant’s NP charges 20% faster at home'] },
-  veil: { name: 'Veil', icon: '◐', r: ['Rival scouts cannot find your home', 'Your field cannot be seen by rivals'] },
+  veil: { name: 'Veil', icon: '◐', r: ['Rival scouts cannot find your home', 'Intruders do not feel that they have crossed your field'] },
   bulwark: { name: 'Bulwark', icon: '▣', r: ['Demolition charges take half again as long to plant', 'Masters inside take 25% less damage'] }
 };
 var UPG_ORDER = ['thunder', 'spring', 'alarm', 'mire', 'well', 'veil', 'bulwark'];
@@ -5404,7 +5422,7 @@ function initUpgrades() {
   }
 }
 // at home: inside one's own rooms, or on the grounds close to the house
-function atHome(f) { var F = G.fields && G.fields[f.team]; return inOwnHome(f) || !!(F && f.x < MAP.cityW && Math.hypot(f.x - F.x, f.y - F.y) < 300); }
+function atHome(f) { var F = G.fields && G.fields[f.team]; return inOwnHome(f) || !!(F && f.x < MAP.cityW && (F.rect ? fieldDist(F, f.x, f.y) <= 0 : Math.hypot(f.x - F.x, f.y - F.y) < 300)); }
 function upg(team, id) { var U = G.upg && G.upg[team]; return U ? U.have[id] || 0 : 0; }
 function upgCan(team, id) { var U = G.upg && G.upg[team]; return !!(U && U.picks > 0 && UPGRADES[id] && (U.have[id] || 0) < 2); }
 function chooseUpgrade(f, id) {
@@ -6238,7 +6256,7 @@ function sendScouts() {
     if (!rivals.length) return;
     var hum = rivals.filter(function (o) { return hs.some(function (f) { return f.team === o; }); }), pool = hum.length && rnd() < 0.7 ? hum : rivals, tg = pool[Math.floor(rnd() * pool.length)];
     var F = G.fields[tg]; if (!F) return;
-    var perch = openSpot(F.x, F.y, fieldR(F) + 120, fieldR(F) + 320), from = execSpawn(tg) || { x: perch.x, y: 40 };
+    var perch = openSpot(F.x, F.y, fieldReach(F) + 120, fieldReach(F) + 320), from = execSpawn(tg) || { x: perch.x, y: 40 };
     G.mobs = G.mobs || []; G.mobs.push({ scout: true, keep: true, team: t, tgt: tg, x: from.x, y: from.y, px: perch.x, py: perch.y, r: 12, hp: DAYP.scoutHp, max: DAYP.scoutHp, t: 0, face: 0, fleeT: 0 });
   });
 }
@@ -10589,14 +10607,28 @@ FX.truename = function (team, s, how) {
 FX.task = function (t, k, msg, step) { if (!G.f[MEI] || t !== G.f[MEI].team) return; if (step) { note(msg, TASK_COL[k.kind]); return; } FX.banner(k.name, msg); FX.snd('chant', G.f[MEI]); };
 var TASK_ICON = { fortify: 'Fortify', ley: 'Ley line', trace: 'Investigate', school: 'School', banquet: 'The King\u2019s Banquet', summons: 'The Church' }, TASK_COL = { summons: '#e9e4d3', fortify: '#7fc4ee', ley: '#b48cff', trace: '#f0a85a', school: '#7ac08a', banquet: '#e8bf4a' };
 // bounded fields: a ring of runes in the owner's color; a Caster's Temple gets a second ring
+// a bounded field is seen only by its own team and pact partners (rivals feel it, they do not see it); on the new map it
+// follows its base's grounds: a glowing boundary along the lot, runes along it, a faint wash inside
 function drawFields(g, vr, t) {
-  if (!G || !G.fields) return;
+  if (!G || !G.fields) return; var my = G.f[MEI].team;
   for (var k in G.fields) {
-    var F = G.fields[k]; if (F.lvl <= 0) continue; if (F.team !== G.f[MEI].team && G.upg && upg(F.team, 'veil') >= 2) continue; var r = fieldR(F);
-    if (!vis(vr, F.x - r, F.y - r, F.x + r, F.y + r)) continue;
-    var col = teamColOf(F.team), al = 0.16 + F.lvl * 0.05;
+    var F = G.fields[k]; if (F.lvl <= 0) continue; if (F.team !== my && !pactTeams(F.team, my)) continue;
+    var col = teamColOf(F.team), al = 0.18 + F.lvl * 0.05;
+    if (F.rect) { al = 0.38 + F.lvl * 0.08;
+      var p = fieldPad(F), x0 = F.rect[0] - p, y0 = F.rect[1] - p, x1 = F.rect[2] + p, y1 = F.rect[3] + p;
+      if (!vis(vr, x0, y0, x1, y1)) continue;
+      g.save(); g.fillStyle = rgbaOf(col, 0.035 + F.lvl * 0.012); g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      g.strokeStyle = col; g.globalAlpha = al * 0.35; g.lineWidth = 14; g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.globalAlpha = al; g.lineWidth = 4; g.setLineDash([26, 14]); g.lineDashOffset = -t * 12; g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.setLineDash([]);
+      // runes stepping along the boundary, more with each level
+      var per = 2 * (x1 - x0 + y1 - y0), n = Math.round(per / Math.max(60, 170 - F.lvl * 25)), off = (t * 20) % (per / n);
+      g.lineWidth = 2; g.globalAlpha = al * 1.4;
+      for (var i = 0; i < n; i++) { var d = (i * per / n + off) % per, px, py; if (d < x1 - x0) { px = x0 + d; py = y0; } else if ((d -= x1 - x0) < y1 - y0) { px = x1; py = y0 + d; } else if ((d -= y1 - y0) < x1 - x0) { px = x1 - d; py = y1; } else { d -= x1 - x0; px = x0; py = y1 - d; } g.beginPath(); g.arc(px, py, 5, 0, 6.283); g.stroke(); g.beginPath(); g.moveTo(px - 4, py); g.lineTo(px + 4, py); g.stroke(); }
+      if (F.temple) { g.globalAlpha = al * 0.9; g.lineWidth = 2; g.setLineDash([8, 10]); g.lineDashOffset = t * 20; g.strokeRect(x0 + 24, y0 + 24, x1 - x0 - 48, y1 - y0 - 48); g.setLineDash([]); }
+      g.restore(); continue;
+    }
+    var r = fieldR(F); if (!vis(vr, F.x - r, F.y - r, F.x + r, F.y + r)) continue;
     g.save(); g.strokeStyle = col; g.globalAlpha = al; g.lineWidth = 4; g.setLineDash([26, 14]); g.lineDashOffset = -t * 12; g.beginPath(); g.arc(F.x, F.y, r, 0, 6.283); g.stroke();
-    g.setLineDash([]); g.lineWidth = 2; for (var i = 0; i < 12 + F.lvl * 4; i++) { var a = i / (12 + F.lvl * 4) * 6.283 + t * 0.05; g.beginPath(); g.moveTo(F.x + Math.cos(a) * (r - 10), F.y + Math.sin(a) * (r - 10)); g.lineTo(F.x + Math.cos(a) * (r + 10), F.y + Math.sin(a) * (r + 10)); g.stroke(); }
+    g.setLineDash([]); g.lineWidth = 2; for (var i2 = 0; i2 < 12 + F.lvl * 4; i2++) { var a = i2 / (12 + F.lvl * 4) * 6.283 + t * 0.05; g.beginPath(); g.moveTo(F.x + Math.cos(a) * (r - 10), F.y + Math.sin(a) * (r - 10)); g.lineTo(F.x + Math.cos(a) * (r + 10), F.y + Math.sin(a) * (r + 10)); g.stroke(); }
     if (F.temple) { g.globalAlpha = al * 0.9; g.lineWidth = 3; g.setLineDash([8, 10]); g.lineDashOffset = t * 20; g.beginPath(); g.arc(F.x, F.y, r - 34, 0, 6.283); g.stroke(); g.setLineDash([]); }
     var lg = g.createRadialGradient(F.x, F.y, r * 0.6, F.x, F.y, r); lg.addColorStop(0, rgbaOf(col, 0)); lg.addColorStop(1, rgbaOf(col, 0.05 + F.lvl * 0.015)); g.globalAlpha = 1; g.fillStyle = lg; g.beginPath(); g.arc(F.x, F.y, r, 0, 6.283); g.fill();
     g.restore();
@@ -10701,7 +10733,7 @@ function dayMiniMarks(c, k, my, mx0, my0, mw, mh, MW) {
 }
 // a familiar watching your home is felt by your bounded field; one near your fighters is seen
 function scoutSeen(m, my) {
-  var F = G.fields && G.fields[my]; if (F && Math.hypot(m.x - F.x, m.y - F.y) < fieldR(F) + 500) return true;
+  var F = G.fields && G.fields[my]; if (F && fieldDist(F, m.x, m.y) < 500) return true;
   return G.f.some(function (f) { return f.team === my && f.st !== 'dead' && f.x < (MAP.cityW || W) && Math.hypot(f.x - m.x, f.y - m.y) < 900; });
 }
 function scoutMiniMarks(c, my, mx0, my0, mw, mh, MW) {
@@ -10734,7 +10766,7 @@ function perkHud() {
   if (!G || G.mode !== 'war' || performance.now() < PERKT) return; PERKT = performance.now() + 500;
   var el = $('#perks'); if (!el) return; var me = G.f[MEI], P = (G.perks && G.perks[me.team]) || {}, live = Object.keys(P).filter(function (id) { return PERKS[id] && P[id] > G.time; });
   var tz = me.st !== 'dead' && truceZone(me) && !(G.oath && G.oath[me.team]);
-  var ef = null; if (me.st !== 'dead' && !tz && G.fields) for (var ft in G.fields) { var FF = G.fields[ft]; if (+ft !== me.team && FF.lvl > 0 && !pactTeams(+ft, me.team) && inHomeField(FF, me)) { ef = FF; break; } }
+  var ef = null; if (me.st !== 'dead' && !tz && G.fields) for (var ft in G.fields) { var FF = G.fields[ft]; if (+ft !== me.team && FF.lvl > 0 && !pactTeams(+ft, me.team) && !(G.upg && upg(+ft, 'veil') >= 2) && inHomeField(FF, me)) { ef = FF; break; } }
   var up = G.upg && G.upg[me.team] && G.upg[me.team].picks > 0 && me.st !== 'dead';
   el.hidden = !live.length && !tz && !ef && !up; if (!live.length && !tz && !ef && !up) { el.innerHTML = ''; return; }
   var hb = $('#hud').getBoundingClientRect(), db = $('#duel').getBoundingClientRect(); el.style.top = Math.round(hb.bottom - db.top + 6) + 'px';
@@ -13555,6 +13587,94 @@ nfItems = function (D) {
   it.sort(function (a2, b2) { return a2.L - b2.L; });
   return it;
 };
+/* ---- the Horror in the River, redrawn (owner, Nov 29: "more accurate, with animations and sound, and targetable"):
+   Gilles' summoned abomination as in the story, a colossal heaving mass of flesh rising from the Mion, ringed by
+   writhing tentacles with pale suckers, dozens of small yellow eyes blinking across it, and at its heart the open maw
+   where Gilles sits with the spellbook glowing green. The river churns round it: a dark stain of ichor, rings of ripples
+   and foam. A slam is a tentacle that rears over its target (its shadow growing on the ground), then crashes down in a
+   splash; wounds flash and spit black ichor; it roars now and then; dying, it sinks into the river. ---- */
+var HOR = { fx: [], roarT: 0, dead: [] };
+function horRnd(i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+// a tapered, writhing tentacle from (x, y) along angle a, length L, base width w; t the time, ph its phase
+function horTentacle(g, x, y, a, L, w, t, ph, lift) {
+  var N = 16, pts = [];
+  for (var i = 0; i <= N; i++) { var s = i / N, sw = Math.sin(t * 2.1 + ph + s * 4.2) * 0.42 * s + Math.sin(t * 1.3 + ph * 2 + s * 7) * 0.12 * s, an = a + sw; var px = i ? pts[i - 1][0] + Math.cos(an) * L / N : x, py = i ? pts[i - 1][1] + Math.sin(an) * L / N : y; pts.push([px, py, w * (1 - s * 0.85) + 1.5]); }
+  var sh = lift || 0;
+  if (sh) { g.fillStyle = 'rgba(0,0,0,' + Math.min(0.35, 0.12 + sh * 0.01) + ')'; pts.forEach(function (p) { g.beginPath(); g.arc(p[0] + sh * 0.6, p[1] + sh, p[2], 0, 6.283); g.fill(); }); }
+  g.fillStyle = '#1e0a1c'; pts.forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], p[2] + 2, 0, 6.283); g.fill(); });
+  pts.forEach(function (p, i) { var k = i / N; g.fillStyle = 'rgb(' + Math.round(122 - k * 30) + ',' + Math.round(62 - k * 18) + ',' + Math.round(98 - k * 20) + ')'; g.beginPath(); g.arc(p[0], p[1], p[2], 0, 6.283); g.fill(); });
+  // the glistening upper edge and the pale suckers underneath
+  g.strokeStyle = 'rgba(236,180,214,.35)'; g.lineWidth = 2; g.beginPath(); pts.forEach(function (p, i) { var q = pts[Math.min(N, i + 1)], an = Math.atan2(q[1] - p[1], q[0] - p[0]) - 1.57, ox = Math.cos(an) * p[2] * 0.55, oy = Math.sin(an) * p[2] * 0.55; if (i) g.lineTo(p[0] + ox, p[1] + oy); else g.moveTo(p[0] + ox, p[1] + oy); }); g.stroke();
+  for (var j = 2; j < N - 1; j += 2) { var p = pts[j], q = pts[j + 1], an2 = Math.atan2(q[1] - p[1], q[0] - p[0]) + 1.57; g.fillStyle = 'rgba(240,214,222,.7)'; g.beginPath(); g.arc(p[0] + Math.cos(an2) * p[2] * 0.5, p[1] + Math.sin(an2) * p[2] * 0.5, Math.max(1.5, p[2] * 0.28), 0, 6.283); g.fill(); }
+  return pts[N];
+}
+drawHorror = function (g, E, t) {
+  var m = E.boss; if (!m || m.dead) return;
+  var R = m.r, x = m.x, y = m.y, hurtA = HOR.hurt && performance.now() - HOR.hurt < 160 ? 1 - (performance.now() - HOR.hurt) / 160 : 0, beat = 1 + Math.sin(t * 2.4) * 0.04;
+  g.save();
+  // the river churns: a stain of ichor, rings of ripples, foam
+  var st = g.createRadialGradient(x, y, R * 0.6, x, y, R * 2.4); st.addColorStop(0, 'rgba(30,6,26,.55)'); st.addColorStop(1, 'rgba(30,6,26,0)'); g.fillStyle = st; g.beginPath(); g.arc(x, y, R * 2.4, 0, 6.283); g.fill();
+  for (var r = 0; r < 4; r++) { var ph = ((t * 0.35 + r / 4) % 1), rr = R * (1.1 + ph * 1.6); g.strokeStyle = 'rgba(200,225,240,' + (0.22 * (1 - ph)) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, rr, 0, 6.283); g.stroke(); }
+  g.fillStyle = 'rgba(235,240,245,.5)'; for (var f = 0; f < 26; f++) { var fa = f * 0.24 + t * 0.2 + horRnd(f) * 0.3, fr = R * (1.05 + horRnd(f + 9) * 0.35); g.beginPath(); g.arc(x + Math.cos(fa) * fr, y + Math.sin(fa) * fr * 0.95, 2 + horRnd(f + 3) * 3, 0, 6.283); g.fill(); }
+  // the slams: the target's shadow grows as a tentacle rears over it
+  m.slams.forEach(function (s) { var p = Math.min(1, s.t / 0.9); g.globalAlpha = s.hit ? Math.max(0, 1 - (s.t - 0.9) / 0.5) : 0.2 + 0.5 * p; g.fillStyle = 'rgba(10,0,10,' + (0.25 + 0.3 * p) + ')'; g.beginPath(); g.arc(s.x, s.y, EVT.horror.slamR * (0.5 + 0.5 * p), 0, 6.283); g.fill(); g.strokeStyle = '#ff4a6a'; g.lineWidth = 3; g.setLineDash([12, 8]); g.lineDashOffset = -t * 40; g.beginPath(); g.arc(s.x, s.y, EVT.horror.slamR, 0, 6.283); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; });
+  // the tentacles in the water round it
+  var NT = 14; for (var i = 0; i < NT; i++) { var a = i * 6.283 / NT + Math.sin(t * 0.4 + i) * 0.12, L = R * (1.3 + horRnd(i) * 0.9) * (1 + Math.sin(t * 0.9 + i * 1.7) * 0.08); horTentacle(g, x + Math.cos(a) * R * 0.75, y + Math.sin(a) * R * 0.7, a, L, R * 0.2, t, i * 1.9, 0); }
+  // the body: a heaving heap of flesh
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x + 16, y + 22, R * 1.05, R * 0.9, 0, 0, 6.283); g.fill();
+  for (var b = 0; b < 11; b++) { var ba = b * 0.571 + horRnd(b + 20) * 0.4, bd = b ? R * (0.42 + horRnd(b) * 0.22) : 0, br = R * (b ? 0.42 + horRnd(b + 40) * 0.18 : 0.62) * (1 + Math.sin(t * 2 + b) * 0.05) * beat, bx = x + Math.cos(ba) * bd, by = y + Math.sin(ba) * bd * 0.88;
+    var bg = g.createRadialGradient(bx - br * 0.35, by - br * 0.4, br * 0.1, bx, by, br); bg.addColorStop(0, '#a8627f'); bg.addColorStop(0.55, '#6e2f55'); bg.addColorStop(1, '#2c0c26'); g.fillStyle = bg; g.beginPath(); g.arc(bx, by, br, 0, 6.283); g.fill(); }
+  // folds and veins
+  g.strokeStyle = 'rgba(30,6,24,.6)'; g.lineWidth = 3; for (var v = 0; v < 8; v++) { var va = v * 0.785 + 0.3; g.beginPath(); g.arc(x + Math.cos(va) * R * 0.5, y + Math.sin(va) * R * 0.45, R * 0.28, va + 0.6, va + 2.2); g.stroke(); }
+  g.strokeStyle = 'rgba(190,60,110,.35)'; g.lineWidth = 1.5; for (var w = 0; w < 10; w++) { var wa = w * 0.628; g.beginPath(); g.moveTo(x + Math.cos(wa) * R * 0.3, y + Math.sin(wa) * R * 0.28); g.quadraticCurveTo(x + Math.cos(wa + 0.4) * R * 0.6, y + Math.sin(wa + 0.4) * R * 0.55, x + Math.cos(wa + 0.2) * R * 0.9, y + Math.sin(wa + 0.2) * R * 0.8); g.stroke(); }
+  // the eyes, blinking
+  for (var e = 0; e < 22; e++) { var ea = horRnd(e + 60) * 6.283, ed = R * (0.25 + horRnd(e + 80) * 0.6), ex = x + Math.cos(ea) * ed, ey = y + Math.sin(ea) * ed * 0.88, blink = Math.sin(t * (1.5 + horRnd(e) * 2) + e * 3) > 0.92, er = 3 + horRnd(e + 5) * 4;
+    g.fillStyle = '#1a0612'; g.beginPath(); g.ellipse(ex, ey, er + 1.5, (er + 1.5) * 0.75, ea, 0, 6.283); g.fill(); if (!blink) { g.fillStyle = '#ffd23a'; g.beginPath(); g.ellipse(ex, ey, er, er * 0.7, ea, 0, 6.283); g.fill(); g.fillStyle = '#1a0612'; g.beginPath(); g.ellipse(ex, ey, er * 0.25, er * 0.6, ea, 0, 6.283); g.fill(); } }
+  // the maw at its heart, Gilles within, the spellbook's green light
+  g.fillStyle = '#12040f'; g.beginPath(); g.ellipse(x, y - R * 0.05, R * 0.3, R * 0.24, 0, 0, 6.283); g.fill();
+  for (var tth = 0; tth < 12; tth++) { var ta = tth * 0.524; g.fillStyle = '#e8dccb'; g.beginPath(); g.moveTo(x + Math.cos(ta) * R * 0.3, y - R * 0.05 + Math.sin(ta) * R * 0.24); g.lineTo(x + Math.cos(ta + 0.13) * R * 0.22, y - R * 0.05 + Math.sin(ta + 0.13) * R * 0.17); g.lineTo(x + Math.cos(ta + 0.26) * R * 0.3, y - R * 0.05 + Math.sin(ta + 0.26) * R * 0.24); g.fill(); }
+  var gl = g.createRadialGradient(x, y - R * 0.05, 2, x, y - R * 0.05, R * 0.3); gl.addColorStop(0, 'rgba(120,255,140,' + (0.55 + 0.25 * Math.sin(t * 5)) + ')'); gl.addColorStop(1, 'rgba(120,255,140,0)'); g.fillStyle = gl; g.beginPath(); g.arc(x, y - R * 0.05, R * 0.3, 0, 6.283); g.fill();
+  g.fillStyle = '#3a1a5a'; g.beginPath(); g.arc(x, y - R * 0.05, 11, 0, 6.283); g.fill(); g.fillStyle = '#e8e0d0'; g.beginPath(); g.arc(x + 3, y - R * 0.05 - 2, 5, 0, 6.283); g.fill(); g.fillStyle = '#7dff8a'; g.fillRect(x - 9, y - R * 0.05 + 3, 8, 6);
+  // front tentacles over its edge, and the rearing ones for each slam
+  for (var k = 0; k < 6; k++) { var ka = k * 1.047 + 0.5 + Math.sin(t * 0.7 + k) * 0.2; horTentacle(g, x + Math.cos(ka) * R * 0.55, y + Math.sin(ka) * R * 0.5, ka, R * (0.8 + horRnd(k + 30) * 0.4), R * 0.24, t * 1.2, k * 2.7, 0); }
+  m.slams.forEach(function (s, si) { var p = s.t / 0.9, a2 = Math.atan2(s.y - y, s.x - x), dd = Math.hypot(s.x - x, s.y - y) - R * 0.6, reach = s.hit ? Math.max(0, 1 - (s.t - 0.9) / 0.5) : Math.min(1, p * 1.15), lift = s.hit ? 0 : 60 * Math.sin(Math.min(1, p) * 3.14) + 10;
+    if (reach <= 0) return; horTentacle(g, x + Math.cos(a2) * R * 0.6, y + Math.sin(a2) * R * 0.6, a2, Math.max(40, dd * reach + 30), R * 0.34, t * 0.4, si * 1.3, lift); });
+  // a wound: the flesh flashes
+  if (hurtA > 0) { g.globalAlpha = hurtA * 0.5; g.fillStyle = '#ffe0f0'; g.beginPath(); g.ellipse(x, y, R * 1.05, R * 0.92, 0, 0, 6.283); g.fill(); g.globalAlpha = 1; }
+  // the aim reticle when the Horror is your target
+  var me = G.f[MEI]; if (me && me.st !== 'dead' && !aimFoe(me) && aimMob(me) === m) { g.strokeStyle = '#ffd36b'; g.lineWidth = 3; g.globalAlpha = 0.8; for (var q = 0; q < 4; q++) { var qa = q * 1.571 + t * 0.8; g.beginPath(); g.arc(x, y, R * 1.25, qa, qa + 0.9); g.stroke(); } g.globalAlpha = 1; }
+  // its health
+  var bw = 260, hp = Math.max(0, m.hp / m.max); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x - bw / 2, y - R * 1.35 - 26, bw, 14); g.fillStyle = '#b06ad0'; g.fillRect(x - bw / 2, y - R * 1.35 - 26, bw * hp, 14); g.strokeStyle = '#0b0610'; g.lineWidth = 2; g.strokeRect(x - bw / 2, y - R * 1.35 - 26, bw, 14);
+  g.font = '700 13px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#f0d8f8'; g.fillText('THE HORROR', x, y - R * 1.35 - 32);
+  g.restore();
+  // now and then it roars, when it is near
+  if (performance.now() > HOR.roarT) { HOR.roarT = performance.now() + 7000 + Math.random() * 5000; FX.snd('horrorRoar', { x: x, y: y, idx: -2 }); }
+};
+// slams, wounds and the death throes
+var fxHor0 = FX.fx;
+FX.fx = function (name, x, y, d) {
+  if (name === 'horrorSlam0') { FX.snd('horrorRise', { x: x, y: y, idx: -2 }); return; }
+  if (name === 'horrorSlam') { FX.snd('horrorSlam', { x: x, y: y, idx: -2 }); if (FX.shake && viewDist(x, y) < 900) FX.shake(7); FX.spark(x, y, '#cfe6f0', 18); FX.spark(x, y, '#6e2f55', 10); return; }
+  if (name === 'horrorHurt') { HOR.hurt = performance.now(); FX.snd('horrorHurt', { x: x, y: y, idx: -2 }); FX.spark(x + (Math.random() - 0.5) * 120, y + (Math.random() - 0.5) * 100, '#2a0a20', 8); return; }
+  if (name === 'bossDie') { FX.snd('horrorDie', { x: x, y: y, idx: -2 }); HOR.dead.push({ x: x, y: y, t0: performance.now() }); }
+  return fxHor0.apply(this, arguments);
+};
+// it sinks: a collapsing heap and widening rings for a few seconds after it falls
+var drawGroundFxH0 = drawGroundFx;
+drawGroundFx = function (g) {
+  drawGroundFxH0.apply(this, arguments);
+  HOR.dead = HOR.dead.filter(function (D) { return performance.now() - D.t0 < 4000; });
+  HOR.dead.forEach(function (D) { var p = (performance.now() - D.t0) / 4000, R = EVT.horror.r * (1 - p); g.save(); g.globalAlpha = 1 - p;
+    for (var r = 0; r < 3; r++) { g.strokeStyle = 'rgba(210,230,240,.4)'; g.lineWidth = 4; g.beginPath(); g.arc(D.x, D.y, EVT.horror.r * (1 + p * 2 + r * 0.4), 0, 6.283); g.stroke(); }
+    if (R > 4) { g.fillStyle = '#4a1a3c'; g.beginPath(); g.ellipse(D.x, D.y, R, R * 0.85, 0, 0, 6.283); g.fill(); }
+    g.restore(); });
+};
+// its voice
+SND.horrorRoar = function (o, out, t) { SB.roar(o, out, t, 0.5); SB.dark(o, out, t + 0.2, 0.7); noise(o, out, t, 'bandpass', 180, 600, 1.6, 0.35, 0.2, 2); };
+SND.horrorRise = function (o, out, t) { noise(o, out, t, 'bandpass', 300, 1400, 0.8, 0.35, 0.3, 1.5, true); tone(o, out, t, 'sawtooth', 70, 110, 0.8, 0.12, 0.2); };
+SND.horrorSlam = function (o, out, t) { SB.quake(o, out, t, 0.8); noise(o, out, t + 0.02, 'highpass', 1800, 6000, 0.5, 0.45, 0.003, 1.5); noise(o, out, t + 0.1, 'bandpass', 600, 2400, 0.6, 0.3, 0.02, 2); };
+SND.horrorHurt = function (o, out, t) { noise(o, out, t, 'bandpass', 500, 220, 0.25, 0.4, 0.005, 3); tone(o, out, t, 'sawtooth', 160, 90, 0.3, 0.12, 0.01); };
+SND.horrorDie = function (o, out, t) { SB.roar(o, out, t, 0.4); SB.dark(o, out, t + 0.4, 0.5); noise(o, out, t + 0.3, 'lowpass', 1200, 100, 2.5, 0.6, 0.1, 1); bass(o, out, t + 0.5, 50, 20, 2, 0.9, 1.1); };
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and
    netsync work unchanged. One socket per game code carries all of its rooms; presence patches are coalesced and

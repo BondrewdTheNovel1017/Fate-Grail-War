@@ -118,7 +118,7 @@ function sendScouts() {
     if (!rivals.length) return;
     var hum = rivals.filter(function (o) { return hs.some(function (f) { return f.team === o; }); }), pool = hum.length && rnd() < 0.7 ? hum : rivals, tg = pool[Math.floor(rnd() * pool.length)];
     var F = G.fields[tg]; if (!F) return;
-    var perch = openSpot(F.x, F.y, fieldR(F) + 120, fieldR(F) + 320), from = execSpawn(tg) || { x: perch.x, y: 40 };
+    var perch = openSpot(F.x, F.y, fieldReach(F) + 120, fieldReach(F) + 320), from = execSpawn(tg) || { x: perch.x, y: 40 };
     G.mobs = G.mobs || []; G.mobs.push({ scout: true, keep: true, team: t, tgt: tg, x: from.x, y: from.y, px: perch.x, py: perch.y, r: 12, hp: DAYP.scoutHp, max: DAYP.scoutHp, t: 0, face: 0, fleeT: 0 });
   });
 }

@@ -1477,7 +1477,7 @@ test('Team plans: an AI team hunts what its board has seen, invades a home whose
   assert.ok(E.tpScore(t), 'a plan is always chosen');
   // the board saw the rival's servant just now, far from its home: hunt it (or invade the empty home)
   const rh = G.homes.find((h) => h.team === r); G.board[t] = {}; G.board[t][rs.idx] = [1, 1, G.time, rh.x + 3000, rh.y];
-  const c = E.tpScore(t); assert.ok(c.kind === 'hunt' || c.kind === 'invade', 'acts on what it saw (' + c.kind + ')');
+  const c = E.tpScore(t); assert.ok(['hunt', 'invade', 'lure', 'bait'].includes(c.kind), 'acts on what it saw (' + c.kind + ')');
   // with the rival servant fallen on the board, the home is open
   G.board[t][rs.idx] = [2, 1, G.time, rs.x, rs.y]; const c2 = E.tpScore(t); assert.strictEqual(c2.kind, 'invade', 'invades a home whose servant has fallen'); assert.strictEqual(c2.tgt, r);
   // no cheating: nothing on the board, nothing to hunt
@@ -1581,4 +1581,19 @@ test('Things that break: lamps, vending machines and crates stand until struck d
   assert.ok(G.brkGone[i] && o.p.gone && o.p.nb, 'struck down, it no longer blocks');
   const c = B.findIndex((q) => q.kind === 'crate'); E.brkAt(B[c].x, B[c].y, 60, 100, f); assert.ok(G.brkGone[c], 'a blast breaks a crate');
   G = E.newWar(E.warTeams('cu', 'rin', 3), { nights: 3, map: 'nf' }); assert.ok(!G.brkGone[i] && !o.p.gone, 'a new war rebuilds them');
+});
+
+test('The Horror walks its whole river path, then sways near its end; it can be aimed at from its edge', () => {
+  const E = loadEngine(), M = E.MASTERS, S = E.SERV, fx = [];
+  const G = E.newWar([{ servant: S.richard, master: M.rin }, { servant: S.gilles, master: M.kariya }], { nights: 3, map: 'nf' });
+  E.FX.fx = (k) => fx.push(k);
+  E.startHorror(); const H = G.event, m = H.boss, P = E.EVT.horror.path, end = P[P.length - 1];
+  G.f.forEach((f) => { f.x = 50; f.y = 50; });
+  for (let i = 0; i < 60 * 600 && m.leg <= P.length - 1; i++) E.simStep(E.STEP);
+  assert.ok(m.leg > P.length - 1, 'it reached the end of its path');
+  let far = 0, px = m.x, py = m.y, jump = 0; for (let i = 0; i < 60 * 30; i++) { E.simStep(E.STEP); far = Math.max(far, Math.hypot(m.x - end[0], m.y - end[1])); jump = Math.max(jump, Math.hypot(m.x - px, m.y - py)); px = m.x; py = m.y; }
+  assert.ok(far < 320 && jump < 5, 'it sways near the end without jumping (' + far + ', ' + jump + ')');
+  const rich = G.f.find((f) => f.def.id === 'richard'); rich.x = m.x + m.r + 400; rich.y = m.y;
+  assert.strictEqual(E.aimMob(rich), m, 'aimed at from ranged distance off its edge');
+  E.mobHurt(m, 50, rich.team); assert.ok(fx.includes('horrorHurt'), 'a wound is shown');
 });

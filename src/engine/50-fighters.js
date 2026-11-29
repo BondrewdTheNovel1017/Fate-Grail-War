@@ -57,7 +57,7 @@ function aimFoe(f) {
 function aimMob(f) {
   if (G.mode !== 'war' || G.ai[f.idx] || !G.mobs || !G.mobs.length) return null;
   var best = null, bd = 300;
-  G.mobs.forEach(function (m) { if (m.dead || m.scout || (m.team !== undefined && m.team === f.team)) return; var d = Math.hypot(m.x - f.x, m.y - f.y); if (d < bd && (f.x >= MAP.cityW) === (m.x >= MAP.cityW)) { bd = d; best = m; } });
+  G.mobs.forEach(function (m) { if (m.dead || m.scout || (m.team !== undefined && m.team === f.team)) return; var d = Math.hypot(m.x - f.x, m.y - f.y) - (m.boss ? m.r + 350 : 0); if (d < bd && (f.x >= MAP.cityW) === (m.x >= MAP.cityW)) { bd = d; best = m; } });
   return best;
 }
 function pickTarget(f) {

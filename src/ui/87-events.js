@@ -5,7 +5,7 @@ function perkHud() {
   if (!G || G.mode !== 'war' || performance.now() < PERKT) return; PERKT = performance.now() + 500;
   var el = $('#perks'); if (!el) return; var me = G.f[MEI], P = (G.perks && G.perks[me.team]) || {}, live = Object.keys(P).filter(function (id) { return PERKS[id] && P[id] > G.time; });
   var tz = me.st !== 'dead' && truceZone(me) && !(G.oath && G.oath[me.team]);
-  var ef = null; if (me.st !== 'dead' && !tz && G.fields) for (var ft in G.fields) { var FF = G.fields[ft]; if (+ft !== me.team && FF.lvl > 0 && !pactTeams(+ft, me.team) && inHomeField(FF, me)) { ef = FF; break; } }
+  var ef = null; if (me.st !== 'dead' && !tz && G.fields) for (var ft in G.fields) { var FF = G.fields[ft]; if (+ft !== me.team && FF.lvl > 0 && !pactTeams(+ft, me.team) && !(G.upg && upg(+ft, 'veil') >= 2) && inHomeField(FF, me)) { ef = FF; break; } }
   var up = G.upg && G.upg[me.team] && G.upg[me.team].picks > 0 && me.st !== 'dead';
   el.hidden = !live.length && !tz && !ef && !up; if (!live.length && !tz && !ef && !up) { el.innerHTML = ''; return; }
   var hb = $('#hud').getBoundingClientRect(), db = $('#duel').getBoundingClientRect(); el.style.top = Math.round(hb.bottom - db.top + 6) + 'px';

@@ -22,7 +22,7 @@ function initFields() {
     if (m && m.def.type === 'Outsider' && !temple) { lvl = 0; max = 0; }
     if (temple) { lvl += 1; max += 1; }
     var rooms = (MAP.rooms || []).filter(function (r) { return (h.canon && (r.id === h.key || (h.key === 'emiya' && r.id === 'shed'))) || r.id === h.room; }).map(function (r) { return r.id; });
-    G.fields[t] = { team: t, x: h.x, y: h.y, lvl: lvl, max: max, temple: temple, rooms: rooms, boltT: 3, name: h.name, inside: {} };
+    G.fields[t] = { team: t, x: h.x, y: h.y, lvl: lvl, max: max, temple: temple, rooms: rooms, boltT: 3, name: h.name, inside: {}, rect: homeLotRect(h) };
     G.seenBy[t] = {}; G.tn[t] = {};
   });
   G.f.forEach(function (f) { if (!f.def.isMaster) G.tn[f.team][f.def.id] = true; });
@@ -30,10 +30,27 @@ function initFields() {
   if (G.clock) newPhaseEvents();
 }
 function fieldR(F) { return FIELD.baseR + FIELD.perLvl * F.lvl; }
+/* (owner, Nov 29) on the new map a field covers its base's own grounds: the lot the home stands on, reaching a little
+   past its boundary as it grows (FIELD.lotPad + FIELD.lotLvl a level); elsewhere it stays a circle round the home */
+FIELD.lotPad = 20; FIELD.lotLvl = 35;
+function homeLotRect(h) {
+  var D = MAP.data; if (!D || !D.lots) return null; var best = null, bd = 420;
+  D.lots.forEach(function (L) { var r = L.r, dx = Math.max(r[0] - h.x, 0, h.x - r[2]), dy = Math.max(r[1] - h.y, 0, h.y - r[3]), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = r; } });
+  return best ? best.slice() : null;
+}
+function fieldPad(F) { return FIELD.lotPad + FIELD.lotLvl * Math.max(0, F.lvl - 1); }
+// how far a point lies outside the field (0 or less: inside)
+function fieldDist(F, x, y) {
+  if (!F.rect) return Math.hypot(x - F.x, y - F.y) - fieldR(F);
+  var r = F.rect, p = fieldPad(F), dx = Math.max(r[0] - p - x, 0, x - r[2] - p), dy = Math.max(r[1] - p - y, 0, y - r[3] - p);
+  return dx || dy ? Math.hypot(dx, dy) : -Math.min(x - r[0] + p, r[2] + p - x, y - r[1] + p, r[3] + p - y);
+}
+// how far from the home spot the field reaches at most (for perches and nearness checks)
+function fieldReach(F) { if (!F.rect) return fieldR(F); var r = F.rect, p = fieldPad(F); return Math.max(Math.hypot(F.x - r[0], F.y - r[1]), Math.hypot(F.x - r[2], F.y - r[3]), Math.hypot(F.x - r[0], F.y - r[3]), Math.hypot(F.x - r[2], F.y - r[1])) + p; }
 function fieldAlive(F) { return G.f.some(function (f) { return f.team === F.team && f.st !== 'dead' && (f.def.isMaster || f.def.cls === 'Caster'); }); }
 function inHomeField(F, f) {
   if (f.x > MAP.cityW) { var rm = roomAt(f.x, f.y); return !!(rm && F.rooms.indexOf(rm.id) >= 0); }
-  return Math.hypot(f.x - F.x, f.y - F.y) <= fieldR(F);
+  return fieldDist(F, f.x, f.y) <= 0;
 }
 function concealed(f) { return !!(f.cnc && f.def.cls === 'Assassin'); }
 // a field senses mana: a concealed Assassin and an Outsider with no magecraft (Kuzuki) pass unfelt, though the field still drags at them
@@ -51,7 +68,7 @@ function fieldsTick(dt) {
       if (e.team === F.team || pactTeams(e.team, F.team) || e.st === 'dead' || e.inM) { F.inside[e.idx] = false; return; }
       var inside = !hostsTruce && inHomeField(F, e);
       // Alarm Wards, rank 2: the alarm reaches beyond the field (felt only: no slowing or bolts out there)
-      if (!inside && uAl >= 2 && !hostsTruce && !concealed(e) && !unfelt(e) && e.x < MAP.cityW && Math.hypot(e.x - F.x, e.y - F.y) <= fieldR(F) + 300) G.seenBy[F.team][e.idx] = G.time + 30;
+      if (!inside && uAl >= 2 && !hostsTruce && !concealed(e) && !unfelt(e) && e.x < MAP.cityW && fieldDist(F, e.x, e.y) <= 300) G.seenBy[F.team][e.idx] = G.time + 30;
       if (inside && !concealed(e) && !truceZone(e)) {
         if (!unfelt(e)) { G.seenBy[F.team][e.idx] = G.time + (uAl ? 30 : FIELD.seen); if (uMi >= 2 && !mageKiller(e)) e.fieldNoDodge = G.time + 0.3; if (!F.inside[e.idx]) FX.field('intrude', F, e); intr.push(e);
           // level 2: the field starves intruders (no mana regeneration, no healing in spirit form); level 4: no slipping into spirit form
