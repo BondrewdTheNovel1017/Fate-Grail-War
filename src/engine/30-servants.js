@@ -10,14 +10,14 @@ var NP_RW = { dmg: 1.25 };
 var TUNE = {
   war: { npWind: 0.85, npMom: 0.2, npDmg: 1.35, marbleLife: 25,
     // Jack's From Hell (75-jack): radius, life, demon buffs, prey slow, Natural Born Killers' charge (per second inside, per momentum point), his disguise's length
-    fh: { R: 650, life: 20, grow: 3, dmg: 1.15, taken: 0.85, slow: 0.88, reach: 1.3, rate: 2.2, mom: 1.0, disg: 45, mimic: 8 },
+    fh: { R: 950, life: 20, grow: 3.6, dmg: 1.15, taken: 0.85, slow: 0.95, reach: 1.3, rate: 2.2, mom: 1.0, disg: 45, mimic: 8 },
     // per-servant NP tuning (2.0 update 8): dmg scales the NP's damage, mom how fast its bar fills, wind its wind-up
     np: { gilgamesh: { dmg: 0.65, mom: 0.85 } },
     // inside one's own reality marble the NP stops charging; these buffs replace it for the marble's life
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 8 },
     ubw: { cd: 2, rainEvery: 3, rainN: 2, rainDmg: 8 } },
   arena: { npWind: 0.8, npMom: 0.6, npDmg: 1, marbleLife: 18,
-    fh: { R: 500, life: 14, grow: 2.4, dmg: 1.15, taken: 0.85, slow: 0.88, reach: 1.3, rate: 7, mom: 1.7, disg: 0, mimic: 8 },
+    fh: { R: 700, life: 14, grow: 2.8, dmg: 1.15, taken: 0.85, slow: 0.95, reach: 1.3, rate: 7, mom: 1.7, disg: 0, mimic: 8 },
     np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 }, jack: { mom: 1.4 } },
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 7 },
     ubw: { cd: 2, rainEvery: 3.5, rainN: 2, rainDmg: 7 } }

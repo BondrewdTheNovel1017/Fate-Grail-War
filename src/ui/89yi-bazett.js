@@ -45,7 +45,25 @@ SND['sig:bazett'] = function (o, out, t) { toneUp(o, out, t, 'sine', 220, 660, 0
 SND['skill:bazett'] = function (o, out, t) { SB.magic(o, out, t, 1, 520); noise(o, out, t + 0.12, 'bandpass', 900, 3000, 0.4, 0.45, 0.01, 1, false); bass(o, out, t + 0.12, 80, 40, 0.3, 0.4, 1.1); };
 SND['fin:bazett'] = function (o, out, t) { noise(o, out, t, 'lowpass', 2000, 300, 0.12, 0.6, 0.002, 1); bass(o, out, t, 110, 45, 0.35, 0.8, 1.3); ringS(o, out, t + 0.02, [660, 990], 0.5, 0.06); };
 /* her voice (original lines) and the pairs that answer her */
-LINES.bazett = { summon: ['Bazett Fraga McRemitz, of the Association. Servant, we have work to do.'], engage: ['Don’t bother explaining. I’ll hit you either way.', 'Try me. I answer back.'], kill: ['Job done.'], low: ['I’ve had worse. Probably.'], servantdown: ['...Then I’ll finish this with my own hands.'] };
+LINES.bazett = { summon: ['Bazett Fraga McRemitz, of the Association. Servant, we have work to do.', 'Good. You\u2019re here. Let\u2019s not waste the night.'],
+  engage: ['Don\u2019t bother explaining. I\u2019ll hit you either way.', 'Try me. I answer back.', 'Enforcer. You know what that means.', 'Hands up. That\u2019s not a request, it\u2019s a stance.'],
+  kill: ['Job done.', 'Case closed.', 'Next name on the list.'],
+  low: ['I\u2019ve had worse. Probably.', 'Ribs. Fine. I have more.', 'Still standing. That\u2019s the job.'],
+  servantdown: ['...Then I\u2019ll finish this with my own hands.', 'Damn it. I\u2019m not losing another one.'],
+  contract: ['Fine. You fight, I punch. We\u2019ll get along.', 'A new contract. I\u2019ll hold up my end.'],
+  plan_hunt: ['Track them down. I\u2019ll handle the master.', 'They went this way. Move.'], plan_invade: ['Their servant\u2019s out. We breach now.', 'Door first, then whoever\u2019s behind it.'],
+  plan_watch: ['Stakeout. Nobody moves until they come out.', 'We wait. I\u2019ve waited longer in worse places.'], plan_defend: ['We hold. Let them come to me.'], plan_slip: ['Their master\u2019s alone. My turn.'] };
+PACT_LINES.bazett = { offer: 'Truce until dawn. Then we settle it properly.', yes: 'Deal. I keep my word.', no: 'Your loss. I\u2019ll be seeing you.', brk: 'Contract\u2019s void. You\u2019ll know why.' };
+TRUCE_PAIRS['bazett|kirei'] = ['bazett', 'One step closer, priest, and the truce is the first thing I break.', 'Then I will stay exactly here.'];
+TRUCE_PAIRS['bazett|cu'] = ['cu', 'Truce, huh. Feels like old times, almost.', 'Don\u2019t get sentimental, Lancer.'];
+// downtime: Bazett talks with any servant, and she and Lancer have their own
+DOWN_PAIRS['bazett|*'] = [[['m', 'Status?'], ['s', 'Quiet. For now.'], ['m', 'Good. Stay sharp anyway.']],
+  [['s', 'You fight like a servant, Master.'], ['m', 'I fight like an Enforcer. Same thing, on a good day.']],
+  [['m', 'If I go down, finish the job.'], ['s', 'Then don\u2019t go down.'], ['m', 'Working on it.']],
+  [['s', 'That sphere at your shoulder. What is it?'], ['m', 'An answer. It waits for the question.']]];
+DOWN_PAIRS['bazett|cu'] = [[['s', 'So the Enforcer gets me after all. Took you long enough.'], ['m', 'Don\u2019t make it weird, Lancer.'], ['s', 'Ha! Too late.']],
+  [['m', 'Ready?'], ['s', 'Always am. You?'], ['m', 'I\u2019ve been ready since before you were summoned.']],
+  [['s', 'You know, this is how it should\u2019ve gone the first time.'], ['m', '...Yeah. It should have.']]];
 MORE_PAIRS['bazett>kirei'] = ['Kotomine. You owe me an arm.', 'Then come and take it back, if you can.'];
 MORE_PAIRS['kirei>bazett'] = ['Still alive, Bazett? How persistent.', 'Persistent enough to put you in the ground.'];
 MORE_PAIRS['bazett>cu'] = ['Lancer... that should have been my contract.', 'Yeah. I’d rather be fighting beside you, too.'];

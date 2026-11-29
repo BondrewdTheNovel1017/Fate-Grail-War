@@ -3392,14 +3392,14 @@ var NP_RW = { dmg: 1.25 };
 var TUNE = {
   war: { npWind: 0.85, npMom: 0.2, npDmg: 1.35, marbleLife: 25,
     // Jack's From Hell (75-jack): radius, life, demon buffs, prey slow, Natural Born Killers' charge (per second inside, per momentum point), his disguise's length
-    fh: { R: 650, life: 20, grow: 3, dmg: 1.15, taken: 0.85, slow: 0.88, reach: 1.3, rate: 2.2, mom: 1.0, disg: 45, mimic: 8 },
+    fh: { R: 950, life: 20, grow: 3.6, dmg: 1.15, taken: 0.85, slow: 0.95, reach: 1.3, rate: 2.2, mom: 1.0, disg: 45, mimic: 8 },
     // per-servant NP tuning (2.0 update 8): dmg scales the NP's damage, mom how fast its bar fills, wind its wind-up
     np: { gilgamesh: { dmg: 0.65, mom: 0.85 } },
     // inside one's own reality marble the NP stops charging; these buffs replace it for the marble's life
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 8 },
     ubw: { cd: 2, rainEvery: 3, rainN: 2, rainDmg: 8 } },
   arena: { npWind: 0.8, npMom: 0.6, npDmg: 1, marbleLife: 18,
-    fh: { R: 500, life: 14, grow: 2.4, dmg: 1.15, taken: 0.85, slow: 0.88, reach: 1.3, rate: 7, mom: 1.7, disg: 0, mimic: 8 },
+    fh: { R: 700, life: 14, grow: 2.8, dmg: 1.15, taken: 0.85, slow: 0.95, reach: 1.3, rate: 7, mom: 1.7, disg: 0, mimic: 8 },
     np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 }, jack: { mom: 1.4 } },
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 7 },
     ubw: { cd: 2, rainEvery: 3.5, rainN: 2, rainDmg: 7 } }
@@ -5744,10 +5744,10 @@ function spared(f, e) { return !!(G.spare && G.spare[f.team + ':' + e.idx] > G.t
    unless Kirei stands on another team; and when a truce puts them together, he may betray his own master to take Kirei. */
 var PACT = { range: 1100, tick: 6, base: 0.22, offerT: 14, askCd: 60, cd: 240, outnum: 0.85, outR: 700, breakExpo: 25, revealT: 40, minTeams: 4, hate: 20, treachT: 5 };
 // willingness to make a pact at all (0 never, 1 eager)
-var PACT_M = { kiritsugu: 0, irisviel: 0.6, illya: 0.3, shirou: 0.85, rin: 0.55, sakura: 0.4, kariya: 0.35, kayneth: 0.25, kirei: 0.3, waver: 0.7, tokiomi: 0.5, kuzuki: 0.3, caren: 0.5, ryuunosuke: 0.2 };
-var PACT_S = { gilgamesh: 0, iskandar: 0.95, caerwyn: 0.6, diarmuid: 0.75, cu: 0.6, emiya: 0.45, heracles: 0.6, lancelot: 0.35, medea: 0.55, medusa: 0.5, kojirou: 0.6, hassan: 0.4, gilles: 0.15, richard: 0.7, leonidas: 0.75, atalanta: 0.4 };
+var PACT_M = { bazett: 0.45, kiritsugu: 0, irisviel: 0.6, illya: 0.3, shirou: 0.85, rin: 0.55, sakura: 0.4, kariya: 0.35, kayneth: 0.25, kirei: 0.3, waver: 0.7, tokiomi: 0.5, kuzuki: 0.3, caren: 0.5, ryuunosuke: 0.2 };
+var PACT_S = { jack: 0.5, gilgamesh: 0, iskandar: 0.95, caerwyn: 0.6, diarmuid: 0.75, cu: 0.6, emiya: 0.45, heracles: 0.6, lancelot: 0.35, medea: 0.55, medusa: 0.5, kojirou: 0.6, hassan: 0.4, gilles: 0.15, richard: 0.7, leonidas: 0.75, atalanta: 0.4 };
 // who turns on a partner when the chance comes
-var TREACH = { medea: 0.3, kiritsugu: 0.35, kirei: 0.25, gilles: 0.3, hassan: 0.2, kayneth: 0.15 };
+var TREACH = { jack: 0.3, bazett: 0.05, medea: 0.3, kiritsugu: 0.35, kirei: 0.25, gilles: 0.3, hassan: 0.2, kayneth: 0.15 };
 // pairs that will not share a night, or barely
 var PACT_FEUD = { 'caerwyn|lancelot': 0, 'kiritsugu|kirei': 0, 'kayneth|waver': 0.3, 'kirei|rin': 0.5, 'emiya|shirou': 0.4, 'cu|emiya': 0.7, 'diarmuid|kayneth': 0.4 };
 
@@ -6830,6 +6830,7 @@ function aiMaster(ai, dt) {
 var TPLAN = { every: 4, act: { hunt: 25, invade: 60, watch: 70, defend: 90, lure: 70, bait: 50 }, approachT: 110, abortHp: 0.5, third: 900, sneakR: 1100, seenAge: 90, homeAway: 1500 };
 // each master's and servant's taste for a kind of plan (added to its score)
 var TP_TASTE = {
+  jack: { watch: 25, invade: 15, hunt: -10 }, bazett: { hunt: 20, invade: 10, watch: -10 },
   kiritsugu: { invade: 30, watch: 20, hunt: -5 }, kirei: { watch: 30, hunt: 5 }, kayneth: { defend: 35, invade: -15 }, tokiomi: { defend: 20 }, ryuunosuke: { hunt: 15, defend: -20 },
   waver: { hunt: -5 }, irisviel: { defend: 10 }, illya: { hunt: 15 }, sakura: { defend: 10 }, kariya: { hunt: 20, defend: -10 }, caren: { watch: 10 }, kuzuki: { watch: 15 },
   iskandar: { hunt: 25, watch: -40 }, gilgamesh: { hunt: 15, watch: -40, defend: -20 }, hassan: { invade: 30, watch: 25 }, heracles: { hunt: 10, watch: -40 }, lancelot: { hunt: 10, watch: -30 },
@@ -7664,7 +7665,7 @@ var illya = mkS('illya', 'Illyasviel von Einzbern', 'Master', '#c9b8e0', 'A smal
 var sakura = mkS('sakura', 'Sakura Matou', 'Master', '#7a4a8a', 'The Matou heir in a black dress traced with red lines, long purple hair with a red ribbon.', [['Dress', '#1e1626'], ['Lines', '#b3202a'], ['Hair', '#5a3a7a']], [], function () { return HB('sakura', { t1: '#1e1626', t2: '#2a1e34', sh: '#1a1220', arm: '#1e1626', hair: '#5a3a7a', skin: '#f0dcd2', mh: true, hl: 'rgba(220,190,255,.35)', torso: '<path d="M-8 -12 Q0 -4 -8 4 M-6 6 Q2 12 -6 16 M4 -14 Q8 0 4 14" stroke="#b3202a" stroke-width="1.6" fill="none"/>', over: '<path d="M2 -10 Q-10 -15 -20 -12 Q-30 -8 -32 0 Q-30 8 -20 12 Q-10 15 2 10Z" fill="#5a3a7a"/><path d="M-6 -8 Q-17 -9 -27 -3 M-6 0 L-29 0 M-6 8 Q-17 9 -27 3" stroke="#3e2856" stroke-width="1.3" fill="none"/>', head: '<path d="M-2 -9.4 L-6.4 -13 L-6 -8 Z" fill="#c43d3d" stroke-width="1"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><circle cx="8" cy="0" r="7" fill="#1a1020"/><circle cx="8" cy="0" r="7" fill="none" stroke="#b3202a" stroke-width="1.4"/><circle cx="8" cy="0" r="2.4" fill="#b3202a" stroke="none"/></g>'; }, '-2 -9 20 18');
 var tokiomi = mkS('tokiomi', 'Tokiomi Tohsaka', 'Master', '#b8333c', 'Head of the Tohsaka in a deep red suit with a white cravat, brown hair swept back, a cane topped with a great ruby.', [['Suit', '#8a1e2a'], ['Cravat', '#f2ece0'], ['Hair', '#4a2e22']], [], function () { return HB('tokiomi', { t1: '#8a1e2a', t2: '#9c2834', sh: '#6e1620', arm: '#8a1e2a', hair: '#4a2e22', skin: '#e8c8b0', mh: true, fringe: 'none', hl: 'rgba(255,220,190,.3)', torso: '<path d="M6 -5 L12 0 L6 5 Z" fill="#f2ece0" stroke="#0b121a" stroke-width="1"/><path d="M-4 -13 L-4 13" stroke="#c9a24a" stroke-width="1.2"/>', strands: '<path d="M-8 -6 Q-2 -7.5 4 -6 M-8 0 L5 0 M-8 6 Q-2 7.5 4 6" stroke="#2e1c14" stroke-width="1.1" fill="none"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><path d="M-4 0 L30 0" stroke="#2a1a14" stroke-width="3"/><path d="M27 -2 L31 -2 L31 2 L27 2Z" fill="#c9a24a"/><path d="M31 0 L36 -5 L41 0 L36 5Z" fill="#e0243a"/><path d="M34 -2 L37 -3" stroke="#ffb0b8" stroke-width="1"/></g>'; }, '-6 -8 50 16');
 var kuzuki = mkS('kuzuki', 'Souichirou Kuzuki', 'Master', '#5b6b7c', 'A quiet teacher in a dark grey suit and tie, short black hair and thin glasses. He fights bare-handed.', [['Suit', '#2e343c'], ['Tie', '#5b6b7c'], ['Hair', '#141416']], [], function () { return HB('kuzuki', { t1: '#2e343c', t2: '#3a414a', sh: '#262b32', arm: '#2e343c', hair: '#141416', skin: '#e0c4a8', mh: true, fringe: 'M4 -8.8 Q8.6 -6.8 9.2 -3.4 Q8.6 0 9.2 3.4 Q8.6 6.8 4 8.8Z', torso: '<path d="M6 -2 L13 0 L6 2 Z" fill="#5b6b7c" stroke="#0b121a" stroke-width=".8"/><path d="M2 -10 L8 -3 M2 10 L8 3" stroke="#e6e8ea" stroke-width="1.4"/>', strands: '<path d="M11.2 -4.8 L13.6 -4.8 L13.6 -1.4 L11.2 -1.4Z M11.2 1.4 L13.6 1.4 L13.6 4.8 L11.2 4.8Z" fill="rgba(200,225,245,.55)" stroke="#101214" stroke-width=".7"/><path d="M12.4 -1.4 L12.4 1.4" stroke="#101214" stroke-width=".7"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><circle cx="4" cy="0" r="5" fill="#e0c4a8"/></g>'; }, '-2 -6 12 12');
-var bazett = mkS('bazett', 'Bazett Fraga McRemitz', 'Master', '#b23a5a', 'An Enforcer of the Mages’ Association: a man’s dark suit and tie, short wine-red hair, a small earring, and black leather gloves carved with runes. Fragarach floats beside her as a small grey sphere until it answers.', [['Suit', '#22242c'], ['Shirt', '#e8e6e0'], ['Tie', '#6e1e30'], ['Hair', '#9a2a4a'], ['Gloves', '#121216']], [], function () { return HB('bazett', { t1: '#22242c', t2: '#2c2f38', sh: '#1b1d23', arm: '#22242c', hair: '#9a2a4a', skin: '#f0d6c6', noHands: true, mh: true, hl: 'rgba(255,190,210,.35)', fringe: 'M3.6 -9 Q9.4 -7 9.8 -3.6 L8.2 -2 Q9.6 0 8.2 2 L9.8 3.6 Q9.4 7 3.6 9Z', torso: '<path d="M6 -4 L12 0 L6 4 Z" fill="#e8e6e0" stroke="#0b121a" stroke-width=".8"/><path d="M7 -1.6 L13 0 L7 1.6 Z" fill="#6e1e30" stroke="none"/><path d="M2 -12 L8 -4 M2 12 L8 4" stroke="#3a3d48" stroke-width="1.4"/>', strands: '<circle cx="2.4" cy="-9.6" r="1.4" fill="#d9b23a" stroke-width=".6"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><circle cx="4" cy="0" r="5.4" fill="#141418"/><path d="M1.6 -2.4 L4 0 L1.6 2.4 M5 -3 L6.6 0 L5 3" stroke="#d8a04a" stroke-width=".9" fill="none"/></g>'; }, '-3 -7 14 14');
+var bazett = mkS('bazett', 'Bazett Fraga McRemitz', 'Master', '#b23a5a', 'An Enforcer of the Mages’ Association: a man’s dark suit and tie, short wine-red hair, a small earring, and black leather gloves carved with runes. Fragarach floats beside her as a small grey sphere until it answers.', [['Suit', '#22242c'], ['Shirt', '#e8e6e0'], ['Tie', '#6e1e30'], ['Hair', '#9a2a4a'], ['Gloves', '#121216']], [], function () { return HB('bazett', { t1: '#22242c', t2: '#2c2f38', sh: '#1b1d23', arm: '#22242c', hair: '#9a2a4a', skin: '#f0d6c6', noHands: true, mh: true, hl: 'rgba(255,200,220,.4)', fringe: 'none', strands: '<path d="M-1.5 10.9 Q-3.8 11.2 -6.2 11.7 Q-6.7 9.5 -6.9 8.5 Q-7.7 8.9 -9.5 8.0 Q-9.7 6.3 -9.5 5.3 Q-10.5 5.4 -12.6 4.1 Q-11.4 2.2 -10.8 1.3 Q-11.8 1.0 -12.4 -0.9 Q-11.4 -2.2 -10.5 -2.8 Q-11.3 -3.4 -11.9 -5.8 Q-9.7 -6.3 -8.7 -6.6 Q-9.2 -7.4 -8.3 -9.2 Q-6.7 -9.5 -5.6 -9.3 Q-5.7 -10.3 -4.5 -12.4 Q-2.6 -11.3 -1.7 -10.8 Q4 -11.6 8.6 -8.4 Q11.4 -5.4 10.6 -2.2 Q9.4 0 10.8 2.6 Q11.8 5.6 12.8 9.2 Q9.6 8.6 7.4 9.6 Q4.6 11.2 -1.5 10.9 Z" fill="#9a2a4a" stroke="#3a0c1c" stroke-width="1.1" stroke-linejoin="round"/><path d="M-9 -4 Q-3 -7.2 3.4 -8 M-9.6 1.4 Q-2.6 -0.6 4.6 -1.2 M-8 6.4 Q-2 5.2 4 6.4 M5 -6.4 Q8 -3 7.6 0.6" stroke="#6e1a34" stroke-width=".9" fill="none" stroke-linecap="round"/><path d="M-6.6 -6.6 Q-1 -9.6 4 -8.6" stroke="rgba(255,200,220,.45)" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="1.6" cy="-11.8" r="1.4" fill="#d9b23a" stroke="#0b121a" stroke-width=".6"/>', torso: '<path d="M6 -4 L12 0 L6 4 Z" fill="#e8e6e0" stroke="#0b121a" stroke-width=".8"/><path d="M7 -1.6 L13 0 L7 1.6 Z" fill="#6e1e30" stroke="none"/><path d="M2 -12 L8 -4 M2 12 L8 4" stroke="#3a3d48" stroke-width="1.4"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><circle cx="4" cy="0" r="5.4" fill="#141418"/><path d="M1.6 -2.4 L4 0 L1.6 2.4 M5 -3 L6.6 0 L5 3" stroke="#d8a04a" stroke-width=".9" fill="none"/></g>'; }, '-3 -7 14 14');
 var caren = mkS('caren', 'Caren Hortensia', 'Master', '#e8e4ec', 'A slight priestess of the Church in a dark habit with white trim, shoulder-length white hair, and the red Shroud of Magdalene drifting around her like a dancer\u2019s ribbon.', [['Habit', '#1e1a24'], ['Trim', '#e8e4ec'], ['Hair', '#f0f1f5'], ['Shroud', '#c8283a']], [], function () { return HB('caren', { t1: '#1e1a24', t2: '#2a2532', sh: '#16131b', arm: '#1e1a24', hair: '#f0f1f5', skin: '#f6e8e2', shw: 7, mh: true, hl: 'rgba(255,255,255,.7)', torso: '<path d="M2 -9 Q8 0 2 9" stroke="#e8e4ec" stroke-width="2.2" fill="none"/><path d="M-6 -1.6 L6 -1.6 M-1.6 -6 L-1.6 6" stroke="#c9a24a" stroke-width="1.6"/><path d="M-12 -13 L-12 13" stroke="#e8e4ec" stroke-width="1"/>', over: '<path d="M2 -10 Q-8 -14 -16 -11 Q-22 -6 -22 0 Q-22 6 -16 11 Q-8 14 2 10Z" fill="#f0f1f5"/><path d="M-4 -7 Q-12 -8 -18 -4 M-4 0 L-19 0 M-4 7 Q-12 8 -18 4" stroke="#c9ccd6" stroke-width="1.1" fill="none"/>' }); }, function () { return '<g></g>'; }, '-2 -4 8 8');
 var ryuunosuke = mkS('ryuunosuke', 'Ryuunosuke Uryuu', 'Master', '#e07a3a', 'A lanky young man with messy ginger hair, a dark jacket open over a pale shirt, a thin chain at his neck and a kitchen knife held loosely, as if he had forgotten it.', [['Jacket', '#232a3a'], ['Shirt', '#d9d4c8'], ['Hair', '#d9773a'], ['Knife', '#cfd6dc']], [], function () { return HB('ryuunosuke', { t1: '#232a3a', t2: '#2e3648', sh: '#1a2030', arm: '#232a3a', hair: '#d9773a', skin: '#efd3bd', mh: true, hl: 'rgba(255,220,180,.35)', fringe: 'M3.4 -9 Q8.8 -8 9.6 -4.4 L7.6 -3 L9.8 -0.8 L7.6 1.2 L9.6 3.6 Q8.8 7.8 3.4 9Z', torso: '<path d="M0 -8 L9 -3 L9 3 L0 8 Z" fill="#d9d4c8" stroke="#0b121a" stroke-width=".8"/><path d="M4 -5 Q9 0 4 5" stroke="#b8bcc4" stroke-width="1" fill="none"/>', strands: '<path d="M-8 -7 L-11 -9 M-6 -3 L-10 -4 M-6 3 L-10 4 M-8 7 L-11 9" stroke="#b05a26" stroke-width="1.6" fill="none"/>' }); }, function () { return '<defs>' + grad('rkn', '#f2f4f6', '#8a949e') + '</defs><g stroke="#0b121a" stroke-width="1.5" stroke-linejoin="round"><rect x="-6" y="-2.4" width="13" height="4.8" rx="1.6" fill="#5a3a24"/><path d="M7 -3.4 L32 -1.6 Q38 0 32 2.2 L7 3.4 Z" fill="url(#rkn)"/></g>'; }, '-8 -6 48 12');
 return { bazett: bazett, jack: jack, ryuunosuke: ryuunosuke, caren: caren, tokiomi: tokiomi, kuzuki: kuzuki, illya: illya, sakura: sakura, rin: rin, kiritsugu: kiritsugu, shirou: shirou, kayneth: kayneth, kirei: kirei, waver: waver, irisviel: irisviel, kariya: kariya, richard: richard, emiya: emiya, cid: cid, leonidas: leonidas, atalanta: atalanta, heracles: heracles, hassan: hassan, caerwyn: caerwyn, diarmuid: diarmuid, cu: cu, gilgamesh: gilgamesh, iskandar: iskandar, gilles: gilles, lancelot: lancelot, medusa: medusa, medea: medea, kojirou: kojirou };
@@ -12672,7 +12673,7 @@ function downtimeTalk() {
     if (calmFor(m) < DOWN.quiet || calmFor(s) < DOWN.quiet || m.st !== 'idle' || s.st !== 'idle') return;
     if (G.f.some(function (e) { return e.st !== 'dead' && e.team !== m.team && !pactTeams(e.team, m.team) && Math.hypot(e.x - m.x, e.y - m.y) < DOWN.enemy; })) return;
     DOWNT[m.idx] = G.time + DOWN.gap[0] + Math.random() * (DOWN.gap[1] - DOWN.gap[0]);
-    var key = m.def.id + '|' + s.def.id, pool = DOWN_PAIRS[key], said = DOWNSAID[key] = DOWNSAID[key] || {};
+    var key = m.def.id + '|' + s.def.id; if (!DOWN_PAIRS[key]) key = DOWN_PAIRS['*|' + s.def.id] ? '*|' + s.def.id : DOWN_PAIRS[m.def.id + '|*'] ? m.def.id + '|*' : key; var pool = DOWN_PAIRS[key], said = DOWNSAID[key] = DOWNSAID[key] || {};
     var lines = null;
     if (pool) { var fresh = pool.filter(function (c, i) { return !said[i]; }); if (fresh.length) { lines = fresh[Math.floor(Math.random() * fresh.length)]; said[pool.indexOf(lines)] = 1; } }
     if (!lines) {
@@ -14142,18 +14143,37 @@ function jkHall(o, out, t, dur, fbk) {
   d.delayTime.value = 0.23; lp.type = 'lowpass'; lp.frequency.value = 2000; fb.gain.setValueAtTime(fbk || 0.46, t); fb.gain.setValueAtTime(fbk || 0.46, t + dur); fb.gain.linearRampToValueAtTime(0, t + dur + 1.6);
   wet.gain.value = 0.55; d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(out); return d;
 }
-// From Hell: a banshee's wail, as if from far below: one voice keens up and falls away, a second trails it, a thin high cry rides over, breath and a deep rumble beneath
+// a scream: a sawtooth driven through a soft clipper (the rasp of a torn throat), then bright 'eh' to 'ee' formants; it shrieks up
+// fast, holds with a wide, quick vibrato, and breaks downward
+var JK_CLIP = null;
+function jkClip(ac) { if (JK_CLIP) return JK_CLIP; var n = 1024, c = new Float32Array(n); for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 3.2); } JK_CLIP = c; return c; }
+function jkScream(o, out, wet, t, f0, f1, f2, dur, peak, det) {
+  var ac = o.ac, os = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), ws = ac.createWaveShaper(), pre = ac.createGain(), g = ac.createGain();
+  os.type = 'sawtooth'; os.detune.value = det || 0;
+  os.frequency.setValueAtTime(f0, t); os.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.12); os.frequency.setValueAtTime(f1, t + dur * 0.45); os.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  lfo.frequency.setValueAtTime(7.5, t); lfo.frequency.linearRampToValueAtTime(9.5, t + dur); lg.gain.setValueAtTime(f1 * 0.012, t); lg.gain.linearRampToValueAtTime(f1 * 0.045, t + dur * 0.4); lfo.connect(lg); lg.connect(os.frequency);
+  pre.gain.value = 2.2; ws.curve = jkClip(ac); ws.oversample = '2x'; os.connect(pre); pre.connect(ws);
+  [[650, 520, 1, 6], [2300, 2700, 0.9, 9], [3200, 3500, 0.55, 12], [4400, 4600, 0.25, 14]].forEach(function (F) {
+    var bp = ac.createBiquadFilter(), fg = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = F[3]; bp.frequency.setValueAtTime(F[0], t); bp.frequency.linearRampToValueAtTime(F[1], t + dur * 0.5);
+    fg.gain.value = F[2] * 3; ws.connect(bp); bp.connect(fg); fg.connect(g);
+  });
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.06); g.gain.setValueAtTime(peak, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(out); if (wet) g.connect(wet); os.start(t); lfo.start(t); os.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+}
+// From Hell: a banshee screaming up out of the ground: three voices a semitone apart shriek and break, a torn breath rides them, a short
+// slap of stone answers, and the ground groans beneath
 SND.fromHell = function (o, out, t) {
-  var wet = jkHall(o, out, t, 3.4);
-  jkVoice(o, out, wet, t, 430, 780, 250, 3.2, 0.34, 0.035);
-  jkVoice(o, out, wet, t + 0.2, 415, 745, 230, 3.0, 0.19, 0.03);
-  jkVoice(o, out, wet, t + 0.45, 900, 1220, 520, 2.4, 0.07, 0.025);
-  noise(o, out, t, 'bandpass', 2700, 1300, 3.0, 0.08, 0.5, 2.2);
-  noise(o, out, t, 'lowpass', 500, 70, 3.2, 0.14, 0.4, 1);
-  bass(o, out, t + 0.1, 52, 28, 3.0, 0.3, 1.2);
+  var wet = jkHall(o, out, t, 2.4, 0.22); wet.delayTime.value = 0.09;
+  jkScream(o, out, wet, t, 820, 1480, 640, 2.6, 0.34, 0);
+  jkScream(o, out, wet, t + 0.05, 790, 1400, 600, 2.5, 0.17, 100);
+  jkScream(o, out, wet, t + 0.12, 860, 1560, 700, 2.2, 0.1, -110);
+  noise(o, out, t, 'bandpass', 3800, 2400, 2.2, 0.22, 0.04, 2.4);
+  noise(o, out, t + 0.02, 'highpass', 5000, 3000, 0.25, 0.2, 0.004, 1);
+  noise(o, out, t, 'lowpass', 400, 60, 2.4, 0.05, 0.2, 1);
+  bass(o, out, t, 55, 28, 2.2, 0.1, 1.2);
 };
 // while it stands: a softer moan from below
-SND.fhMoan = function (o, out, t) { var wet = jkHall(o, out, t, 2.2, 0.4); jkVoice(o, out, wet, t, 330, 470, 210, 2.2, 0.09, 0.03); noise(o, out, t, 'lowpass', 300, 60, 2, 0.08, 0.5, 1); };
+SND.fhMoan = function (o, out, t) { var wet = jkHall(o, out, t, 1.6, 0.25); wet.delayTime.value = 0.12; jkScream(o, out, wet, t, 700, 1050, 520, 1.6, 0.06, 0); noise(o, out, t, 'lowpass', 300, 60, 2, 0.08, 0.5, 1); };
 // the cast: a heartbeat quickening under a drone, and the first breath of the wail; Natural Born Killers' wind-up is a hiss of claws
 NPC.jack = function (o, out, t, w, a) {
   if (a && a.kind === 'nbk') { noise(o, out, t, 'highpass', 2000, 6000, w, 0.18, 0, 1, true); tone(o, out, t, 'sawtooth', 90, 60, w, 0.08, 0.05); return; }
@@ -14173,7 +14193,24 @@ SND['skill:jack'] = function (o, out, t) { noise(o, out, t, 'bandpass', 2600, 50
 SND.unmask = function (o, out, t) { noise(o, out, t, 'highpass', 3000, 7000, 0.12, 0.45, 0.002, 1); tone(o, out, t, 'sawtooth', 300, 90, 0.25, 0.12, 0.004); };
 SND['fin:jack'] = function (o, out, t) { for (var i = 0; i < 5; i++) { noise(o, out, t + i * 0.075, 'highpass', 3200, 9000, 0.07, 0.35, 0.002, 0.8); ringS(o, out, t + i * 0.075, [2400 + i * 120, 3600], 0.25, 0.05); } noise(o, out, t + 0.35, 'bandpass', 600, 200, 0.4, 0.2, 0.01, 1.5); };
 /* ---- his voice (original lines), the pairs that answer him, and the King's table ---- */
-LINES.jack = { summon: ['Berserker. Or so the Grail calls me. Which face would you like me to wear, Master?'], engage: ['Have we met? You have, you just did not know it was me.', 'Hush. The fog is listening.', 'Every story ends in Whitechapel.'], kill: ['Another letter for the papers.', 'From hell, with my regards.'], np: ['Down we go. From Hell!', 'Mother of us all, open up.'], low: ['Not yet. I still don’t know who I am.'], masterdown: ['Master...? Then whose story am I now?'] };
+LINES.jack = { summon: ['Berserker. Or so the Grail calls me. Which face would you like me to wear, Master?', 'Good evening. I am the answer to a question nobody ever settled. Shall we begin?'],
+  engage: ['Have we met? You have, you just did not know it was me.', 'Hush. The fog is listening.', 'Every story ends in Whitechapel.', 'Good evening. Do forgive the knife.', 'You looked so sure of yourself. I envy that.'],
+  kill: ['Another letter for the papers.', 'From hell, with my regards.', 'Quietly now.', 'They will write about you. Badly, I expect.'],
+  np: ['Down we go. From Hell!', 'Mother of us all, open up.', 'Let the street remember what it was.'],
+  low: ['Not yet. I still don\u2019t know who I am.', 'This body is borrowed. I would rather not return it broken.'],
+  masterdown: ['Master...? Then whose story am I now?', 'Gone. And I never learned your real face either.'],
+  contract: ['A new hand on the leash. Very well, I will be your story now.', 'Another name to serve. Show me who you are, and I will show you who I could be.'],
+  plan_hunt: ['I know which way they went. I would have gone the same way.', 'Their trail is warm. Let us cool it.'], plan_invade: ['Their door is unguarded. How trusting.', 'A house with its guardian away. I know this story.'],
+  plan_watch: ['We wait by the lamp. Everyone walks under a lamp eventually.', 'Patience. The fog does half the work.'], plan_defend: ['Let them come into the dark. I live here.'] };
+PACT_LINES.jack = { offer: 'A gentlemen\u2019s agreement, until the sun comes up?', yes: 'Charming. I shall keep my knife in my pocket.', no: 'Pity. I do so prefer company.', brk: 'You knew what I was when you shook my hand.' };
+TRUCE_PAIRS['hassan|jack'] = ['jack', 'Two men without faces at the same table. How fitting.', 'Keep your hands where I can see them.'];
+TRUCE_PAIRS['caren|jack'] = ['caren', 'My wounds will not stop bleeding while you stand there.', 'Then I shall stand a little further away, Sister.'];
+// downtime: Jack talks with any master
+DOWN_PAIRS['*|jack'] = [[['s', 'Master, which face do you prefer? I could be anyone tonight.'], ['m', 'Just be the one who wins.'], ['s', 'Ah. That one is the hardest to find.']],
+  [['m', 'Were you really him? The one from Whitechapel?'], ['s', 'I am every answer anyone ever gave to that question.'], ['s', 'Some of them are rather unkind.']],
+  [['s', 'Listen. The fog is coming in.'], ['m', 'There is no fog.'], ['s', 'There will be.']],
+  [['m', 'Why do you want to know who you were?'], ['s', 'Because everyone else decided for me.']],
+  [['s', 'You hold your shoulders like a soldier, Master. Or like someone hiding a soldier.'], ['m', 'Stop reading me.'], ['s', 'Forgive me. Old habit. Many old habits.']]];
 KILLQ['jack>caren'] = 'Your wounds saw me coming. They did not save you.';
 KILLQ['jack>hassan'] = 'Two men without faces. Only one of us needed it.';
 KILLQ['hassan>jack'] = 'You wore too many faces to keep one.';
@@ -14253,7 +14290,25 @@ SND['sig:bazett'] = function (o, out, t) { toneUp(o, out, t, 'sine', 220, 660, 0
 SND['skill:bazett'] = function (o, out, t) { SB.magic(o, out, t, 1, 520); noise(o, out, t + 0.12, 'bandpass', 900, 3000, 0.4, 0.45, 0.01, 1, false); bass(o, out, t + 0.12, 80, 40, 0.3, 0.4, 1.1); };
 SND['fin:bazett'] = function (o, out, t) { noise(o, out, t, 'lowpass', 2000, 300, 0.12, 0.6, 0.002, 1); bass(o, out, t, 110, 45, 0.35, 0.8, 1.3); ringS(o, out, t + 0.02, [660, 990], 0.5, 0.06); };
 /* her voice (original lines) and the pairs that answer her */
-LINES.bazett = { summon: ['Bazett Fraga McRemitz, of the Association. Servant, we have work to do.'], engage: ['Don’t bother explaining. I’ll hit you either way.', 'Try me. I answer back.'], kill: ['Job done.'], low: ['I’ve had worse. Probably.'], servantdown: ['...Then I’ll finish this with my own hands.'] };
+LINES.bazett = { summon: ['Bazett Fraga McRemitz, of the Association. Servant, we have work to do.', 'Good. You\u2019re here. Let\u2019s not waste the night.'],
+  engage: ['Don\u2019t bother explaining. I\u2019ll hit you either way.', 'Try me. I answer back.', 'Enforcer. You know what that means.', 'Hands up. That\u2019s not a request, it\u2019s a stance.'],
+  kill: ['Job done.', 'Case closed.', 'Next name on the list.'],
+  low: ['I\u2019ve had worse. Probably.', 'Ribs. Fine. I have more.', 'Still standing. That\u2019s the job.'],
+  servantdown: ['...Then I\u2019ll finish this with my own hands.', 'Damn it. I\u2019m not losing another one.'],
+  contract: ['Fine. You fight, I punch. We\u2019ll get along.', 'A new contract. I\u2019ll hold up my end.'],
+  plan_hunt: ['Track them down. I\u2019ll handle the master.', 'They went this way. Move.'], plan_invade: ['Their servant\u2019s out. We breach now.', 'Door first, then whoever\u2019s behind it.'],
+  plan_watch: ['Stakeout. Nobody moves until they come out.', 'We wait. I\u2019ve waited longer in worse places.'], plan_defend: ['We hold. Let them come to me.'], plan_slip: ['Their master\u2019s alone. My turn.'] };
+PACT_LINES.bazett = { offer: 'Truce until dawn. Then we settle it properly.', yes: 'Deal. I keep my word.', no: 'Your loss. I\u2019ll be seeing you.', brk: 'Contract\u2019s void. You\u2019ll know why.' };
+TRUCE_PAIRS['bazett|kirei'] = ['bazett', 'One step closer, priest, and the truce is the first thing I break.', 'Then I will stay exactly here.'];
+TRUCE_PAIRS['bazett|cu'] = ['cu', 'Truce, huh. Feels like old times, almost.', 'Don\u2019t get sentimental, Lancer.'];
+// downtime: Bazett talks with any servant, and she and Lancer have their own
+DOWN_PAIRS['bazett|*'] = [[['m', 'Status?'], ['s', 'Quiet. For now.'], ['m', 'Good. Stay sharp anyway.']],
+  [['s', 'You fight like a servant, Master.'], ['m', 'I fight like an Enforcer. Same thing, on a good day.']],
+  [['m', 'If I go down, finish the job.'], ['s', 'Then don\u2019t go down.'], ['m', 'Working on it.']],
+  [['s', 'That sphere at your shoulder. What is it?'], ['m', 'An answer. It waits for the question.']]];
+DOWN_PAIRS['bazett|cu'] = [[['s', 'So the Enforcer gets me after all. Took you long enough.'], ['m', 'Don\u2019t make it weird, Lancer.'], ['s', 'Ha! Too late.']],
+  [['m', 'Ready?'], ['s', 'Always am. You?'], ['m', 'I\u2019ve been ready since before you were summoned.']],
+  [['s', 'You know, this is how it should\u2019ve gone the first time.'], ['m', '...Yeah. It should have.']]];
 MORE_PAIRS['bazett>kirei'] = ['Kotomine. You owe me an arm.', 'Then come and take it back, if you can.'];
 MORE_PAIRS['kirei>bazett'] = ['Still alive, Bazett? How persistent.', 'Persistent enough to put you in the ground.'];
 MORE_PAIRS['bazett>cu'] = ['Lancer... that should have been my contract.', 'Yeah. I’d rather be fighting beside you, too.'];

@@ -209,18 +209,37 @@ function jkHall(o, out, t, dur, fbk) {
   d.delayTime.value = 0.23; lp.type = 'lowpass'; lp.frequency.value = 2000; fb.gain.setValueAtTime(fbk || 0.46, t); fb.gain.setValueAtTime(fbk || 0.46, t + dur); fb.gain.linearRampToValueAtTime(0, t + dur + 1.6);
   wet.gain.value = 0.55; d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(out); return d;
 }
-// From Hell: a banshee's wail, as if from far below: one voice keens up and falls away, a second trails it, a thin high cry rides over, breath and a deep rumble beneath
+// a scream: a sawtooth driven through a soft clipper (the rasp of a torn throat), then bright 'eh' to 'ee' formants; it shrieks up
+// fast, holds with a wide, quick vibrato, and breaks downward
+var JK_CLIP = null;
+function jkClip(ac) { if (JK_CLIP) return JK_CLIP; var n = 1024, c = new Float32Array(n); for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 3.2); } JK_CLIP = c; return c; }
+function jkScream(o, out, wet, t, f0, f1, f2, dur, peak, det) {
+  var ac = o.ac, os = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), ws = ac.createWaveShaper(), pre = ac.createGain(), g = ac.createGain();
+  os.type = 'sawtooth'; os.detune.value = det || 0;
+  os.frequency.setValueAtTime(f0, t); os.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.12); os.frequency.setValueAtTime(f1, t + dur * 0.45); os.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  lfo.frequency.setValueAtTime(7.5, t); lfo.frequency.linearRampToValueAtTime(9.5, t + dur); lg.gain.setValueAtTime(f1 * 0.012, t); lg.gain.linearRampToValueAtTime(f1 * 0.045, t + dur * 0.4); lfo.connect(lg); lg.connect(os.frequency);
+  pre.gain.value = 2.2; ws.curve = jkClip(ac); ws.oversample = '2x'; os.connect(pre); pre.connect(ws);
+  [[650, 520, 1, 6], [2300, 2700, 0.9, 9], [3200, 3500, 0.55, 12], [4400, 4600, 0.25, 14]].forEach(function (F) {
+    var bp = ac.createBiquadFilter(), fg = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = F[3]; bp.frequency.setValueAtTime(F[0], t); bp.frequency.linearRampToValueAtTime(F[1], t + dur * 0.5);
+    fg.gain.value = F[2] * 3; ws.connect(bp); bp.connect(fg); fg.connect(g);
+  });
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.06); g.gain.setValueAtTime(peak, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(out); if (wet) g.connect(wet); os.start(t); lfo.start(t); os.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+}
+// From Hell: a banshee screaming up out of the ground: three voices a semitone apart shriek and break, a torn breath rides them, a short
+// slap of stone answers, and the ground groans beneath
 SND.fromHell = function (o, out, t) {
-  var wet = jkHall(o, out, t, 3.4);
-  jkVoice(o, out, wet, t, 430, 780, 250, 3.2, 0.34, 0.035);
-  jkVoice(o, out, wet, t + 0.2, 415, 745, 230, 3.0, 0.19, 0.03);
-  jkVoice(o, out, wet, t + 0.45, 900, 1220, 520, 2.4, 0.07, 0.025);
-  noise(o, out, t, 'bandpass', 2700, 1300, 3.0, 0.08, 0.5, 2.2);
-  noise(o, out, t, 'lowpass', 500, 70, 3.2, 0.14, 0.4, 1);
-  bass(o, out, t + 0.1, 52, 28, 3.0, 0.3, 1.2);
+  var wet = jkHall(o, out, t, 2.4, 0.22); wet.delayTime.value = 0.09;
+  jkScream(o, out, wet, t, 820, 1480, 640, 2.6, 0.34, 0);
+  jkScream(o, out, wet, t + 0.05, 790, 1400, 600, 2.5, 0.17, 100);
+  jkScream(o, out, wet, t + 0.12, 860, 1560, 700, 2.2, 0.1, -110);
+  noise(o, out, t, 'bandpass', 3800, 2400, 2.2, 0.22, 0.04, 2.4);
+  noise(o, out, t + 0.02, 'highpass', 5000, 3000, 0.25, 0.2, 0.004, 1);
+  noise(o, out, t, 'lowpass', 400, 60, 2.4, 0.05, 0.2, 1);
+  bass(o, out, t, 55, 28, 2.2, 0.1, 1.2);
 };
 // while it stands: a softer moan from below
-SND.fhMoan = function (o, out, t) { var wet = jkHall(o, out, t, 2.2, 0.4); jkVoice(o, out, wet, t, 330, 470, 210, 2.2, 0.09, 0.03); noise(o, out, t, 'lowpass', 300, 60, 2, 0.08, 0.5, 1); };
+SND.fhMoan = function (o, out, t) { var wet = jkHall(o, out, t, 1.6, 0.25); wet.delayTime.value = 0.12; jkScream(o, out, wet, t, 700, 1050, 520, 1.6, 0.06, 0); noise(o, out, t, 'lowpass', 300, 60, 2, 0.08, 0.5, 1); };
 // the cast: a heartbeat quickening under a drone, and the first breath of the wail; Natural Born Killers' wind-up is a hiss of claws
 NPC.jack = function (o, out, t, w, a) {
   if (a && a.kind === 'nbk') { noise(o, out, t, 'highpass', 2000, 6000, w, 0.18, 0, 1, true); tone(o, out, t, 'sawtooth', 90, 60, w, 0.08, 0.05); return; }
@@ -240,7 +259,24 @@ SND['skill:jack'] = function (o, out, t) { noise(o, out, t, 'bandpass', 2600, 50
 SND.unmask = function (o, out, t) { noise(o, out, t, 'highpass', 3000, 7000, 0.12, 0.45, 0.002, 1); tone(o, out, t, 'sawtooth', 300, 90, 0.25, 0.12, 0.004); };
 SND['fin:jack'] = function (o, out, t) { for (var i = 0; i < 5; i++) { noise(o, out, t + i * 0.075, 'highpass', 3200, 9000, 0.07, 0.35, 0.002, 0.8); ringS(o, out, t + i * 0.075, [2400 + i * 120, 3600], 0.25, 0.05); } noise(o, out, t + 0.35, 'bandpass', 600, 200, 0.4, 0.2, 0.01, 1.5); };
 /* ---- his voice (original lines), the pairs that answer him, and the King's table ---- */
-LINES.jack = { summon: ['Berserker. Or so the Grail calls me. Which face would you like me to wear, Master?'], engage: ['Have we met? You have, you just did not know it was me.', 'Hush. The fog is listening.', 'Every story ends in Whitechapel.'], kill: ['Another letter for the papers.', 'From hell, with my regards.'], np: ['Down we go. From Hell!', 'Mother of us all, open up.'], low: ['Not yet. I still don’t know who I am.'], masterdown: ['Master...? Then whose story am I now?'] };
+LINES.jack = { summon: ['Berserker. Or so the Grail calls me. Which face would you like me to wear, Master?', 'Good evening. I am the answer to a question nobody ever settled. Shall we begin?'],
+  engage: ['Have we met? You have, you just did not know it was me.', 'Hush. The fog is listening.', 'Every story ends in Whitechapel.', 'Good evening. Do forgive the knife.', 'You looked so sure of yourself. I envy that.'],
+  kill: ['Another letter for the papers.', 'From hell, with my regards.', 'Quietly now.', 'They will write about you. Badly, I expect.'],
+  np: ['Down we go. From Hell!', 'Mother of us all, open up.', 'Let the street remember what it was.'],
+  low: ['Not yet. I still don\u2019t know who I am.', 'This body is borrowed. I would rather not return it broken.'],
+  masterdown: ['Master...? Then whose story am I now?', 'Gone. And I never learned your real face either.'],
+  contract: ['A new hand on the leash. Very well, I will be your story now.', 'Another name to serve. Show me who you are, and I will show you who I could be.'],
+  plan_hunt: ['I know which way they went. I would have gone the same way.', 'Their trail is warm. Let us cool it.'], plan_invade: ['Their door is unguarded. How trusting.', 'A house with its guardian away. I know this story.'],
+  plan_watch: ['We wait by the lamp. Everyone walks under a lamp eventually.', 'Patience. The fog does half the work.'], plan_defend: ['Let them come into the dark. I live here.'] };
+PACT_LINES.jack = { offer: 'A gentlemen\u2019s agreement, until the sun comes up?', yes: 'Charming. I shall keep my knife in my pocket.', no: 'Pity. I do so prefer company.', brk: 'You knew what I was when you shook my hand.' };
+TRUCE_PAIRS['hassan|jack'] = ['jack', 'Two men without faces at the same table. How fitting.', 'Keep your hands where I can see them.'];
+TRUCE_PAIRS['caren|jack'] = ['caren', 'My wounds will not stop bleeding while you stand there.', 'Then I shall stand a little further away, Sister.'];
+// downtime: Jack talks with any master
+DOWN_PAIRS['*|jack'] = [[['s', 'Master, which face do you prefer? I could be anyone tonight.'], ['m', 'Just be the one who wins.'], ['s', 'Ah. That one is the hardest to find.']],
+  [['m', 'Were you really him? The one from Whitechapel?'], ['s', 'I am every answer anyone ever gave to that question.'], ['s', 'Some of them are rather unkind.']],
+  [['s', 'Listen. The fog is coming in.'], ['m', 'There is no fog.'], ['s', 'There will be.']],
+  [['m', 'Why do you want to know who you were?'], ['s', 'Because everyone else decided for me.']],
+  [['s', 'You hold your shoulders like a soldier, Master. Or like someone hiding a soldier.'], ['m', 'Stop reading me.'], ['s', 'Forgive me. Old habit. Many old habits.']]];
 KILLQ['jack>caren'] = 'Your wounds saw me coming. They did not save you.';
 KILLQ['jack>hassan'] = 'Two men without faces. Only one of us needed it.';
 KILLQ['hassan>jack'] = 'You wore too many faces to keep one.';

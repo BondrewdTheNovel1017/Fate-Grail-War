@@ -50,7 +50,7 @@ function downtimeTalk() {
     if (calmFor(m) < DOWN.quiet || calmFor(s) < DOWN.quiet || m.st !== 'idle' || s.st !== 'idle') return;
     if (G.f.some(function (e) { return e.st !== 'dead' && e.team !== m.team && !pactTeams(e.team, m.team) && Math.hypot(e.x - m.x, e.y - m.y) < DOWN.enemy; })) return;
     DOWNT[m.idx] = G.time + DOWN.gap[0] + Math.random() * (DOWN.gap[1] - DOWN.gap[0]);
-    var key = m.def.id + '|' + s.def.id, pool = DOWN_PAIRS[key], said = DOWNSAID[key] = DOWNSAID[key] || {};
+    var key = m.def.id + '|' + s.def.id; if (!DOWN_PAIRS[key]) key = DOWN_PAIRS['*|' + s.def.id] ? '*|' + s.def.id : DOWN_PAIRS[m.def.id + '|*'] ? m.def.id + '|*' : key; var pool = DOWN_PAIRS[key], said = DOWNSAID[key] = DOWNSAID[key] || {};
     var lines = null;
     if (pool) { var fresh = pool.filter(function (c, i) { return !said[i]; }); if (fresh.length) { lines = fresh[Math.floor(Math.random() * fresh.length)]; said[pool.indexOf(lines)] = 1; } }
     if (!lines) {
