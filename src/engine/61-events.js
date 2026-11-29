@@ -290,9 +290,21 @@ function truceZone(f) {
   if (E && E.kind === 'horror' && !E.boss.dead && f.team !== E.culprit && f.x < MAP.cityW && Math.hypot(f.x - E.boss.x, f.y - E.boss.y) < EVT.horror.truceR) return 'horror';
   var L = G.lastSchool; if (L && G.time < L.truceEnd && f.x < MAP.cityW && Math.hypot(f.x - L.x, f.y - L.y) < L.r + 200 && !L.betray[f.team]) return 'school';
   if (G.tasks) for (var i = 0; i < G.tasks.length; i++) { var k = G.tasks[i]; if ((k.kind === 'banquet' || k.kind === 'summons') && (k.kind === 'banquet' || f.x < MAP.cityW) && Math.hypot(f.x - k.x, f.y - k.y) < k.r + 120) return k.kind; }
+  if (banqApproach(f) && G.time - (f.lastDealT === undefined ? -99 : f.lastDealT) > BANQ_SAFE) return 'approach';
   return null;
 }
-function inTruce(a, b) { if (!eventsOn() || !a || !b || a.team === b.team || (G.oath && (G.oath[a.team] || G.oath[b.team]))) return false; var za = truceZone(a), zb = truceZone(b); if (za === 'banquet' || zb === 'banquet' || za === 'summons' || zb === 'summons') return true; return !!za && za === zb; }
+// the way in to the King's table: the castle's grounds and its hall (rooms), while the banquet runs
+var BANQ_SAFE = 30, BANQ_APPROACH = 1150;
+function banquetOn() { return !!(G.tasks && G.tasks.some(function (k) { return k.kind === 'banquet'; })); }
+function banqApproach(f) {
+  if (!banquetOn()) return false; var z = zoneOf(f);
+  if (z === 'einzbern' || z === 'court') return true;
+  var gx = EVT.banquet.gx !== undefined ? EVT.banquet.gx : EVT.banquet.x, gy = EVT.banquet.gy !== undefined ? EVT.banquet.gy : EVT.banquet.y;
+  return f.x < MAP.cityW && Math.hypot(f.x - gx, f.y - gy) < BANQ_APPROACH;
+}
+// teams not at the table keep away from the castle while the banquet runs (hunts and plans skip points there)
+function banqAvoid(p) { return banquetOn() && p.x < MAP.cityW && Math.hypot(p.x - EVT.banquet.x, p.y - EVT.banquet.y) < BANQ_APPROACH + 200; }
+function inTruce(a, b) { if (!eventsOn() || !a || !b || a.team === b.team || (G.oath && (G.oath[a.team] || G.oath[b.team]))) return false; var za = truceZone(a), zb = truceZone(b); if (za === 'banquet' || zb === 'banquet' || za === 'summons' || zb === 'summons' || za === 'approach' || zb === 'approach') return true; return !!za && za === zb; }
 // the King's table is a sanctuary while the banquet runs: no one at it can be hurt or hurt anyone, even from outside
 function banquetLeft() { var c = G.clock; return c && !c.final && c.phase === 'day' ? c.len - c.t : 0; }
 // truce rules: the AI never strikes there (it drops truce partners from enemiesOf); a blow at a team that struck at yours in the
@@ -310,7 +322,7 @@ function fieldHostsTruce(F) {
 // returns true if the blow is stopped by the truce
 function truceStops(att, def) {
   if (!att || !inTruce(att, def)) return false;
-  if (G.ai[att.idx]) return true;
+  if (G.ai[att.idx]) { G.simc = G.simc || {}; G.simc.aiStop = (G.simc.aiStop || 0) + 1; return true; }
   if (selfDefence(att, def)) return false;
   G.oathWarn = G.oathWarn || {}; var w = G.oathWarn[att.team], since = w === undefined ? 99 : G.time - w;
   if (since > TRUCE.warn) { G.oathWarn[att.team] = G.time; FX.event('truceWarn', { team: att.team }); return true; }

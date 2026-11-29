@@ -52,6 +52,7 @@ function knowsExact(f, e) {
   if (concealed(e) && !(sameZone(f, e) && dist(f, e) < 120) && !(f.lastHit && f.lastHit.by === e && G.time - (f.lastHitT || -99) < 3)) return false;
   if (G.ghost && ghosted(f, e)) return false;
   if (G.seenBy && G.seenBy[f.team] && G.seenBy[f.team][e.idx] > G.time) return true;
+  if (G.plans && tpWatchSees(f, e)) return true;
   if (G.intel && intelOn(f, e)) return true;
   if (!clockOn() || G.clock.final) return true;
   if (G.reveal[e.team] > G.time) return true;
@@ -66,17 +67,20 @@ function knowsExact(f, e) {
 function knows(f, e) { return knowsExact(f, e) || (clockOn() && (G.expo[e.team] || 0) >= EXPO.rumor && dist(f, e) < 4000); }
 function rumored(team) { return clockOn() && !G.clock.final && (G.expo[team] || 0) >= EXPO.rumor; }
 // where an AI goes looking when it knows of nobody: landmarks, rival homes, busy places
+// the nearest fight this fighter can hear right now (on the first night only close ones)
+function heardFight(f) { var nk = G.clock.n <= 1 && !finalNight() ? NIGHT1_EAR : 1, nz = null, nd = 1e9; (G.noise || []).forEach(function (q) { var d = Math.hypot(q.x - f.x, q.y - f.y); if (G.time - q.t < 15 && d < q.r * nk && d < nd && d > 150) { nd = d; nz = q; } }); return nz; }
 function huntPoint(f) {
   var E = G.event;
   if (E && E.kind === 'challenge' && (E.host === f || E.goers[f.idx])) return { x: E.x, y: E.y };
   if (E && E.kind === 'horror' && !f.def.isMaster && f.team !== E.culprit && f.hp > f.def.hp * 0.5) return { x: E.boss.x, y: E.boss.y };
   // on the first night teams scout: only a fight close by draws them in
-  var nk = G.clock.n <= 1 && !finalNight() ? NIGHT1_EAR : 1, nz = null, nd = 1e9; (G.noise || []).forEach(function (q) { var d = Math.hypot(q.x - f.x, q.y - f.y); if (G.time - q.t < 15 && d < q.r * nk && d < nd && d > 150) { nd = d; nz = q; } });
+  var nz = heardFight(f);
   var tk = MAP.travelK || 1; // a bigger city takes longer to cross: keep a heading longer (MAPS.nf)
   if (nz) { f.hunt = { x: nz.x, y: nz.y }; f.huntT = G.time + 20 * tk; return f.hunt; }
   if (f.hunt && G.time < f.huntT && dist(f, f.hunt) > 220) return f.hunt;
   var c = BUSY.map(function (p) { return { x: p[0], y: p[1] }; });
   (G.homes || []).forEach(function (h) { if (h.team !== f.team) c.push({ x: h.x, y: h.y }); });
+  c = c.filter(function (q) { return !banqAvoid(q); }); if (!c.length) c = [{ x: f.home ? f.home[0] : f.x, y: f.home ? f.home[1] : f.y }];
   var best = null, bd = 1e9; for (var i = 0; i < 3; i++) { var q = c[Math.floor(rnd() * c.length)], d = dist(f, q); if (d > 300 && d < bd) { bd = d; best = q; } }
   f.hunt = best || c[0]; f.huntT = G.time + 40 * tk; return f.hunt;
 }

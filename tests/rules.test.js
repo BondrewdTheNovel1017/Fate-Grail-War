@@ -1468,3 +1468,55 @@ test('event places follow the map: the new Fuyuki has its own docks, banquet, Gr
   const G2 = aiWar(E, E.warTeams('arthur', 'shirou', 3), {});
   assert.strictEqual(E.MAP.id, 'city'); assert.strictEqual(E.EVT.challenge.x, 9300); assert.strictEqual(E.GRAIL_SITES[0].x, 1500);
 });
+test('Team plans: an AI team hunts what its board has seen, invades a home whose servant is away, and drops a plan when wounded', () => {
+  const E = loadEngine();
+  const G = E.newWar(E.warTeams('cu', 'rin', 3), { nights: 3 }); G.ai = G.f.map((f) => E.mkAI(f, E.DIFF.knight)); G.clock.phase = 'night'; G.clock.n = 2;
+  const t = 1, r = 2, sv = G.f.find((f) => f.team === t && !f.def.isMaster), rs = G.f.find((f) => f.team === r && !f.def.isMaster);
+  Object.keys(E.TP_TASTE).forEach((k) => { delete E.TP_TASTE[k]; }); // characters' tastes aside: the board decides here
+  if (G.fields && G.fields[r]) G.fields[r].lvl = 0;
+  assert.ok(E.tpScore(t), 'a plan is always chosen');
+  // the board saw the rival's servant just now, far from its home: hunt it (or invade the empty home)
+  const rh = G.homes.find((h) => h.team === r); G.board[t] = {}; G.board[t][rs.idx] = [1, 1, G.time, rh.x + 3000, rh.y];
+  const c = E.tpScore(t); assert.ok(c.kind === 'hunt' || c.kind === 'invade', 'acts on what it saw (' + c.kind + ')');
+  // with the rival servant fallen on the board, the home is open
+  G.board[t][rs.idx] = [2, 1, G.time, rs.x, rs.y]; const c2 = E.tpScore(t); assert.strictEqual(c2.kind, 'invade', 'invades a home whose servant has fallen'); assert.strictEqual(c2.tgt, r);
+  // no cheating: nothing on the board, nothing to hunt
+  G.board[t] = {}; const c3 = E.tpScore(t); assert.ok(c3.kind !== 'hunt' && c3.kind !== 'invade', 'nothing seen, no hunt (' + c3.kind + ')');
+  // plans run and steer the servant; a wounded servant drops the plan
+  G.board[t][rs.idx] = [2, 1, G.time, rs.x, rs.y]; G.planNext = {}; G.planT = 0; E.tpTick(0.1);
+  assert.ok(G.plans[t] && G.plans[t].kind === 'invade', 'the plan starts'); const p = E.tpPoint(sv); assert.ok(p && Math.hypot(p.x - G.plans[t].x, p.y - G.plans[t].y) < 1 && Math.hypot(p.x - rh.x, p.y - rh.y) < 900, 'the servant heads for that home\'s door');
+  sv.hp = sv.def.hp * 0.3; G.planT = 0; E.tpTick(0.1); assert.ok(!G.plans[t], 'dropped when wounded');
+  // teams with a human in them make no plans
+  G.ai[G.f.find((f) => f.team === 0).idx] = null; G.planNext = {}; G.planT = 0; E.tpTick(0.1); assert.ok(!G.plans[0], 'no plan for a human team');
+});
+test('Rules of engagement: one check for the AI; truce, parley and pacts keep an AI from fighting; a team on its way to the Banquet only defends itself', () => {
+  const E = loadEngine();
+  const G = E.newWar(E.warTeams('cu', 'rin', 3), { nights: 3 }); G.ai = G.f.map((f) => E.mkAI(f, E.DIFF.knight));
+  const a = G.f.find((f) => f.team === 1 && !f.def.isMaster), b = G.f.find((f) => f.team === 2 && !f.def.isMaster);
+  a.x = b.x = 600; a.y = b.y = 3000; b.x += 100;
+  assert.strictEqual(E.roe(a, b), 'foe'); assert.ok(E.enemiesOf(a).includes(b));
+  G.enRoute = { 1: G.time + 2 }; assert.strictEqual(E.roe(a, b), 'enroute', 'on the way to a truce event'); assert.ok(!E.enemiesOf(a).includes(b));
+  G.aggr = { '2>1': G.time }; assert.strictEqual(E.roe(a, b), 'foe', 'but it answers a blow');
+  G.enRoute = {}; E.formPact(1, 2); assert.strictEqual(E.roe(a, b), 'pact');
+});
+test('The Banquet\'s approach protects the way in; other teams keep away from the castle', () => {
+  const E = loadEngine();
+  const G = E.newWar(E.warTeams('iskandar', 'waver', 3), { nights: 3 }); G.ai = G.ai.map(() => null);
+  G.clock.phase = 'day'; G.clock.t = 10; G.clock.len = 150; G.tasks = []; E.startBanquet();
+  const X = E.EVT.banquet, a = G.f.find((f) => f.team === 1 && !f.def.isMaster), b = G.f.find((f) => f.team === 2 && !f.def.isMaster);
+  a.x = X.x + 700; a.y = X.y; b.x = a.x + 60; b.y = a.y; a.lastDealT = b.lastDealT = -99;
+  if (a.x >= E.MAP.cityW) return; // the old city's castle sits at the edge; the approach is checked on the map where it fits
+  assert.ok(E.banqApproach(a), 'on the approach'); assert.ok(E.inTruce(a, b), 'protected while neither has struck');
+  b.lastDealT = G.time; assert.ok(E.inTruce(a, b), 'still protected: the one heading in has not struck');
+  a.lastDealT = G.time; assert.ok(!E.inTruce(a, b), 'two who have just fought are not');
+  assert.ok(E.banqAvoid({ x: X.x + 300, y: X.y }), 'hunts keep away from the castle');
+});
+test('The Horror in the River: servants find the nearest bank, wherever the river runs', () => {
+  const E = loadEngine();
+  E.setMap('nf'); const G = E.newWar(E.warTeams('cu', 'rin', 3), { nights: 3, map: 'nf' }); G.ai = G.ai.map(() => null);
+  const R = E.FUYUKI_DATA.river, p = R.line[Math.floor(R.line.length / 2)], f = G.f.find((q) => !q.def.isMaster);
+  f.x = p[0] - 1500; f.y = p[1];
+  const s = E.bankSpot({ x: p[0], y: p[1] }, f);
+  assert.ok(s.x < p[0] - R.w / 2 + 50 && s.x > p[0] - R.w / 2 - 400, 'on the near bank (' + Math.round(s.x - p[0]) + ')');
+  assert.ok(!E.rectsIn(s.x - 5, s.y - 5, s.x + 5, s.y + 5).some((r) => s.x > r.x0 && s.x < r.x1 && s.y > r.y0 && s.y < r.y1), 'on open ground');
+});

@@ -3848,7 +3848,22 @@ function newGame(dA, dB, opts) {
 }
 /* ---- targeting: every fighter has a team; f.foe is the current target (nearest living enemy).
    Hits are checked against every enemy, so more fighters can be added with addFighter(). ---- */
-function enemiesOf(f) { var r = []; for (var i = 0; i < G.f.length; i++) { var e = G.f[i]; if (e !== f && e.team !== f.team && !e.resc && !pactTeams(e.team, f.team) && !(G.ai[f.idx] && pactParley(e.team, f.team)) && e.st !== 'dead' && e.spirit !== 2 && !!e.inM === !!f.inM && !(G.mode === 'war' && G.ai[f.idx] && inTruce(f, e)) && !(G.mode === 'war' && contractable(f, e))) r.push(e); } return r; }
+/* The rules of engagement (2.0 update 23): one answer to "may f fight e?", read by the AI's targeting (enemiesOf) and, through
+   inTruce, by the oath checks for humans. 'foe' only when nothing stands between them. An AI drops truce partners, parley
+   partners and, while its team walks to a truce event, anyone who has not struck at it; a human keeps them (its blows are
+   judged by truceStops instead). */
+function roe(f, e) {
+  if (e === f || e.team === f.team) return 'team';
+  if (e.st === 'dead' || e.resc) return 'gone';
+  if (pactTeams(e.team, f.team)) return 'pact';
+  if (e.spirit === 2 || !!e.inM !== !!f.inM) return 'unseen';
+  var ai = !!G.ai[f.idx];
+  if (G.mode === 'war') { if (contractable(f, e)) return 'contract'; if (ai && inTruce(f, e)) return 'truce'; }
+  if (ai && pactParley(e.team, f.team)) return 'parley';
+  if (ai && G.enRoute && G.enRoute[f.team] > G.time && !(G.aggr && G.aggr[e.team + '>' + f.team] !== undefined && G.time - G.aggr[e.team + '>' + f.team] < 10)) return 'enroute';
+  return 'foe';
+}
+function enemiesOf(f) { var r = []; for (var i = 0; i < G.f.length; i++) { var e = G.f[i]; if (e.team !== f.team && roe(f, e) === 'foe') r.push(e); } return r; }
 // What a human player perceives as their target in the war: known, in the same place and within sight.
 // Their auto-facing, the HUD target card, the camera lean and the off-screen arrow all follow this, so they never point across the city.
 var AIM_R = 1300;
@@ -4113,6 +4128,7 @@ function knowsExact(f, e) {
   if (concealed(e) && !(sameZone(f, e) && dist(f, e) < 120) && !(f.lastHit && f.lastHit.by === e && G.time - (f.lastHitT || -99) < 3)) return false;
   if (G.ghost && ghosted(f, e)) return false;
   if (G.seenBy && G.seenBy[f.team] && G.seenBy[f.team][e.idx] > G.time) return true;
+  if (G.plans && tpWatchSees(f, e)) return true;
   if (G.intel && intelOn(f, e)) return true;
   if (!clockOn() || G.clock.final) return true;
   if (G.reveal[e.team] > G.time) return true;
@@ -4127,17 +4143,20 @@ function knowsExact(f, e) {
 function knows(f, e) { return knowsExact(f, e) || (clockOn() && (G.expo[e.team] || 0) >= EXPO.rumor && dist(f, e) < 4000); }
 function rumored(team) { return clockOn() && !G.clock.final && (G.expo[team] || 0) >= EXPO.rumor; }
 // where an AI goes looking when it knows of nobody: landmarks, rival homes, busy places
+// the nearest fight this fighter can hear right now (on the first night only close ones)
+function heardFight(f) { var nk = G.clock.n <= 1 && !finalNight() ? NIGHT1_EAR : 1, nz = null, nd = 1e9; (G.noise || []).forEach(function (q) { var d = Math.hypot(q.x - f.x, q.y - f.y); if (G.time - q.t < 15 && d < q.r * nk && d < nd && d > 150) { nd = d; nz = q; } }); return nz; }
 function huntPoint(f) {
   var E = G.event;
   if (E && E.kind === 'challenge' && (E.host === f || E.goers[f.idx])) return { x: E.x, y: E.y };
   if (E && E.kind === 'horror' && !f.def.isMaster && f.team !== E.culprit && f.hp > f.def.hp * 0.5) return { x: E.boss.x, y: E.boss.y };
   // on the first night teams scout: only a fight close by draws them in
-  var nk = G.clock.n <= 1 && !finalNight() ? NIGHT1_EAR : 1, nz = null, nd = 1e9; (G.noise || []).forEach(function (q) { var d = Math.hypot(q.x - f.x, q.y - f.y); if (G.time - q.t < 15 && d < q.r * nk && d < nd && d > 150) { nd = d; nz = q; } });
+  var nz = heardFight(f);
   var tk = MAP.travelK || 1; // a bigger city takes longer to cross: keep a heading longer (MAPS.nf)
   if (nz) { f.hunt = { x: nz.x, y: nz.y }; f.huntT = G.time + 20 * tk; return f.hunt; }
   if (f.hunt && G.time < f.huntT && dist(f, f.hunt) > 220) return f.hunt;
   var c = BUSY.map(function (p) { return { x: p[0], y: p[1] }; });
   (G.homes || []).forEach(function (h) { if (h.team !== f.team) c.push({ x: h.x, y: h.y }); });
+  c = c.filter(function (q) { return !banqAvoid(q); }); if (!c.length) c = [{ x: f.home ? f.home[0] : f.x, y: f.home ? f.home[1] : f.y }];
   var best = null, bd = 1e9; for (var i = 0; i < 3; i++) { var q = c[Math.floor(rnd() * c.length)], d = dist(f, q); if (d > 300 && d < bd) { bd = d; best = q; } }
   f.hunt = best || c[0]; f.huntT = G.time + 40 * tk; return f.hunt;
 }
@@ -5214,9 +5233,21 @@ function truceZone(f) {
   if (E && E.kind === 'horror' && !E.boss.dead && f.team !== E.culprit && f.x < MAP.cityW && Math.hypot(f.x - E.boss.x, f.y - E.boss.y) < EVT.horror.truceR) return 'horror';
   var L = G.lastSchool; if (L && G.time < L.truceEnd && f.x < MAP.cityW && Math.hypot(f.x - L.x, f.y - L.y) < L.r + 200 && !L.betray[f.team]) return 'school';
   if (G.tasks) for (var i = 0; i < G.tasks.length; i++) { var k = G.tasks[i]; if ((k.kind === 'banquet' || k.kind === 'summons') && (k.kind === 'banquet' || f.x < MAP.cityW) && Math.hypot(f.x - k.x, f.y - k.y) < k.r + 120) return k.kind; }
+  if (banqApproach(f) && G.time - (f.lastDealT === undefined ? -99 : f.lastDealT) > BANQ_SAFE) return 'approach';
   return null;
 }
-function inTruce(a, b) { if (!eventsOn() || !a || !b || a.team === b.team || (G.oath && (G.oath[a.team] || G.oath[b.team]))) return false; var za = truceZone(a), zb = truceZone(b); if (za === 'banquet' || zb === 'banquet' || za === 'summons' || zb === 'summons') return true; return !!za && za === zb; }
+// the way in to the King's table: the castle's grounds and its hall (rooms), while the banquet runs
+var BANQ_SAFE = 30, BANQ_APPROACH = 1150;
+function banquetOn() { return !!(G.tasks && G.tasks.some(function (k) { return k.kind === 'banquet'; })); }
+function banqApproach(f) {
+  if (!banquetOn()) return false; var z = zoneOf(f);
+  if (z === 'einzbern' || z === 'court') return true;
+  var gx = EVT.banquet.gx !== undefined ? EVT.banquet.gx : EVT.banquet.x, gy = EVT.banquet.gy !== undefined ? EVT.banquet.gy : EVT.banquet.y;
+  return f.x < MAP.cityW && Math.hypot(f.x - gx, f.y - gy) < BANQ_APPROACH;
+}
+// teams not at the table keep away from the castle while the banquet runs (hunts and plans skip points there)
+function banqAvoid(p) { return banquetOn() && p.x < MAP.cityW && Math.hypot(p.x - EVT.banquet.x, p.y - EVT.banquet.y) < BANQ_APPROACH + 200; }
+function inTruce(a, b) { if (!eventsOn() || !a || !b || a.team === b.team || (G.oath && (G.oath[a.team] || G.oath[b.team]))) return false; var za = truceZone(a), zb = truceZone(b); if (za === 'banquet' || zb === 'banquet' || za === 'summons' || zb === 'summons' || za === 'approach' || zb === 'approach') return true; return !!za && za === zb; }
 // the King's table is a sanctuary while the banquet runs: no one at it can be hurt or hurt anyone, even from outside
 function banquetLeft() { var c = G.clock; return c && !c.final && c.phase === 'day' ? c.len - c.t : 0; }
 // truce rules: the AI never strikes there (it drops truce partners from enemiesOf); a blow at a team that struck at yours in the
@@ -5234,7 +5265,7 @@ function fieldHostsTruce(F) {
 // returns true if the blow is stopped by the truce
 function truceStops(att, def) {
   if (!att || !inTruce(att, def)) return false;
-  if (G.ai[att.idx]) return true;
+  if (G.ai[att.idx]) { G.simc = G.simc || {}; G.simc.aiStop = (G.simc.aiStop || 0) + 1; return true; }
   if (selfDefence(att, def)) return false;
   G.oathWarn = G.oathWarn || {}; var w = G.oathWarn[att.team], since = w === undefined ? 99 : G.time - w;
   if (since > TRUCE.warn) { G.oathWarn[att.team] = G.time; FX.event('truceWarn', { team: att.team }); return true; }
@@ -6550,7 +6581,7 @@ function aiWar(ai, dt) {
     if (ED.target === f.team && ED.agg.st !== 'dead' && f.hp > f.def.hp * 0.3) { f.lock = ED.agg; f.foe = ED.agg; if (f.spirit === 2) press(f, 'spirit'); if (dist(f, ED.agg) > 300) { moveTo(f, ED.agg.x, ED.agg.y, 1); return; } aiTick(ai, dt); return; }
     if (ED.team === f.team && m && m === ED.agg && st === 'charge') st = 'protect';
   }
-  var EH = G.event; if (EH && EH.kind === 'horror' && !EH.boss.dead && f.team !== EH.culprit && !f.isPlayerMate && f.hp > f.def.hp * 0.45 && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) < 3200 && !(near && nd < 300 && !inTruce(f, near))) { if (f.spirit === 2) press(f, 'spirit'); var bx = clamp(EH.boss.x, 5720, 6280), by = EH.boss.y < 3300 ? 2440 : 5560; if (Math.hypot(f.x - bx, f.y - by) > 60) moveTo(f, bx, by, 1); else { f.inp.mx = 0; f.inp.my = 0; } if (f.st === 'idle' && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) - EH.boss.r < (f.A.light.reach || 80) + 20) press(f, 'light'); return; }
+  var EH = G.event; if (EH && EH.kind === 'horror' && !EH.boss.dead && f.team !== EH.culprit && !f.isPlayerMate && f.hp > f.def.hp * 0.45 && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) < 3200 && !(near && nd < 300 && !inTruce(f, near))) { if (f.spirit === 2) press(f, 'spirit'); var bk = bankSpot(EH.boss, f), bx = bk.x, by = bk.y; if (Math.hypot(f.x - bx, f.y - by) > 60) moveTo(f, bx, by, 1); else { f.inp.mx = 0; f.inp.my = 0; } if (f.st === 'idle' && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) - EH.boss.r < (f.A.light.reach || 80) + 20) press(f, 'light'); return; }
   var gps = grailPull(f); if (gps && !f.isPlayerMate && Math.hypot(f.x - gps.x, f.y - gps.y) > gps.r - 200 && !(near && nd < 300)) { if (f.spirit === 2) press(f, 'spirit'); moveTo(f, gps.x, gps.y, 1); return; }
   // Church Executors hunting this team: servants cut them down, a master alone runs to the servant
   var exn = G.mobs && G.mobs.length ? execNear(f, 380) : null;
@@ -6600,9 +6631,21 @@ function aiWar(ai, dt) {
   if (!near || nd > 1400) {
     var tgt = near || f.foe; if (m && dist(f, m) > 500) { moveTo(f, m.x, m.y); return; }
     if (G.time < 100 && !f.inM && MAP.haven && !G.quick) { var hs = f.home || MAP.spawns.at(f.team); if (!f.patrol || dist(f, f.patrol) < 90 || G.time > f.patrolT) { var pa = rnd() * 6.283, pr = 250 + rnd() * 650; f.patrol = { x: clamp(hs[0] + Math.cos(pa) * pr, 100, W - 100), y: clamp(hs[1] + Math.sin(pa) * pr, 100, H - 100) }; f.patrolT = G.time + 9; } moveTo(f, f.patrol.x, f.patrol.y, 0.6); return; }
+    // the team's plan (71-plans) leads the way when there is one
+    var pp = clockOn() && !finalNight() && !f.isPlayerMate ? tpPoint(f) : null;
+    if (pp && pp.go && heardFight(f)) pp = null; // the sound of a fight close by wins over a hunt
+    if (pp) { if (pp.spirit && f.def.cls === 'Assassin' && !f.cnc && f.st === 'idle' && G.time >= (f.cncCd || 0)) press(f, 'spirit'); if (pp.hold && Math.hypot(f.x - pp.x, f.y - pp.y) < 90) { f.inp.mx = 0; f.inp.my = 0; noOffense(f); } else moveTo(f, pp.x, pp.y, pp.k || 0.9); return; }
     if (clockOn() && !finalNight() && !near) { var hp2 = huntPoint(f); moveTo(f, hp2.x, hp2.y, 0.85); return; }
     if (tgt) { moveTo(f, tgt.x, tgt.y, 0.85); return; } }
   aiTick(ai, dt);
+}
+// the nearest dry ground to a point in the water, on the side of the river the fighter is on (walking out from the point toward them)
+function bankSpot(p, f) {
+  if (f.bank && G.time < f.bankT && Math.hypot(f.bank.px - p.x, f.bank.py - p.y) < 200) return f.bank;
+  var a = Math.atan2(f.y - p.y, f.x - p.x), ca = Math.cos(a), sa = Math.sin(a), out = { x: f.x, y: f.y };
+  var solid = function (x, y) { return x < 0 || y < 0 || x > (MAP.cityW || W) || y > H || rectsIn(x - 20, y - 20, x + 20, y + 20).some(function (r) { return inRect(r, x, y, 22); }); };
+  for (var d = 40; d < 2400; d += 30) { var x = p.x + ca * d, y = p.y + sa * d; if (!solid(x, y)) { out = { x: x + ca * 40, y: y + sa * 40 }; break; } }
+  f.bank = { x: out.x, y: out.y, px: p.x, py: p.y }; f.bankT = G.time + 2; return f.bank;
 }
 function aiMaster(ai, dt) {
   var f = ai.f, s = f.partner && f.partner.st !== 'dead' ? f.partner : null, inp = f.inp, cfg = ai.cfg, A = f.A;
@@ -6642,6 +6685,7 @@ function aiMaster(ai, dt) {
   // by day a master works on the day's tasks, or goes home to rest, unless an enemy servant is right there
   if (isDay() && !f.isPlayerMate && !(thr && td < 380) && f.home) {
     if (!(f.dayGoalT > G.time)) { f.dayGoal = aiDayGoal(f); f.dayGoalT = G.time + 6; }
+    if (f.dayGoal && (f.dayGoal.kind === 'banquet' || f.dayGoal.kind === 'summons')) { G.enRoute = G.enRoute || {}; G.enRoute[f.team] = G.time + 2; }
     if (G.event && G.event.kind === 'school' && !(f.dayGoalT > G.time + 4)) f.dayGoalT = Math.min(f.dayGoalT, G.time + 1);
     var dg = f.dayGoal && !(f.dayGoal.done && f.dayGoal.done[f.team]) && f.dayGoal.up !== false ? daySpot(f.dayGoal, f) : { x: f.home[0], y: f.home[1], r: 280 };
     if (G.mobs && G.mobs.some(function (m) { return Math.hypot(m.x - f.x, m.y - f.y) - (m.r || 16) < (A.light.reach || 70) + 20; }) && f.st === 'idle' && ai.cool <= 0) { press(f, 'light'); ai.cool = 0.5; }
@@ -6689,9 +6733,115 @@ function aiMaster(ai, dt) {
   }
   if (tg && f.st === 'idle' && ai.cool <= 0) { var d2 = dist(f, tg), rk2 = rangedKey(A), knifeR = A.light.kind === 'melee' ? A.light.reach + FR + 10 : 0; if (d2 < 560 && losClear(f, tg)) { f.lock = tg; if (knifeR && d2 < knifeR) press(f, 'light'); else if (rk2 === 'heavy' || (Math.random() < 0.25 && d2 < 420)) { if (!f.def.mag || f.ammo >= 20) { press(f, 'heavy'); inp.heavy = true; ai.relAt = G.time + 0.55; } } else press(f, 'light'); ai.cool = (0.7 + Math.random() * 0.9) * (1.6 - cfg.agg); } else f.lock = null; }
 }
+/* ---- Team plans (2.0 update 23): before the final night, each AI team (no human in it) follows one plan at a time,
+   chosen from its own War Board (what it has really seen, felt or been told: no cheating), its strength and its
+   characters. Plans: hunt (go where a rival was last seen), invade (a rival home whose servant is away or fallen),
+   watch (wait hidden near a rival door and strike a master who comes out alone), defend (hold home), scout (the old
+   wandering hunt). Stages: approach, act, withdraw; a plan is dropped when the servant falls under half health, a
+   third team shows up near the target, or its time runs out. The servant leads and the master follows as before;
+   sneaking servants walk slowly (`f.sneak`), and a short line is spoken when a plan starts (FX.say 'plan_<kind>'). ---- */
+var TPLAN = { every: 4, act: { hunt: 25, invade: 60, watch: 70, defend: 90 }, approachT: 110, abortHp: 0.5, third: 900, sneakR: 1100, seenAge: 90, homeAway: 1500 };
+// each master's and servant's taste for a kind of plan (added to its score)
+var TP_TASTE = {
+  kiritsugu: { invade: 30, watch: 20, hunt: -5 }, kirei: { watch: 30, hunt: 5 }, kayneth: { defend: 35, invade: -15 }, tokiomi: { defend: 20 }, ryuunosuke: { hunt: 15, defend: -20 },
+  waver: { hunt: -5 }, irisviel: { defend: 10 }, illya: { hunt: 15 }, sakura: { defend: 10 }, kariya: { hunt: 20, defend: -10 }, caren: { watch: 10 }, kuzuki: { watch: 15 },
+  iskandar: { hunt: 25, watch: -40 }, gilgamesh: { hunt: 15, watch: -40, defend: -20 }, hassan: { invade: 30, watch: 25 }, heracles: { hunt: 10, watch: -40 }, lancelot: { hunt: 10, watch: -30 },
+  medea: { defend: 30, hunt: -10 }, gilles: { defend: 15, invade: 10 }, medusa: { watch: 10 }, kojirou: { defend: 25 }, cu: { hunt: 10 }, diarmuid: { hunt: 10 }, emiya: { watch: 15 }
+};
+function tpTaste(t, kind) {
+  var s = 0; G.f.forEach(function (f) { if (f.team === t && f.st !== 'dead') { var q = TP_TASTE[f.def.id]; if (q && q[kind]) s += q[kind]; } });
+  return s;
+}
+function tpOn() { return G.mode === 'war' && G.clock && MAP.cityW && !G.quick && !finalNight() && G.board; }
+function tpTeamAI(t) { return G.f.some(function (f) { return f.team === t && f.st !== 'dead'; }) && G.f.every(function (f) { return f.team !== t || !!G.ai[f.idx]; }); }
+function tpServant(t) { return G.f.filter(function (f) { return f.team === t && !f.def.isMaster && f.st !== 'dead'; })[0]; }
+// a home's front door: outside (where an invader gathers and a watcher waits) and a point just inside
+function tpDoor(t) {
+  var h = (G.homes || []).filter(function (q) { return q.team === t; })[0]; if (!h) return null;
+  var d = (MAP.doors || []).filter(function (q) { return q.room === (h.room || h.key) && !q.ruined && !q.court; })[0];
+  if (!d) return { x: h.x, y: h.y, ix: h.x, iy: h.y };
+  return { x: d.out.x + d.out.nx * 120, y: d.out.y + d.out.ny * 120, ix: d.in.x - d.in.nx * 220, iy: d.in.y - d.in.ny * 220, room: d.room };
+}
+function tpHome(t) { var h = (G.homes || []).filter(function (q) { return q.team === t; })[0]; return h ? { x: h.x, y: h.y } : null; }
+// what team t's board says about rival r: freshest sighting of its servant and master, and whether its servant has fallen
+function tpIntel(t, r) {
+  var B = G.board[t] || {}, out = { sv: null, m: null, svDead: false, mDead: false };
+  G.f.forEach(function (f) { if (f.team !== r) return; var e = B[f.idx]; if (!e) return; var age = G.time - e[2];
+    if (e[0] === 2) { if (f.def.isMaster) out.mDead = true; else out.svDead = true; return; }
+    if (e[0] === 1 && e[1] !== BSRC.unknown && age < TPLAN.seenAge) { var q = { x: e[3], y: e[4], age: age, inside: e[3] >= (MAP.cityW || 1e9) }; if (f.def.isMaster) out.m = q; else out.sv = q; } });
+  return out;
+}
+function tpScore(t) {
+  var me = tpServant(t), home = tpHome(t); if (!me) return null;
+  var strong = me.hp / me.def.hp, best = { kind: 'scout', score: 10 + tpTaste(t, 'scout') }, rivals = [];
+  G.f.forEach(function (f) { if (f.team !== t && f.st !== 'dead' && rivals.indexOf(f.team) < 0 && !pactTeams(t, f.team)) rivals.push(f.team); });
+  var take = function (c) { if (c.score > best.score && !(c.x !== undefined && banqAvoid(c))) best = c; };
+  if (home && G.clock.n < G.clock.nights) take({ kind: 'defend', score: tpTaste(t, 'defend') - 8, x: home.x, y: home.y }); // only the workshop-proud hold home, and never on the last night
+  var ms = G.f.filter(function (f) { return f.team === t && f.def.isMaster && f.st !== 'dead'; })[0];
+  if (ms && (ms.fleeing || ms.hp < ms.def.hp * 0.8)) strong = Math.min(strong, 0.5); // a hurt master runs home, and the servant covers it
+  if (strong < 0.6) return null; // wounded: no plan; the usual retreat and rest take over
+  rivals.forEach(function (r) {
+    var I = tpIntel(t, r), rh = tpDoor(r), d = function (p) { return Math.hypot(me.x - p.x, me.y - p.y) / 400; };
+    if (I.sv || I.m) { var p = I.sv || I.m; take({ kind: 'hunt', tgt: r, x: p.x, y: p.y, score: 40 - p.age / 3 + (strong - 0.7) * 40 + tpTaste(t, 'hunt') + (I.sv ? 0 : 12) - d(p) }); }
+    if (rh && !I.mDead) {
+      var away = I.svDead || (I.sv && !I.sv.inside && Math.hypot(I.sv.x - rh.x, I.sv.y - rh.y) > TPLAN.homeAway), fl = G.fields && G.fields[r] ? G.fields[r].lvl : 0;
+      if (away && G.clock.n > 1) take({ kind: 'invade', tgt: r, x: rh.x, y: rh.y, score: 30 + (I.svDead ? 35 : 15) + tpTaste(t, 'invade') - fl * 8 + (strong - 0.7) * 30 - d(rh) - (isDay() ? 40 : 0) });
+      if (tpTaste(t, 'watch') > 0) take({ kind: 'watch', tgt: r, x: rh.x, y: rh.y, score: 18 + tpTaste(t, 'watch') - fl * 4 - d(rh) });
+    }
+  });
+  return best;
+}
+function tpStart(t, c) {
+  var dr = c.kind === 'invade' ? tpDoor(c.tgt) : null;
+  G.plans[t] = { kind: c.kind, tgt: c.tgt === undefined ? -1 : c.tgt, x: c.x, y: c.y, ix: dr ? dr.ix : c.x, iy: dr ? dr.iy : c.y, room: dr ? dr.room : null, stage: 'approach', t0: G.time, actT: 0 };
+  G.planLog = G.planLog || { start: {}, done: 0, abort: 0, reached: 0 };
+  G.planLog.start[c.kind] = (G.planLog.start[c.kind] || 0) + 1;
+  if (c.kind !== 'scout') { var sv = tpServant(t), who = c.kind === 'watch' || c.kind === 'invade' ? G.f.filter(function (f) { return f.team === t && f.def.isMaster && f.st !== 'dead'; })[0] || sv : sv; if (who) FX.say(who, 'plan_' + c.kind); }
+}
+function tpEnd(t, how) { var P = G.plans[t]; if (!P) return; G.f.forEach(function (f) { if (f.team === t) f.sneak = false; }); G.planLog[how === 'abort' ? 'abort' : 'done']++; G.plans[t] = null; G.planNext = G.planNext || {}; G.planNext[t] = G.time + (how === 'abort' ? 12 : 4); }
+function tpTick(dt) {
+  if (!tpOn()) { if (G.plans) G.plans = {}; return; }
+  G.plans = G.plans || {}; G.planT = (G.planT || 0) - dt; if (G.planT > 0) return; G.planT = 1;
+  var teams = {}; G.f.forEach(function (f) { teams[f.team] = 1; });
+  Object.keys(teams).forEach(function (k) {
+    var t = +k, P = G.plans[t], sv = tpServant(t);
+    if (!tpTeamAI(t) || !sv || isDay()) { if (P) tpEnd(t, 'done'); return; }
+    if (P) {
+      // abort: wounded, or a third team close to the target, or too long on the way
+      var third = (P.kind === 'invade' || P.kind === 'watch') && P.tgt >= 0 && Object.keys(teams).some(function (k2) { var r = +k2; if (r === t || r === P.tgt || pactTeams(t, r)) return false; var I = tpIntel(t, r), q = I.sv || I.m; return q && q.age < 15 && Math.hypot(q.x - P.x, q.y - P.y) < TPLAN.third; });
+      var why = P.kind !== 'defend' && sv.hp < sv.def.hp * TPLAN.abortHp ? 'hurt' : third ? 'third' : P.stage === 'approach' && G.time - P.t0 > TPLAN.approachT * (MAP.travelK || 1) ? 'slow' : null;
+      if (why) { G.planLog.why = G.planLog.why || {}; G.planLog.why[why] = (G.planLog.why[why] || 0) + 1; tpEnd(t, 'abort'); return; }
+      if (P.kind === 'hunt') { var I2 = tpIntel(t, P.tgt), q2 = I2.sv || I2.m; if (q2) { P.x = q2.x; P.y = q2.y; } }
+      if (P.stage === 'approach' && Math.hypot(sv.x - P.x, sv.y - P.y) < (P.kind === 'hunt' ? 300 : 560)) { P.stage = 'act'; P.actT = G.time; if (P.kind === 'invade') G.planLog.reached++; }
+      if (P.stage === 'act' && G.time - P.actT > (TPLAN.act[P.kind] || 20)) { tpEnd(t, 'done'); return; }
+      if (P.kind === 'invade' && P.stage === 'act' && P.room && zoneOf(sv) === P.room && !G.f.some(function (f) { return f.team === P.tgt && f.st !== 'dead'; })) { tpEnd(t, 'done'); return; }
+      return;
+    }
+    if (G.planNext && G.time < (G.planNext[t] || 0)) return;
+    var c = tpScore(t); if (c) tpStart(t, c);
+  });
+}
+// where a team's servant heads under its plan (null: no plan, fall back to the usual hunt)
+function tpPoint(f) {
+  if (!G.plans || f.def.isMaster) return null; var P = G.plans[f.team]; if (!P || P.kind === 'scout') { f.sneak = false; return null; }
+  var d = Math.hypot(f.x - P.x, f.y - P.y);
+  f.sneak = (P.kind === 'invade' || P.kind === 'watch') && d < TPLAN.sneakR;
+  if (P.kind === 'watch' && P.stage === 'act') {
+    // wait out of sight near the door: spirit form (an Assassin in concealment), a little off the door
+    var a = Math.atan2(f.y - P.y, f.x - P.x); return { x: P.x + Math.cos(a) * 420, y: P.y + Math.sin(a) * 420, hold: true, spirit: true };
+  }
+  if (P.kind === 'defend') return { x: P.x, y: P.y, hold: d < 260 };
+  if (P.kind === 'invade' && P.stage === 'act') return { x: P.ix, y: P.iy, k: 0.8 };
+  return { x: P.x, y: P.y, k: f.sneak ? 0.55 : 0.9, go: P.kind === 'hunt' };
+}
+// a watcher strikes a master who comes out alone: the rival master counts as known while it is near the watched door
+function tpWatchSees(f, e) {
+  if (!G.plans) return false; var P = G.plans[f.team]; if (!P || P.kind !== 'watch' || P.stage !== 'act' || e.team !== P.tgt || !e.def.isMaster) return false;
+  return Math.hypot(e.x - P.x, e.y - P.y) < 900 && !(e.partner && e.partner.st !== 'dead' && Math.hypot(e.partner.x - e.x, e.partner.y - e.y) < 500);
+}
 function simStep(dt) {
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
-  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt);
+  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.clock) tpTick(dt); if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt);
   G.f.forEach(function (f) { if (f.st !== 'dead' && (!f.foe || f.foe.st === 'dead' || G.f.length > 2)) pickTarget(f); });
   turnTick();
   for (var i = 0; i < G.f.length; i++) if (G.ai[i]) { if (G.ai[i].f.trueTeam !== undefined) aiTurned(G.ai[i], dt); else if (G.mode === 'war') aiWar(G.ai[i], dt); else aiTick(G.ai[i], dt); }
@@ -9389,6 +9539,103 @@ var R2B = {
     return dob(g, p);
   };
 })();
+/* ---- Fuyuki Bridge, the city's landmark: a great red steel arch over the Mion (where Rider's chariot met the
+   golden ship). Seen from above, its two arch ribs run along the deck on either side, widest at the crown, which is
+   nearest the eye, and casting long shadows on the deck and the water; hangers drop from them to the deck, and
+   high over the road the lateral bracing crosses between the ribs (drawn over the fighters, fading as they pass
+   beneath). The ribs spring from stone piers on the river banks. ---- */
+var FBR = { col: '#b8282e', hi: '#e8564a', dark: '#5e1216', gap: 34, wMin: 22, wMax: 46, brace: 0.68, every: 150 };
+function fbGeom(D) {
+  if (D._fb !== undefined) return D._fb; D._fb = null;
+  var B = PLAN && PLAN.bridges && PLAN.bridges.filter(function (b) { return b.name === 'Fuyuki Bridge'; })[0]; if (!B || !D.ground || !D.river) return null;
+  var S = D.S || 1, bx = B.x * S, by = B.y * S, best = null, bd = 1e9;
+  D.ground.decks.forEach(function (d) { if (d.rail) return; for (var i = 1; i < d.pts.length; i++) { var a = d.pts[i - 1], b = d.pts[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, u = Math.max(0, Math.min(1, ((bx - a[0]) * dx + (by - a[1]) * dy) / (l * l))), px = a[0] + dx * u, py = a[1] + dy * u, q = Math.hypot(px - bx, py - by); if (q < bd) { bd = q; best = { d: d, tx: dx / l, ty: dy / l, px: px, py: py }; } } });
+  if (!best || bd > 600) return null;
+  // the river's centre line where the deck crosses it
+  var L = D.river.line, cx = best.px, cy = best.py, rd = 1e9;
+  L.forEach(function (p) { var q = Math.abs((p[0] - best.px) * best.ty - (p[1] - best.py) * best.tx); if (q < rd && Math.abs((p[0] - best.px) * best.tx + (p[1] - best.py) * best.ty) < D.river.w * 2) { rd = q; cx = p[0]; cy = p[1]; } });
+  var s0 = (cx - best.px) * best.tx + (cy - best.py) * best.ty; cx = best.px + best.tx * s0; cy = best.py + best.ty * s0;
+  var o = best.d.hw + (best.d.walk ? 60 : 0) + FBR.gap;
+  return (D._fb = { x: cx, y: cy, tx: best.tx, ty: best.ty, nx: -best.ty, ny: best.tx, L: D.river.w / 2 + 170, o: o });
+}
+function fbPt(F, s, o) { return [F.x + F.tx * s + F.nx * o, F.y + F.ty * s + F.ny * o]; }
+function fbW(F, s) { var u = s / F.L; return FBR.wMin + (FBR.wMax - FBR.wMin) * (1 - u * u); }
+function fbH(F, s) { var u = s / F.L; return 1 - u * u; }
+function fbPoly(g, pts) { g.beginPath(); pts.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath(); }
+// one arch rib on side k (-1 or 1): a box-truss arch drawn as two chords with diagonals between
+function fbRib(g, F, k, shadow) {
+  var N = 48, inner = [], outer = [], sh = 120;
+  for (var i = 0; i <= N; i++) { var s = -F.L + 2 * F.L * i / N, w = fbW(F, s), h = shadow ? fbH(F, s) * sh : 0, a = fbPt(F, s, k * (F.o - w / 2)), b = fbPt(F, s, k * (F.o + w / 2)); inner.push([a[0] + h * 0.55, a[1] + h]); outer.push([b[0] + h * 0.55, b[1] + h]); }
+  if (shadow) { fbPoly(g, inner.concat(outer.slice().reverse())); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill(); return; }
+  fbPoly(g, inner.concat(outer.slice().reverse()));
+  var c0 = fbPt(F, 0, k * (F.o - FBR.wMax / 2)), c1 = fbPt(F, 0, k * (F.o + FBR.wMax / 2)), gr = g.createLinearGradient(c0[0], c0[1], c1[0], c1[1]);
+  gr.addColorStop(0, k < 0 ? FBR.hi : FBR.col); gr.addColorStop(0.5, FBR.col); gr.addColorStop(1, k < 0 ? FBR.col : FBR.dark); g.fillStyle = gr; g.fill();
+  g.strokeStyle = FBR.dark; g.lineWidth = 3; g.stroke();
+  // the truss: chords and diagonals
+  var mid = function (s, f) { var w = fbW(F, s); return fbPt(F, s, k * (F.o - w / 2 + w * f)); };
+  g.strokeStyle = 'rgba(70,10,14,.75)'; g.lineWidth = 2.2;
+  [0.22, 0.78].forEach(function (f) { g.beginPath(); for (var i = 0; i <= N; i++) { var p = mid(-F.L + 2 * F.L * i / N, f); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); } g.stroke(); });
+  g.beginPath(); var st = 34, n = Math.floor(2 * F.L / st);
+  for (var j = 0; j < n; j++) { var sa = -F.L + j * st, sb = sa + st, p0 = mid(sa, j % 2 ? 0.22 : 0.78), p1 = mid(sb, j % 2 ? 0.78 : 0.22); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); }
+  g.stroke();
+  // the light catching its top edge, brightest at the crown
+  g.strokeStyle = 'rgba(255,170,150,.55)'; g.lineWidth = 2; g.beginPath();
+  for (var q = 0; q <= N; q++) { var s2 = -F.L + 2 * F.L * q / N, w2 = fbW(F, s2), p2 = fbPt(F, s2, k * (F.o - w2 / 2 + 3)); if (q) g.lineTo(p2[0], p2[1]); else g.moveTo(p2[0], p2[1]); }
+  g.stroke();
+}
+function fbPier(g, F, s) {
+  var w = FBR.wMin + 34, h = 110, d = s < 0 ? -1 : 1;
+  [-1, 1].forEach(function (k) {
+    var c = [fbPt(F, s - d * h * 0.2, k * F.o), 0];
+    var p = [fbPt(F, s - d * h * 0.5, k * (F.o - w / 2)), fbPt(F, s + d * h * 0.5, k * (F.o - w / 2)), fbPt(F, s + d * h * 0.5, k * (F.o + w / 2)), fbPt(F, s - d * h * 0.5, k * (F.o + w / 2))];
+    fbPoly(g, p.map(function (q) { return [q[0] + 10, q[1] + 14]; })); g.fillStyle = 'rgba(0,0,0,.3)'; g.fill();
+    fbPoly(g, p); g.fillStyle = '#a7a296'; g.fill(); g.strokeStyle = '#5f5b52'; g.lineWidth = 3; g.stroke();
+    var b = fbPt(F, s, k * F.o); g.fillStyle = '#7d7a70'; g.beginPath(); g.arc(b[0], b[1], w * 0.32, 0, 6.283); g.fill();
+    void c;
+  });
+}
+function fbHangers(g, F) {
+  g.fillStyle = '#3a0c10';
+  for (var s = -F.L * 0.86; s <= F.L * 0.86; s += 46) [-1, 1].forEach(function (k) { var w = fbW(F, s), p = fbPt(F, s, k * (F.o - w / 2 - 4)); g.beginPath(); g.arc(p[0], p[1], 3.2, 0, 6.283); g.fill(); });
+}
+// the overhead bracing: struts across between the ribs, and diagonals crossing between them
+function fbBrace(g, F, a) {
+  var lim = F.L * FBR.brace, n = Math.round(2 * lim / FBR.every), st = 2 * lim / n;
+  g.save(); g.globalAlpha = a; g.lineCap = 'round';
+  var at = function (s, k) { return fbPt(F, s, k * F.o); };
+  for (var pass = 0; pass < 2; pass++) {
+    g.strokeStyle = pass ? FBR.col : 'rgba(0,0,0,.35)'; g.lineWidth = pass ? 7 : 9;
+    var off = pass ? 0 : 6;
+    g.beginPath();
+    for (var i = 0; i <= n; i++) { var s = -lim + i * st, p = at(s, -1), q = at(s, 1); g.moveTo(p[0] + off, p[1] + off); g.lineTo(q[0] + off, q[1] + off); }
+    for (var j = 0; j < n; j++) { var sa = -lim + j * st, sb = sa + st, p1 = at(sa, -1), q1 = at(sb, 1), p2 = at(sa, 1), q2 = at(sb, -1); g.moveTo(p1[0] + off, p1[1] + off); g.lineTo(q1[0] + off, q1[1] + off); g.moveTo(p2[0] + off, p2[1] + off); g.lineTo(q2[0] + off, q2[1] + off); }
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(255,160,140,.5)'; g.lineWidth = 2.5; g.beginPath();
+  for (var r = 0; r <= n; r++) { var s3 = -lim + r * st, p3 = at(s3, -1), q3 = at(s3, 1); g.moveTo(p3[0], p3[1] - 3); g.lineTo(q3[0], q3[1] - 3); }
+  g.stroke();
+  // the ribs pass over the bracing ends: redraw their crown so the joints sit right
+  g.restore();
+}
+var nfItems0 = nfItems;
+nfItems = function (D) {
+  var it = nfItems0(D), F = fbGeom(D); if (!F) return it;
+  var r = F.L + 200, bb = [F.x - r, F.y - r, F.x + r, F.y + r];
+  it.push({ L: 8.65, bb: bb, f: function (g) { fbRib(g, F, -1, true); fbRib(g, F, 1, true); } });
+  it.push({ L: 8.7, bb: bb, f: function (g) { fbPier(g, F, -F.L); fbPier(g, F, F.L); fbRib(g, F, -1); fbRib(g, F, 1); fbHangers(g, F); } });
+  it.push({ L: 8.75, bb: bb, f: function (g) { if (!G) fbBrace(g, F, 1); } }); // map pictures with no war running show the bracing too
+  it.sort(function (a, b) { return a.L - b.L; });
+  return it;
+};
+var drawOverhead0 = drawOverhead;
+drawOverhead = function (g) {
+  drawOverhead0(g);
+  if (!G || !MAPS.nf || MAP !== MAPS.nf) return; var F = fbGeom(MAP.data); if (!F) return;
+  var vz = VIEW.zoom || 1; if (Math.abs(VIEW.cx - F.x) > VW / 2 / vz + F.L + 200 || Math.abs(VIEW.cy - F.y) > VH / 2 / vz + F.L + 200) return;
+  var lim = F.L * FBR.brace, under = G.f.some(function (f) { if (f.st === 'dead' || !visL(f)) return false; var s = (f.x - F.x) * F.tx + (f.y - F.y) * F.ty, o = (f.x - F.x) * F.nx + (f.y - F.y) * F.ny; return Math.abs(s) < lim + 40 && Math.abs(o) < F.o + 30; });
+  F._a = F._a === undefined ? 1 : F._a + ((under ? 0.4 : 1) - F._a) * 0.12;
+  fbBrace(g, F, F._a);
+};
 /* ---- city details drawn around the buildings: yards, the church hill, doors, summoning circles,
    and the things you walk under (gates, arches, roofs), which are drawn above the fighters ---- */
 function hsh2(a, b) { var h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return h - Math.floor(h); }
@@ -12672,6 +12919,32 @@ FX.fx = function (name, x, y, f) {
   else if (name === 'zoneTick' && f && f.a) FX.snd(f.a.zshape === 'runefire' ? 'burnTick' : 'zapTick', { x: x, y: y, idx: -1 });
   return r;
 };
+/* ---- team plans, seen from outside (2.0 update 23): a short line when an AI team starts a plan, and a low, careful walk
+   while a servant sneaks toward a rival home (f.sneak from 71-plans) ---- */
+(function () {
+  var S = { plan_hunt: ['They were seen nearby. After them.', 'I have their trail.', 'This way. They will not be far.'],
+    plan_invade: ['Their guard is away. We go in now.', 'The house is open to us tonight.', 'Quietly. Their servant is elsewhere.'],
+    plan_watch: ['We wait by their door.', 'Sooner or later, they step outside.', 'Patience. Let them come to us.'],
+    plan_defend: ['We hold here tonight.', 'Let them come to our ground.', 'I will keep the gate.'] };
+  var M = { plan_hunt: ['Find them before they find us.', 'Go. I am right behind you.'],
+    plan_invade: ['Their servant is gone. Now is our chance.', 'In, quickly, before it returns.', 'Their workshop. Tonight.'],
+    plan_watch: ['Wait for the master. Alone, they are nothing.', 'We watch the door.', 'Not a sound. We wait.'],
+    plan_defend: ['We stay. The workshop is our strength.', 'Let them break themselves on my wards.'] };
+  var B = { plan_hunt: ['Grrrr...'], plan_invade: ['...rrrr.'], plan_watch: ['...'], plan_defend: ['Grrr.'] };
+  Object.keys(S).forEach(function (k) { LINE_S[k] = S[k]; LINE_M[k] = M[k]; LINE_B[k] = B[k]; });
+  LINES.kiritsugu = LINES.kiritsugu || {}; LINES.kiritsugu.plan_invade = ['Their servant is away. The master dies tonight.', 'In and out. No witnesses.'];
+  LINES.kiritsugu.plan_watch = ['A magus always comes out to check his wards.'];
+  LINES.kirei = LINES.kirei || {}; LINES.kirei.plan_watch = ['Let us see what they do when they think no one watches.'];
+  LINES.kayneth = LINES.kayneth || {}; LINES.kayneth.plan_defend = ['My workshop has twenty-four bounded fields. Let them come.'];
+  LINES.iskandar = LINES.iskandar || {}; LINES.iskandar.plan_hunt = ['Ha! Our rivals are out tonight. Let us greet them openly!'];
+})();
+var plansX0 = fighterXform;
+fighterXform = function (f) {
+  var X = plansX0(f); if (!f.sneak || f.st === 'dead' || f.spirit === 2) return X;
+  // crouched: a little smaller, leaning into the walk
+  X.sx *= 0.9; X.sy *= 0.9; X.ox += Math.cos(f.face) * 2; X.oy += Math.sin(f.face) * 2;
+  return X;
+};
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and
    netsync work unchanged. One socket per game code carries all of its rooms; presence patches are coalesced and
@@ -13565,7 +13838,7 @@ var DEV_EVENTS = [
 ];
 var DEV_PLACES = [
   ['home', 'My home'], ['rival', 'Nearest rival home'], ['church', 'Fuyuki Church'], ['docks', 'The docks'], ['river', 'The river (Horror path)'],
-  ['school', 'Homurahara Academy'], ['temple', 'Ryuudou Temple'], ['civic', 'Third Grail site (Civic Hall or Midori Park)']
+  ['school', 'Homurahara Academy'], ['temple', 'Ryuudou Temple'], ['civic', 'Third Grail site (Civic Hall or Midori Park)'], ['bridge', 'Fuyuki Bridge (new map)']
 ];
 function devOnline() { if (typeof netInMatch === 'function' && netInMatch()) { devSay('The dev menu is off in online matches.'); return true; } return false; }
 function devMe() { return G && G.f ? G.f[MEI] : null; }
@@ -13616,6 +13889,7 @@ function devGoTo(where) {
   else if (where === 'school') p = openSpot(EVT.school.x, EVT.school.y + (MAP.places ? 0 : 500), 0, 300);
   else if (where === 'temple') p = openSpot(GRAIL_SITES[0].x, GRAIL_SITES[0].y, 0, 220);
   else if (where === 'civic') p = openSpot(GRAIL_SITES[2].x, GRAIL_SITES[2].y, 0, 220);
+  else if (where === 'bridge') { var FB = MAP.data && fbGeom(MAP.data); p = FB ? { x: FB.x - FB.tx * (FB.L + 200), y: FB.y - FB.ty * (FB.L + 200) } : null; }
   if (!p) { devSay('Nowhere to go for that.'); return; }
   var us = [me]; if (me.partner && me.partner.st !== 'dead') us.push(me.partner);
   us.forEach(function (f, j) { f.x = p.x + (j ? 50 : 0); f.y = p.y + (j ? 20 : 0); f.kx = f.ky = 0; f.st = f.st === 'dead' ? 'dead' : 'idle'; f.act = null; f.inM = false; });

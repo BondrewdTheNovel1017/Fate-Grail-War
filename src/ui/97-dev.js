@@ -10,7 +10,7 @@ var DEV_EVENTS = [
 ];
 var DEV_PLACES = [
   ['home', 'My home'], ['rival', 'Nearest rival home'], ['church', 'Fuyuki Church'], ['docks', 'The docks'], ['river', 'The river (Horror path)'],
-  ['school', 'Homurahara Academy'], ['temple', 'Ryuudou Temple'], ['civic', 'Third Grail site (Civic Hall or Midori Park)']
+  ['school', 'Homurahara Academy'], ['temple', 'Ryuudou Temple'], ['civic', 'Third Grail site (Civic Hall or Midori Park)'], ['bridge', 'Fuyuki Bridge (new map)']
 ];
 function devOnline() { if (typeof netInMatch === 'function' && netInMatch()) { devSay('The dev menu is off in online matches.'); return true; } return false; }
 function devMe() { return G && G.f ? G.f[MEI] : null; }
@@ -61,6 +61,7 @@ function devGoTo(where) {
   else if (where === 'school') p = openSpot(EVT.school.x, EVT.school.y + (MAP.places ? 0 : 500), 0, 300);
   else if (where === 'temple') p = openSpot(GRAIL_SITES[0].x, GRAIL_SITES[0].y, 0, 220);
   else if (where === 'civic') p = openSpot(GRAIL_SITES[2].x, GRAIL_SITES[2].y, 0, 220);
+  else if (where === 'bridge') { var FB = MAP.data && fbGeom(MAP.data); p = FB ? { x: FB.x - FB.tx * (FB.L + 200), y: FB.y - FB.ty * (FB.L + 200) } : null; }
   if (!p) { devSay('Nowhere to go for that.'); return; }
   var us = [me]; if (me.partner && me.partner.st !== 'dead') us.push(me.partner);
   us.forEach(function (f, j) { f.x = p.x + (j ? 50 : 0); f.y = p.y + (j ? 20 : 0); f.kx = f.ky = 0; f.st = f.st === 'dead' ? 'dead' : 'idle'; f.act = null; f.inM = false; });

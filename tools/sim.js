@@ -41,6 +41,8 @@ for (let n = 0; n < WARS; n++) {
   if (G.over) { tot.ended++; tot.len.push(G.time); } { const C = G.church || { kills: {}, sent: 0, slain: 0 }; tot.civK += Object.values(C.kills).reduce((a, b) => a + b, 0); tot.exS += C.sent; tot.exK += C.slain; tot.endN.push(G.clock ? (G.clock.final ? 'F' : G.clock.n) : '-'); }
   tot.contracts += G.contracts || 0;
   if (G.pactLog) ['formed', 'broken', 'betray'].forEach((k) => { tot.pact[k] = (tot.pact[k] || 0) + G.pactLog[k]; });
+  if (G.planLog) { tot.plan = tot.plan || { start: {}, done: 0, abort: 0, reached: 0 }; for (const k in G.planLog.start) tot.plan.start[k] = (tot.plan.start[k] || 0) + G.planLog.start[k]; ['done', 'abort', 'reached'].forEach((k) => { tot.plan[k] += G.planLog[k]; }); }
+  tot.aiStop = (tot.aiStop || 0) + ((G.simc && G.simc.aiStop) || 0);
   const winTeam = G.winner ? G.winner.team : -1;
   for (const { f, id } of start) {
     const T = f.def.isMaster ? M : S, r = row(T, id);
@@ -69,6 +71,7 @@ if (process.env.STRONG) console.log(`  strong team: won ${tot.strongWin}/${WARS}
 const avgN = (a) => a && a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '-';
 console.log(`  pacing: teams with a master alive at Day 2 ${avgN(tot.aliveD2)}, at Night 3 ${avgN(tot.aliveN3)}, when the Grail descends ${avgN(tot.aliveF)}; reached the Grail ${tot.grail || 0}/${WARS}; phases with an event ${tot.phEv || 0}/${tot.phases || 0}`);
 console.log(`  church per war: civilians killed ${(tot.civK / WARS).toFixed(1)}, executors sent ${(tot.exS / WARS).toFixed(1)}, executors slain ${(tot.exK / WARS).toFixed(1)}; wars ended on night ${tot.endN.join(',')}`);
+if (tot.plan) console.log(`  team plans per war: ${Object.entries(tot.plan.start).map(([k, v]) => k + ' ' + (v / WARS).toFixed(1)).join(', ')}; finished ${(tot.plan.done / WARS).toFixed(1)}, dropped ${(tot.plan.abort / WARS).toFixed(1)}, invasions that reached the home ${(tot.plan.reached / WARS).toFixed(1)}; AI blows stopped by a truce ${tot.aiStop}`);
 console.log(`  pacts per war: formed ${((tot.pact.formed || 0) / WARS).toFixed(2)}, broken ${((tot.pact.broken || 0) / WARS).toFixed(2)}; Gilgamesh betrayals ${tot.pact.betray || 0}`);
 console.log(`  seals used per war: NP ${(tot.seals.np / WARS).toFixed(1)}, heal ${(tot.seals.heal / WARS).toFixed(1)}, recall ${(tot.seals.warp / WARS).toFixed(1)}`);
 console.log('  servant deaths: ' + JSON.stringify(cause.servant) + '   master deaths: ' + JSON.stringify(cause.master));

@@ -27,7 +27,22 @@ function newGame(dA, dB, opts) {
 }
 /* ---- targeting: every fighter has a team; f.foe is the current target (nearest living enemy).
    Hits are checked against every enemy, so more fighters can be added with addFighter(). ---- */
-function enemiesOf(f) { var r = []; for (var i = 0; i < G.f.length; i++) { var e = G.f[i]; if (e !== f && e.team !== f.team && !e.resc && !pactTeams(e.team, f.team) && !(G.ai[f.idx] && pactParley(e.team, f.team)) && e.st !== 'dead' && e.spirit !== 2 && !!e.inM === !!f.inM && !(G.mode === 'war' && G.ai[f.idx] && inTruce(f, e)) && !(G.mode === 'war' && contractable(f, e))) r.push(e); } return r; }
+/* The rules of engagement (2.0 update 23): one answer to "may f fight e?", read by the AI's targeting (enemiesOf) and, through
+   inTruce, by the oath checks for humans. 'foe' only when nothing stands between them. An AI drops truce partners, parley
+   partners and, while its team walks to a truce event, anyone who has not struck at it; a human keeps them (its blows are
+   judged by truceStops instead). */
+function roe(f, e) {
+  if (e === f || e.team === f.team) return 'team';
+  if (e.st === 'dead' || e.resc) return 'gone';
+  if (pactTeams(e.team, f.team)) return 'pact';
+  if (e.spirit === 2 || !!e.inM !== !!f.inM) return 'unseen';
+  var ai = !!G.ai[f.idx];
+  if (G.mode === 'war') { if (contractable(f, e)) return 'contract'; if (ai && inTruce(f, e)) return 'truce'; }
+  if (ai && pactParley(e.team, f.team)) return 'parley';
+  if (ai && G.enRoute && G.enRoute[f.team] > G.time && !(G.aggr && G.aggr[e.team + '>' + f.team] !== undefined && G.time - G.aggr[e.team + '>' + f.team] < 10)) return 'enroute';
+  return 'foe';
+}
+function enemiesOf(f) { var r = []; for (var i = 0; i < G.f.length; i++) { var e = G.f[i]; if (e.team !== f.team && roe(f, e) === 'foe') r.push(e); } return r; }
 // What a human player perceives as their target in the war: known, in the same place and within sight.
 // Their auto-facing, the HUD target card, the camera lean and the off-screen arrow all follow this, so they never point across the city.
 var AIM_R = 1300;

@@ -243,7 +243,7 @@ function aiWar(ai, dt) {
     if (ED.target === f.team && ED.agg.st !== 'dead' && f.hp > f.def.hp * 0.3) { f.lock = ED.agg; f.foe = ED.agg; if (f.spirit === 2) press(f, 'spirit'); if (dist(f, ED.agg) > 300) { moveTo(f, ED.agg.x, ED.agg.y, 1); return; } aiTick(ai, dt); return; }
     if (ED.team === f.team && m && m === ED.agg && st === 'charge') st = 'protect';
   }
-  var EH = G.event; if (EH && EH.kind === 'horror' && !EH.boss.dead && f.team !== EH.culprit && !f.isPlayerMate && f.hp > f.def.hp * 0.45 && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) < 3200 && !(near && nd < 300 && !inTruce(f, near))) { if (f.spirit === 2) press(f, 'spirit'); var bx = clamp(EH.boss.x, 5720, 6280), by = EH.boss.y < 3300 ? 2440 : 5560; if (Math.hypot(f.x - bx, f.y - by) > 60) moveTo(f, bx, by, 1); else { f.inp.mx = 0; f.inp.my = 0; } if (f.st === 'idle' && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) - EH.boss.r < (f.A.light.reach || 80) + 20) press(f, 'light'); return; }
+  var EH = G.event; if (EH && EH.kind === 'horror' && !EH.boss.dead && f.team !== EH.culprit && !f.isPlayerMate && f.hp > f.def.hp * 0.45 && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) < 3200 && !(near && nd < 300 && !inTruce(f, near))) { if (f.spirit === 2) press(f, 'spirit'); var bk = bankSpot(EH.boss, f), bx = bk.x, by = bk.y; if (Math.hypot(f.x - bx, f.y - by) > 60) moveTo(f, bx, by, 1); else { f.inp.mx = 0; f.inp.my = 0; } if (f.st === 'idle' && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) - EH.boss.r < (f.A.light.reach || 80) + 20) press(f, 'light'); return; }
   var gps = grailPull(f); if (gps && !f.isPlayerMate && Math.hypot(f.x - gps.x, f.y - gps.y) > gps.r - 200 && !(near && nd < 300)) { if (f.spirit === 2) press(f, 'spirit'); moveTo(f, gps.x, gps.y, 1); return; }
   // Church Executors hunting this team: servants cut them down, a master alone runs to the servant
   var exn = G.mobs && G.mobs.length ? execNear(f, 380) : null;
@@ -293,9 +293,21 @@ function aiWar(ai, dt) {
   if (!near || nd > 1400) {
     var tgt = near || f.foe; if (m && dist(f, m) > 500) { moveTo(f, m.x, m.y); return; }
     if (G.time < 100 && !f.inM && MAP.haven && !G.quick) { var hs = f.home || MAP.spawns.at(f.team); if (!f.patrol || dist(f, f.patrol) < 90 || G.time > f.patrolT) { var pa = rnd() * 6.283, pr = 250 + rnd() * 650; f.patrol = { x: clamp(hs[0] + Math.cos(pa) * pr, 100, W - 100), y: clamp(hs[1] + Math.sin(pa) * pr, 100, H - 100) }; f.patrolT = G.time + 9; } moveTo(f, f.patrol.x, f.patrol.y, 0.6); return; }
+    // the team's plan (71-plans) leads the way when there is one
+    var pp = clockOn() && !finalNight() && !f.isPlayerMate ? tpPoint(f) : null;
+    if (pp && pp.go && heardFight(f)) pp = null; // the sound of a fight close by wins over a hunt
+    if (pp) { if (pp.spirit && f.def.cls === 'Assassin' && !f.cnc && f.st === 'idle' && G.time >= (f.cncCd || 0)) press(f, 'spirit'); if (pp.hold && Math.hypot(f.x - pp.x, f.y - pp.y) < 90) { f.inp.mx = 0; f.inp.my = 0; noOffense(f); } else moveTo(f, pp.x, pp.y, pp.k || 0.9); return; }
     if (clockOn() && !finalNight() && !near) { var hp2 = huntPoint(f); moveTo(f, hp2.x, hp2.y, 0.85); return; }
     if (tgt) { moveTo(f, tgt.x, tgt.y, 0.85); return; } }
   aiTick(ai, dt);
+}
+// the nearest dry ground to a point in the water, on the side of the river the fighter is on (walking out from the point toward them)
+function bankSpot(p, f) {
+  if (f.bank && G.time < f.bankT && Math.hypot(f.bank.px - p.x, f.bank.py - p.y) < 200) return f.bank;
+  var a = Math.atan2(f.y - p.y, f.x - p.x), ca = Math.cos(a), sa = Math.sin(a), out = { x: f.x, y: f.y };
+  var solid = function (x, y) { return x < 0 || y < 0 || x > (MAP.cityW || W) || y > H || rectsIn(x - 20, y - 20, x + 20, y + 20).some(function (r) { return inRect(r, x, y, 22); }); };
+  for (var d = 40; d < 2400; d += 30) { var x = p.x + ca * d, y = p.y + sa * d; if (!solid(x, y)) { out = { x: x + ca * 40, y: y + sa * 40 }; break; } }
+  f.bank = { x: out.x, y: out.y, px: p.x, py: p.y }; f.bankT = G.time + 2; return f.bank;
 }
 function aiMaster(ai, dt) {
   var f = ai.f, s = f.partner && f.partner.st !== 'dead' ? f.partner : null, inp = f.inp, cfg = ai.cfg, A = f.A;
@@ -335,6 +347,7 @@ function aiMaster(ai, dt) {
   // by day a master works on the day's tasks, or goes home to rest, unless an enemy servant is right there
   if (isDay() && !f.isPlayerMate && !(thr && td < 380) && f.home) {
     if (!(f.dayGoalT > G.time)) { f.dayGoal = aiDayGoal(f); f.dayGoalT = G.time + 6; }
+    if (f.dayGoal && (f.dayGoal.kind === 'banquet' || f.dayGoal.kind === 'summons')) { G.enRoute = G.enRoute || {}; G.enRoute[f.team] = G.time + 2; }
     if (G.event && G.event.kind === 'school' && !(f.dayGoalT > G.time + 4)) f.dayGoalT = Math.min(f.dayGoalT, G.time + 1);
     var dg = f.dayGoal && !(f.dayGoal.done && f.dayGoal.done[f.team]) && f.dayGoal.up !== false ? daySpot(f.dayGoal, f) : { x: f.home[0], y: f.home[1], r: 280 };
     if (G.mobs && G.mobs.some(function (m) { return Math.hypot(m.x - f.x, m.y - f.y) - (m.r || 16) < (A.light.reach || 70) + 20; }) && f.st === 'idle' && ai.cool <= 0) { press(f, 'light'); ai.cool = 0.5; }
