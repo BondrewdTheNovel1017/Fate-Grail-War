@@ -1422,3 +1422,11 @@ test('interiors, second pass: the Emiya house, its dojo and back door, the castl
   assert.ok(C.b.some((b) => b.k === 'chabudai' && b.x > em.x0 && b.x < em.x1), 'the low table in the living room');
   const ca = C.rooms.find((q) => q.id === 'einzbern'); assert.ok(ca.parts.some((p) => p.kind === 'grandstair') && ca.parts.some((p) => p.kind === 'checker'), 'the grand stair on the marble');
 });
+
+test('church: the pews keep off the red runner, both blocks mirrored about the aisle', () => {
+  const E = loadEngine(), C = E.MAPS.city, k = C.rooms.find((q) => q.id === 'church'), run = k.parts.find((p) => p.kind === 'runner' && p.y1 > k.y0 + 1000);
+  const pews = C.b.filter((b) => b.k === 'pew' && b.x > k.x0 && b.x < k.x1 && b.y > k.y0 && b.y < k.y1);
+  assert.ok(pews.length >= 10);
+  pews.forEach((b) => assert.ok(b.x + b.w / 2 <= run.x0 || b.x - b.w / 2 >= run.x1, 'pew at ' + b.x + ' clear of the runner'));
+  const mid = (run.x0 + run.x1) / 2; assert.ok(pews.every((b) => pews.some((c) => Math.abs((c.x - mid) + (b.x - mid)) < 1 && c.y === b.y)), 'mirrored');
+});

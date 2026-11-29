@@ -124,12 +124,12 @@ var IN2 = { ix: 12400 };
      on the left, the organ on the right, a cross on the wall. The summoning spot is before the altar. */
   var kOld = M.rooms.filter(function (q) { return q.id === 'church'; })[0], kx = kOld.x0, ky = kOld.y0; clear('church');
   var K = room('church', 'Fuyuki Church', kx, ky, 1100, 1300, 'boards', 'cwall');
-  P(K, 'dais', 240, 24, 860, 300); P(K, 'runner', 505, 300, 595, 1276);
+  P(K, 'dais', 240, 24, 860, 300); P(K, 'runner', 515, 300, 585, 1276);
   B(K, 550, 190, 200, 60, 'altar'); B(K, 400, 190, 44, 44, 'drape'); B(K, 700, 190, 44, 44, 'drape'); B(K, 550, 90, 50, 40, 'chairb');
   B(K, 160, 250, 80, 80, 'pulpit'); B(K, 950, 190, 140, 60, 'organ'); P(K, 'wcross', 60, 120, 120, 200);
   T(K, 240, 320, 18, 'wpost'); T(K, 860, 320, 18, 'wpost');
-  [620, 920].forEach(function (y) { T(K, 240, y, 16, 'wpost'); T(K, 960, y, 16, 'wpost'); });
-  for (var pr = 0; pr < 6; pr++) { B(K, 430, 480 + pr * 115, 260, 40, 'pew'); B(K, 770, 480 + pr * 115, 260, 40, 'pew'); }
+  [620, 920].forEach(function (y) { T(K, 240, y, 16, 'wpost'); T(K, 860, y, 16, 'wpost'); });
+  for (var pr = 0; pr < 6; pr++) { B(K, 395, 480 + pr * 115, 230, 40, 'pew'); B(K, 705, 480 + pr * 115, 230, 40, 'pew'); }
   [450, 750, 1050].forEach(function (y) { P(K, 'window', 24, y - 60, 40, y + 60); P(K, 'window', 1060, y - 60, 1076, y + 60); });
   P(K, 'window', 490, 24, 610, 40, { top: 1 });
   doorIn('church', K, 550, 1225, 0, 1);
