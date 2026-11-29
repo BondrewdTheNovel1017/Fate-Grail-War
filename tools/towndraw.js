@@ -22,7 +22,7 @@ P.districts.forEach((q) => o.push('<path d="' + pl(q.poly) + ' Z" fill="' + (q.i
 o.push('<path d="' + pl(P.riverLine) + '" fill="none" stroke="#2a5878" stroke-width="' + fs_(P.river.w) + '"/>');
 o.push('<path d="' + pl(P.riverLine) + '" fill="none" stroke="#9aa79a" stroke-width="' + fs_(P.river.w + 40) + '" opacity=".35"/>');
 o.push('<path d="' + pl(P.riverLine) + '" fill="none" stroke="#2a5878" stroke-width="' + fs_(P.river.w) + '"/>');
-(P.open || []).forEach((g) => o.push('<circle cx="' + fx(g.x) + '" cy="' + fy(g.y) + '" r="' + fs_(g.r) + '" fill="' + (/Shrine/.test(g.name) ? '#c9b998' : '#6d8a52') + '"/>'));
+(P.open || []).filter((g) => !g.rect).forEach((g) => o.push('<circle cx="' + fx(g.x) + '" cy="' + fy(g.y) + '" r="' + fs_(g.r) + '" fill="#6d8a52"/>'));
 // lots (yards), gardens
 T.gardens.forEach((G) => { o.push(rc(G, '#6b5a3a')); const h = G.rows === 'h'; for (let k = 14; k < (h ? G.y1 - G.y0 : G.x1 - G.x0) - 8; k += 18) o.push(h ? '<path d="M' + fx(G.x0 + 8) + ',' + fy(G.y0 + k) + ' L' + fx(G.x1 - 8) + ',' + fy(G.y0 + k) + '" stroke="#7d9a4e" stroke-width="' + fs_(8) + '"/>' : '<path d="M' + fx(G.x0 + k) + ',' + fy(G.y0 + 8) + ' L' + fx(G.x0 + k) + ',' + fy(G.y1 - 8) + '" stroke="#7d9a4e" stroke-width="' + fs_(8) + '"/>'); });
 T.lots.forEach((L) => o.push(rc(L, L.shop ? '#8a8478' : L.site ? '#7d8a5c' : '#6f8456')));
@@ -31,18 +31,30 @@ const RC = { av: '#4a4c50', st: '#505256', ln: '#5c5a56', arcade: '#a89878', tra
 P.roads.filter((r) => !r.hidden).forEach((r) => o.push('<path d="' + pl(r.line) + '" fill="none" stroke="#8d8a80" stroke-width="' + fs_(E.PL_W[r.c] + 2 * E.TW.verge) + '" stroke-linecap="round" stroke-linejoin="round"/>'));
 P.roads.filter((r) => !r.hidden).forEach((r) => o.push('<path d="' + pl(r.line) + '" fill="none" stroke="' + RC[r.c] + '" stroke-width="' + fs_(E.PL_W[r.c]) + '" stroke-linecap="' + (r.c === 'arcade' ? 'butt' : 'round') + '" stroke-linejoin="round"/>'));
 P.roads.filter((r) => r.c === 'av' || r.c === 'st').forEach((r) => o.push('<path d="' + pl(r.line) + '" fill="none" stroke="#d8d0b0" stroke-width="1" stroke-dasharray="8 8" opacity=".7"/>'));
-// paths
-T.paths.forEach((p) => o.push(rc(p, p.stone ? '#d8cfb8' : '#b8ae98')));
+// gravel grounds and decks, then paths
+T.feats.filter((q) => q.kind === 'gravel').forEach((q) => o.push(rc(q, '#cfc7b4')));
+T.paths.forEach((p) => o.push(rc(p, p.pad ? '#a29d92' : p.stone ? '#e2dac6' : '#b8ae98')));
+T.feats.filter((q) => q.kind === 'deck').forEach((q) => { o.push(rc(q, '#9a7448', '#5a4028', 0.8)); for (let x = q.x0 + 8; x < q.x1; x += 8) o.push('<path d="M' + fx(x) + ',' + fy(q.y0) + ' L' + fx(x) + ',' + fy(q.y1) + '" stroke="#7a5838" stroke-width=".5"/>'); });
 // fences
-const FC = { wall: ['#b8b0a0', 3], hedge: ['#3e6a34', 5], fence: ['#7a6a52', 2] };
+const FC = { wall: ['#b8b0a0', 3], hedge: ['#3e6a34', 5], fence: ['#7a6a52', 2], tsuiji: ['#e6ddc8', 7], stone: ['#9a968c', 4], tamagaki: ['#c8463a', 2.5] };
 T.fences.forEach((z) => o.push('<path d="M' + fx(z.x0) + ',' + fy(z.y0) + ' L' + fx(z.x1) + ',' + fy(z.y1) + '" stroke="' + FC[z.kind][0] + '" stroke-width="' + FC[z.kind][1] * S * 4 + '" stroke-linecap="square"/>'));
+// a balcony: a pale strip with a railing along the front of the upper floor
+function balcony(B) { const f2 = B.face, d = 16; const R = f2 === 'n' ? { x0: B.x0 + 14, x1: B.x1 - 14, y0: B.y0, y1: B.y0 + d } : f2 === 's' ? { x0: B.x0 + 14, x1: B.x1 - 14, y0: B.y1 - d, y1: B.y1 } : f2 === 'w' ? { x0: B.x0, x1: B.x0 + d, y0: B.y0 + 14, y1: B.y1 - 14 } : { x0: B.x1 - d, x1: B.x1, y0: B.y0 + 14, y1: B.y1 - 14 }; o.push(rc(R, '#c8c4ba', '#6a6a66', 0.8)); }
 // buildings with roofs
-const ROOF = { kawara: ['#3e4652', '#566070'], flat: ['#9a968c', '#b4b0a6'], dojo: ['#5a4a3a', '#6e5c48'], kura: ['#e2ddd2', '#c8c2b4'], shrine: ['#7a2a24', '#9a3a30'], machiya: ['#4a4440', '#625a52'] };
+const MODERN = [['#5a6068', '#767c84'], ['#34445e', '#4a5c78'], ['#5e4a3c', '#7a604e'], ['#8a4a36', '#a8604a'], ['#3a3c40', '#54565c']];
+const ROOF = { western: ['#7a3a32', '#9a5244'], corridor: ['#3e4652', '#566070'], kawara: ['#3e4652', '#566070'], flat: ['#9a968c', '#b4b0a6'], dojo: ['#5a4a3a', '#6e5c48'], kura: ['#e2ddd2', '#c8c2b4'], shrine: ['#3e6a5e', '#5a8a7a'], machiya: ['#4a4440', '#625a52'] };
 T.bld.forEach((B) => {
-  const [c1, c2] = ROOF[B.roof] || ROOF.kawara, w = B.x1 - B.x0, h = B.y1 - B.y0;
+  const [c1, c2] = B.roof === 'modern' ? MODERN[B.rc || 0] : (ROOF[B.roof] || ROOF.kawara), w = B.x1 - B.x0, h = B.y1 - B.y0;
   o.push(rc({ x0: B.x0 + 6, x1: B.x1 + 6, y0: B.y0 + 6, y1: B.y1 + 6 }, '#00000040'));
   o.push(rc(B, c1, '#1a1e24', 1));
   if (B.roof === 'flat') { o.push(rc({ x0: B.x0 + 8, x1: B.x1 - 8, y0: B.y0 + 8, y1: B.y1 - 8 }, c2)); o.push(rc({ x0: B.x0 + w * 0.6, x1: B.x0 + w * 0.6 + 22, y0: B.y0 + h * 0.3, y1: B.y0 + h * 0.3 + 16 }, '#7a7a76')); return; }
+  if (B.rs === 'gable' || B.roof === 'corridor') { // gable: one ridge end to end, two slopes
+    const lx2 = w >= h; o.push(rc(B, 'url(#tile)'));
+    o.push(lx2 ? rc({ x0: B.x0, x1: B.x1, y0: B.y0, y1: (B.y0 + B.y1) / 2 }, c2, null, 0, ' opacity=".6"') : rc({ x0: B.x0, x1: (B.x0 + B.x1) / 2, y0: B.y0, y1: B.y1 }, c2, null, 0, ' opacity=".6"'));
+    o.push(lx2 ? '<path d="M' + fx(B.x0) + ',' + fy((B.y0 + B.y1) / 2) + ' L' + fx(B.x1) + ',' + fy((B.y0 + B.y1) / 2) + '" stroke="#1a1e24" stroke-width="1.2"/>' : '<path d="M' + fx((B.x0 + B.x1) / 2) + ',' + fy(B.y0) + ' L' + fx((B.x0 + B.x1) / 2) + ',' + fy(B.y1) + '" stroke="#1a1e24" stroke-width="1.2"/>');
+    if (B.balc) balcony(B);
+    return;
+  }
   // hip roof: ridge along the long side, hips to the corners, tile texture
   const lx = w >= h, m = Math.min(w, h) / 2, a = lx ? [B.x0 + m, (B.y0 + B.y1) / 2, B.x1 - m, (B.y0 + B.y1) / 2] : [(B.x0 + B.x1) / 2, B.y0 + m, (B.x0 + B.x1) / 2, B.y1 - m];
   o.push(rc(B, 'url(#tile)'));
@@ -51,17 +63,32 @@ T.bld.forEach((B) => {
     : '<path d="M' + fx(B.x0) + ',' + fy(B.y0) + ' L' + fx(a[0]) + ',' + fy(a[1]) + ' L' + fx(a[2]) + ',' + fy(a[3]) + ' L' + fx(B.x0) + ',' + fy(B.y1) + ' Z" fill="' + c2 + '" opacity=".55"/>');
   o.push(lx ? '<path d="M' + fx(B.x0) + ',' + fy(B.y0) + ' L' + fx(a[0]) + ',' + fy(a[1]) + ' L' + fx(B.x0) + ',' + fy(B.y1) + ' M' + fx(B.x1) + ',' + fy(B.y0) + ' L' + fx(a[2]) + ',' + fy(a[3]) + ' L' + fx(B.x1) + ',' + fy(B.y1) + ' M' + fx(a[0]) + ',' + fy(a[1]) + ' L' + fx(a[2]) + ',' + fy(a[3]) + '" stroke="#1a1e24" stroke-width="1.2" fill="none"/>'
     : '<path d="M' + fx(B.x0) + ',' + fy(B.y0) + ' L' + fx(a[0]) + ',' + fy(a[1]) + ' L' + fx(B.x1) + ',' + fy(B.y0) + ' M' + fx(B.x0) + ',' + fy(B.y1) + ' L' + fx(a[2]) + ',' + fy(a[3]) + ' L' + fx(B.x1) + ',' + fy(B.y1) + ' M' + fx(a[0]) + ',' + fy(a[1]) + ' L' + fx(a[2]) + ',' + fy(a[3]) + '" stroke="#1a1e24" stroke-width="1.2" fill="none"/>');
+  if (B.balc) balcony(B);
 });
 // doors
 T.lots.forEach((L) => { if (L.door && !L.site) o.push(rc(L.door, '#c8a060')); });
 // props
+T.props.forEach((p) => {
+  if (p.kind === 'car') { const C = ['#c8ccd2', '#2a2e36', '#8a2a2a', '#3a5a8a', '#e8e4dc'][p.col]; o.push(rc(p, C, '#111', 0.8)); const v = p.along === 'y'; o.push(rc(v ? { x0: p.x0 + 4, x1: p.x1 - 4, y0: p.y0 + (p.y1 - p.y0) * 0.3, y1: p.y0 + (p.y1 - p.y0) * 0.65 } : { x0: p.x0 + (p.x1 - p.x0) * 0.3, x1: p.x0 + (p.x1 - p.x0) * 0.65, y0: p.y0 + 4, y1: p.y1 - 4 }, '#33404c')); }
+  else if (p.kind === 'ac') o.push(rc(p, '#d8d8d4', '#555', 0.6));
+  else if (p.kind === 'laundry') o.push(rc(p, '#e8e8f0'));
+  else if (p.kind === 'lantern') { o.push('<circle cx="' + fx(p.x) + '" cy="' + fy(p.y) + '" r="' + fs_(p.r) + '" fill="#9a968c" stroke="#5a5650" stroke-width="1"/>'); o.push('<circle cx="' + fx(p.x) + '" cy="' + fy(p.y) + '" r="' + fs_(3) + '" fill="#f0d890"/>'); }
+  else if (p.kind === 'komainu') o.push('<circle cx="' + fx(p.x) + '" cy="' + fy(p.y) + '" r="' + fs_(p.r) + '" fill="#8a8478" stroke="#3a3630" stroke-width="1"/>');
+  else if (p.kind === 'offering') o.push(rc({ x0: p.x - 12, x1: p.x + 12, y0: p.y - 7, y1: p.y + 7 }, '#6a4a2a'));
+});
 T.props.forEach((p) => { if (p.kind === 'pot') o.push('<circle cx="' + fx(p.x) + '" cy="' + fy(p.y) + '" r="' + fs_(p.r) + '" fill="#4f8a3e"/>'); else if (p.kind === 'bike') o.push(rc(p, '#2c3440')); else if (p.kind === 'vending') o.push(rc(p, '#c83a3a', '#fff', 0.6)); });
 // trees
-T.trees.forEach((t) => { o.push('<circle cx="' + fx(t.x + 5) + '" cy="' + fy(t.y + 5) + '" r="' + fs_(t.r) + '" fill="#00000040"/>'); o.push('<circle cx="' + fx(t.x) + '" cy="' + fy(t.y) + '" r="' + fs_(t.r) + '" fill="' + (t.grove ? '#2f5a2c' : '#3d6e34') + '"/>'); o.push('<circle cx="' + fx(t.x - t.r * 0.3) + '" cy="' + fy(t.y - t.r * 0.3) + '" r="' + fs_(t.r * 0.5) + '" fill="#5a8c48" opacity=".7"/>'); });
+T.trees.forEach((t) => {
+  o.push('<circle cx="' + fx(t.x + 5) + '" cy="' + fy(t.y + 5) + '" r="' + fs_(t.r) + '" fill="#00000040"/>');
+  if (t.pine) { for (let k = 0; k < 5; k++) { const a = k * 1.256; o.push('<circle cx="' + fx(t.x + Math.cos(a) * t.r * 0.45) + '" cy="' + fy(t.y + Math.sin(a) * t.r * 0.45) + '" r="' + fs_(t.r * 0.55) + '" fill="#24452a"/>'); } o.push('<circle cx="' + fx(t.x) + '" cy="' + fy(t.y) + '" r="' + fs_(t.r * 0.35) + '" fill="#3a6440"/>'); return; }
+  o.push('<circle cx="' + fx(t.x) + '" cy="' + fy(t.y) + '" r="' + fs_(t.r) + '" fill="' + (t.grove ? '#2f5a2c' : '#3d6e34') + '"/>'); o.push('<circle cx="' + fx(t.x - t.r * 0.3) + '" cy="' + fy(t.y - t.r * 0.3) + '" r="' + fs_(t.r * 0.5) + '" fill="#5a8c48" opacity=".7"/>');
+  if (t.sacred) o.push('<circle cx="' + fx(t.x) + '" cy="' + fy(t.y) + '" r="' + fs_(t.r * 0.55) + '" fill="none" stroke="#f0ead8" stroke-width="' + fs_(4) + '" stroke-dasharray="3 3"/>');
+});
 // features: torii, gates
 T.feats.forEach((q) => {
-  if (q.kind === 'torii') { const c = Math.cos(q.ang), s = Math.sin(q.ang), px = -s * 40, py = c * 40; o.push('<path d="M' + fx(q.x - px) + ',' + fy(q.y - py) + ' L' + fx(q.x + px) + ',' + fy(q.y + py) + '" stroke="#c8322a" stroke-width="' + fs_(14) + '" stroke-linecap="round"/>'); }
-  if (q.kind === 'gate') { const dx = q.horiz ? q.w / 2 : 0, dy = q.horiz ? 0 : q.w / 2; o.push('<path d="M' + fx(q.x - dx) + ',' + fy(q.y - dy) + ' L' + fx(q.x + dx) + ',' + fy(q.y + dy) + '" stroke="#4a3a2a" stroke-width="' + fs_(12) + '"/>'); }
+  if (q.kind === 'torii') { const c = Math.cos(q.ang), s = Math.sin(q.ang), px = -s * 52, py = c * 52; o.push('<path d="M' + fx(q.x - px) + ',' + fy(q.y - py) + ' L' + fx(q.x + px) + ',' + fy(q.y + py) + '" stroke="#c8322a" stroke-width="' + fs_(12) + '" stroke-linecap="square"/>'); o.push('<path d="M' + fx(q.x - px * 0.8 + c * 14) + ',' + fy(q.y - py * 0.8 + s * 14) + ' L' + fx(q.x + px * 0.8 + c * 14) + ',' + fy(q.y + py * 0.8 + s * 14) + '" stroke="#a8261e" stroke-width="' + fs_(6) + '"/>'); [-0.72, 0.72].forEach((k) => o.push('<circle cx="' + fx(q.x + px * k) + '" cy="' + fy(q.y + py * k) + '" r="' + fs_(8) + '" fill="#2a2a2a"/>')); }
+  if (q.kind === 'gate') { const dx = q.horiz ? q.w / 2 : 0, dy = q.horiz ? 0 : q.w / 2; if (q.roofed) { const R = q.horiz ? { x0: q.x - q.w / 2 - 10, x1: q.x + q.w / 2 + 10, y0: q.y - 22, y1: q.y + 22 } : { x0: q.x - 22, x1: q.x + 22, y0: q.y - q.w / 2 - 10, y1: q.y + q.w / 2 + 10 }; o.push(rc({ x0: R.x0 + 4, x1: R.x1 + 4, y0: R.y0 + 4, y1: R.y1 + 4 }, '#00000040')); o.push(rc(R, '#3e4652', '#1a1e24', 1)); o.push(q.horiz ? '<path d="M' + fx(R.x0) + ',' + fy(q.y) + ' L' + fx(R.x1) + ',' + fy(q.y) + '" stroke="#1a1e24" stroke-width="1.2"/>' : '<path d="M' + fx(q.x) + ',' + fy(R.y0) + ' L' + fx(q.x) + ',' + fy(R.y1) + '" stroke="#1a1e24" stroke-width="1.2"/>'); } else o.push('<path d="M' + fx(q.x - dx) + ',' + fy(q.y - dy) + ' L' + fx(q.x + dx) + ',' + fy(q.y + dy) + '" stroke="#4a3a2a" stroke-width="' + fs_(12) + '"/>'); }
+  if (q.kind === 'summon') o.push('<circle cx="' + fx(q.x) + '" cy="' + fy(q.y) + '" r="' + fs_(16) + '" fill="none" stroke="#7fc4ee" stroke-width="1.2" stroke-dasharray="2 2"/>');
 });
 // poles and wires
 T.poles.forEach((p) => { if (p.prev) o.push('<path d="M' + fx(p.prev.x) + ',' + fy(p.prev.y) + ' L' + fx(p.x) + ',' + fy(p.y) + '" stroke="#1a1a1a" stroke-width=".7" opacity=".6"/>'); });

@@ -1143,8 +1143,8 @@
 <rect x="698.0" y="466.0" width="52.0" height="8.0" fill="none" stroke="#e9e4d3" stroke-width="1.5"/>
 <circle cx="538.0" cy="250.0" r="30.0" fill="#6fae6a33" stroke="#8fd38a" stroke-width="1.5" stroke-dasharray="4 3"/>
 <text x="538.0" y="251.0" fill="#b8e6b0" font-size="10" text-anchor="middle" stroke="#0b121a" stroke-width="3" paint-order="stroke">Ravine park</text>
-<circle cx="400.0" cy="520.0" r="30.0" fill="#6fae6a33" stroke="#8fd38a" stroke-width="1.5" stroke-dasharray="4 3"/>
-<text x="400.0" y="521.0" fill="#b8e6b0" font-size="10" text-anchor="middle" stroke="#0b121a" stroke-width="3" paint-order="stroke">Shrine grounds</text>
+<circle cx="401.0" cy="520.0" r="30.0" fill="#6fae6a33" stroke="#8fd38a" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="401.0" y="521.0" fill="#b8e6b0" font-size="10" text-anchor="middle" stroke="#0b121a" stroke-width="3" paint-order="stroke">Shrine grounds</text>
 <circle cx="545.0" cy="690.0" r="30.0" fill="#6fae6a33" stroke="#8fd38a" stroke-width="1.5" stroke-dasharray="4 3"/>
 <text x="545.0" y="691.0" fill="#b8e6b0" font-size="10" text-anchor="middle" stroke="#0b121a" stroke-width="3" paint-order="stroke">Midori park</text>
 <circle cx="825.0" cy="385.0" r="30.0" fill="#6fae6a33" stroke="#8fd38a" stroke-width="1.5" stroke-dasharray="4 3"/>
@@ -1195,7 +1195,6 @@
 <path d="M475.0,344.0 L501.0,344.0 L501.0,366.0 L475.0,366.0 Z" fill="#e9e4d314" stroke="#e9e4d355" stroke-width="0.8"/>
 <path d="M504.0,344.0 L530.0,344.0 L530.0,366.0 L504.0,366.0 Z" fill="#e9e4d314" stroke="#e9e4d355" stroke-width="0.8"/>
 <path d="M616.0,344.0 L642.0,344.0 L642.0,366.0 L616.0,366.0 Z" fill="#e9e4d314" stroke="#e9e4d355" stroke-width="0.8"/>
-<path d="M430.6,537.1 L456.1,532.0 L460.4,553.5 L434.9,558.7 Z" fill="#e9e4d314" stroke="#e9e4d355" stroke-width="0.8"/>
 <path d="M545.4,514.8 L571.0,510.4 L574.8,532.0 L549.2,536.5 Z" fill="#e9e4d314" stroke="#e9e4d355" stroke-width="0.8"/>
 <path d="M610.6,554.4 L636.2,549.8 L640.1,571.4 L614.5,576.1 Z" fill="#e9e4d314" stroke="#e9e4d355" stroke-width="0.8"/>
 <path d="M612.3,503.3 L637.9,498.6 L641.9,520.3 L616.3,525.0 Z" fill="#e9e4d314" stroke="#e9e4d355" stroke-width="0.8"/>
@@ -1368,8 +1367,8 @@
 <text x="439.0" y="233.0" fill="#fff" font-size="12" font-weight="600" stroke="#0b121a" stroke-width="3" paint-order="stroke">Tohsaka</text>
 <rect x="609.0" y="208.0" width="52.0" height="42.0" fill="#e0b84a33" stroke="#e0b84a" stroke-width="2"/>
 <text x="664.0" y="233.0" fill="#fff" font-size="12" font-weight="600" stroke="#0b121a" stroke-width="3" paint-order="stroke">Matou</text>
-<rect x="459.0" y="484.0" width="56.0" height="40.0" fill="#e0b84a33" stroke="#e0b84a" stroke-width="2"/>
-<text x="518.0" y="508.0" fill="#fff" font-size="12" font-weight="600" stroke="#0b121a" stroke-width="3" paint-order="stroke">Emiya</text>
+<rect x="451.0" y="484.0" width="64.0" height="44.0" fill="#e0b84a33" stroke="#e0b84a" stroke-width="2"/>
+<text x="518.0" y="510.0" fill="#fff" font-size="12" font-weight="600" stroke="#0b121a" stroke-width="3" paint-order="stroke">Emiya</text>
 <rect x="616.0" y="685.0" width="36.0" height="30.0" fill="#e0b84a33" stroke="#e0b84a" stroke-width="2"/>
 <text x="655.0" y="704.0" fill="#fff" font-size="12" font-weight="600" stroke="#0b121a" stroke-width="3" paint-order="stroke">Mackenzie</text>
 <rect x="95.0" y="672.0" width="60.0" height="48.0" fill="#e0b84a33" stroke="#e0b84a" stroke-width="2"/>
@@ -1440,7 +1439,7 @@
 <text x="1016.9" y="658.8" fill="#e9e4d3" font-size="14" font-weight="700" letter-spacing="1" opacity=".55" text-anchor="middle">SHINTO SOUTH AND HARBOUR</text>
 <text x="1201.9" y="290.6" fill="#e9e4d3" font-size="14" font-weight="700" letter-spacing="1" opacity=".55" text-anchor="middle">EINZBERN FOREST</text>
 <text x="20" y="-4" fill="#e9e4d3" font-size="13" font-weight="700">Fuyuki, layout plan (step 1): roads at real widths; faint boxes preview ordinary lots at each district&apos;s usual size</text>
-<text x="20" y="14" fill="#8fd3a8" font-size="12">rules broken: 0   closest rival homes 2250 (target 2200+), average nearest 2585</text>
+<text x="20" y="14" fill="#8fd3a8" font-size="12">rules broken: 0   closest rival homes 2250 (target 2200+), average nearest 2583</text>
 <rect x="20" y="876" width="22" height="9" fill="#b7b2a6"/><text x="48" y="884" fill="#ccc" font-size="11">avenue</text>
 <rect x="135" y="876" width="22" height="6" fill="#9c978c"/><text x="163" y="884" fill="#ccc" font-size="11">street</text>
 <rect x="250" y="876" width="22" height="4" fill="#857f74"/><text x="278" y="884" fill="#ccc" font-size="11">lane</text>

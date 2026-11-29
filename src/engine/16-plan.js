@@ -5,7 +5,7 @@
    off every road and the water, with road frontage: its nearest road edge between RULES.setMin and RULES.setMax away.
    planCheck(PLAN) lists every broken rule; the tests require none. ---- */
 var PL_W = { av: 180, st: 120, ln: 80, track: 90, path: 40, stair: 70, arcade: 100 };
-var PL_RULES = { homeX: 4, estX: 3, safeX: 1.5, frontUse: 0.55, setMin: 40, setMax: 320, edge: 60, rivalMin: 2200, safeMin: 1300, bridgeR: 200, joinTol: 6, step: 25 };
+var PL_RULES = { grandX: 5, homeX: 4, estX: 3, safeX: 1.5, frontUse: 0.55, setMin: 40, setMax: 320, edge: 60, rivalMin: 2200, safeMin: 1300, bridgeR: 200, joinTol: 6, step: 25 };
 var PLAN = {
   W: 14000, H: 8600,
   outline: [[400, 2000], [1200, 1500], [800, 200], [3000, 100], [3300, 1300], [5600, 1150], [7000, 850], [10600, 650], [11800, 100], [13850, 400], [13900, 5600], [12800, 6400], [13000, 8200], [10200, 8500], [8200, 8000], [7000, 8600], [4800, 8250], [3000, 7950], [2300, 8550], [400, 8000], [200, 5600], [700, 4700]],
@@ -80,7 +80,7 @@ var PLAN = {
   // open ground for fights: parks, plazas, yards (circles that roads and lots must keep out of)
   open: [
     { name: 'Ravine park', d: 'hill', x: 5380, y: 2500, r: 300 },
-    { name: 'Shrine grounds', d: 'oldtown', x: 4000, y: 5200, r: 300 },
+    { name: 'Shrine grounds', d: 'oldtown', x: 4010, y: 5200, r: 300, rect: [600, 540] },
     { name: 'Midori park', d: 'south', x: 5450, y: 6900, r: 300 },
     { name: 'Station plaza', d: 'core', x: 8250, y: 3850, r: 300 },
     { name: 'Container yard', d: 'harbour', x: 12500, y: 7750, r: 320 },
@@ -92,7 +92,7 @@ var PLAN = {
     { id: 'temple', name: 'Ryuudou Temple', kind: 'canon', d: 'enzou', x: 1800, y: 1030, w: 1100, h: 480 },
     { id: 'tohsaka', name: 'Tohsaka', kind: 'canon', d: 'hill', x: 4100, y: 2290, w: 520, h: 420 },
     { id: 'matou', name: 'Matou', kind: 'canon', d: 'hill', x: 6350, y: 2290, w: 520, h: 420 },
-    { id: 'emiya', name: 'Emiya', kind: 'canon', d: 'oldtown', x: 4870, y: 5040, w: 560, h: 400 },
+    { id: 'emiya', name: 'Emiya', kind: 'canon', grand: true, d: 'oldtown', x: 4830, y: 5060, w: 640, h: 440 },
     { id: 'mackenzie', name: 'Mackenzie', kind: 'canon', d: 'south', x: 6340, y: 7000, w: 360, h: 300 },
     { id: 'church', name: 'Kotomine Church', kind: 'canon', d: 'church', x: 1250, y: 6960, w: 600, h: 480 },
     { id: 'hyatt', name: 'Hyatt hotel', kind: 'canon', d: 'core', x: 9300, y: 2830, w: 700, h: 500 },
@@ -139,6 +139,18 @@ function plSegX(a, b, c, d) { function o(p, q, r) { return (q[0] - p[0]) * (r[1]
 function plLinesD(A, B) { var m = 1e9; for (var i = 0; i < A.length - 1; i++) for (var j = 0; j < B.length - 1; j++) { if (plSegX(A[i], A[i + 1], B[j], B[j + 1])) return 0; m = Math.min(m, plSegD(A[i][0], A[i][1], B[j], B[j + 1]), plSegD(A[i + 1][0], A[i + 1][1], B[j], B[j + 1]), plSegD(B[j][0], B[j][1], A[i], A[i + 1]), plSegD(B[j + 1][0], B[j + 1][1], A[i], A[i + 1])); } return m; }
 function plRectPts(s, step) { var o = [], x0 = s.x - s.w / 2, y0 = s.y - s.h / 2; for (var x = x0; x <= x0 + s.w + 0.1; x += step) { o.push([x, y0], [x, y0 + s.h]); } for (var y = y0; y <= y0 + s.h + 0.1; y += step) { o.push([x0, y], [x0 + s.w, y]); } return o; }
 function plLines(P) { P.roads.forEach(function (r) { r.line = plSmooth(r.pts, r.curve); r.hw = PL_W[r.c] / 2; }); P.riverLine = plSmooth(P.river.pts, true); return P; }
+// the gap between a rectangle and a piece of open ground (a circle, or a rectangle when it has `rect: [w, h]`); below 0 they overlap
+function plOpenGap(o, R) {
+  if (o.rect) { var dx = Math.max(0, R.x0 - (o.x + o.rect[0] / 2), (o.x - o.rect[0] / 2) - R.x1), dy = Math.max(0, R.y0 - (o.y + o.rect[1] / 2), (o.y - o.rect[1] / 2) - R.y1); return (dx || dy) ? Math.hypot(dx, dy) : -1; }
+  var ex = Math.max(0, R.x0 - o.x, o.x - R.x1), ey = Math.max(0, R.y0 - o.y, o.y - R.y1); return Math.hypot(ex, ey) - o.r;
+}
+function plOpenRoadGap(o, r) {
+  if (!o.rect) return plLineD(o.x, o.y, r.line) - r.hw - o.r;
+  var R = { x0: o.x - o.rect[0] / 2, x1: o.x + o.rect[0] / 2, y0: o.y - o.rect[1] / 2, y1: o.y + o.rect[1] / 2 }, m = 1e9;
+  for (var i = 0; i < r.line.length; i++) { var p = r.line[i]; if (p[0] > R.x0 && p[0] < R.x1 && p[1] > R.y0 && p[1] < R.y1) return -1; }
+  plRectPts({ x: o.x, y: o.y, w: o.rect[0], h: o.rect[1] }, 20).forEach(function (p) { m = Math.min(m, plLineD(p[0], p[1], r.line) - r.hw); });
+  return m;
+}
 function plInLake(P, x, y, pad) { var L = P.lake; return Math.pow((x - L.x) / (L.rx + pad), 2) + Math.pow((y - L.y) / (L.ry + pad), 2) < 1; }
 /* ---------- the rules ---------- */
 function planCheck(P) {
@@ -195,7 +207,7 @@ function planCheck(P) {
   // 5. no base dwarfs its street: a home is at most PL_RULES.homeX (an estate estX, a safehouse safeX) times the district's usual lot
   P.sites.forEach(function (s) {
     var d = P.districts.filter(function (q) { return q.id === s.d; })[0]; if (!d || d.free) return;
-    var k = s.kind === 'safe' ? R.safeX : s.kind === 'estate' ? R.estX : R.homeX, ratio = (s.w * s.h) / (d.lot[0] * d.lot[1]);
+    var k = s.kind === 'safe' ? R.safeX : s.kind === 'estate' ? R.estX : s.grand ? R.grandX : R.homeX, ratio = (s.w * s.h) / (d.lot[0] * d.lot[1]);
     if (ratio > k) no('scale', s.name + ' is ' + ratio.toFixed(1) + ' times a usual ' + d.name + ' lot (max ' + k + ')');
   });
   // 6. room for neighbours: the frontage along the district's roads must fit its target number of houses
@@ -209,8 +221,8 @@ function planCheck(P) {
   (P.open || []).forEach(function (o) {
     var d = P.districts.filter(function (q) { return q.id === o.d; })[0];
     if (!d || !plInPoly(o.x, o.y, d.poly) || plPolyEdgeD(o.x, o.y, d.poly) < o.r * 0.6) no('open', o.name + ' is not inside ' + (d ? d.name : o.d));
-    P.roads.forEach(function (r) { if (r.hidden || r.c === 'path') return; var m = plLineD(o.x, o.y, r.line) - r.hw; if (m < o.r) no('open', r.name + ' cuts through ' + o.name); });
-    P.sites.forEach(function (s) { var dx = Math.max(0, Math.abs(o.x - s.x) - s.w / 2), dy = Math.max(0, Math.abs(o.y - s.y) - s.h / 2); if (Math.hypot(dx, dy) < o.r) no('open', s.name + ' lot sits in ' + o.name); });
+    P.roads.forEach(function (r) { if (r.hidden || r.c === 'path') return; if (plOpenRoadGap(o, r) < (o.rect ? 20 : 0)) no('open', r.name + ' cuts through ' + o.name); });
+    P.sites.forEach(function (s) { if (plOpenGap(o, { x0: s.x - s.w / 2, x1: s.x + s.w / 2, y0: s.y - s.h / 2, y1: s.y + s.h / 2 }) < (o.rect ? 20 : 0)) no('open', s.name + ' lot sits in ' + o.name); });
     if (plLineD(o.x, o.y, P.riverLine) < o.r + rw) no('open', o.name + ' is in the river');
   });
   P.districts.forEach(function (d) { if (!d.free && !(P.open || []).some(function (o) { return o.d === d.id; })) no('open', d.name + ' has no open ground to fight in'); });
