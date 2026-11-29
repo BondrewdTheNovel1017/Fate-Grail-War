@@ -151,5 +151,5 @@ function loreTeams(war, myServ, myMaster, nTeams, rnd, all) {
   while (teams.length < Math.max(2, Math.min(7, nTeams)) && restS.length && free.length) teams.push({ servant: SERV[restS.shift()], master: MASTERS[free.shift()] });
   return teams;
 }
-var ORDER = ['caerwyn', 'richard', 'leonidas', 'atalanta', 'emiya', 'heracles', 'hassan', 'diarmuid', 'cu', 'gilgamesh', 'iskandar', 'gilles', 'lancelot', 'medusa', 'medea', 'kojirou'];
+var ORDER = ['caerwyn', 'richard', 'leonidas', 'atalanta', 'emiya', 'heracles', 'hassan', 'diarmuid', 'cu', 'gilgamesh', 'iskandar', 'gilles', 'lancelot', 'medusa', 'medea', 'kojirou', 'jack'];
 

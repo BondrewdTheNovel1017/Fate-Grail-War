@@ -1597,3 +1597,62 @@ test('The Horror walks its whole river path, then sways near its end; it can be 
   assert.strictEqual(E.aimMob(rich), m, 'aimed at from ranged distance off its edge');
   E.mobHurt(m, 50, rich.team); assert.ok(fx.includes('horrorHurt'), 'a wound is shown');
 });
+
+test('Jack: From Hell spreads, makes him a demon, fills toward Natural Born Killers, and the grab bursts and ends it', () => {
+  const E = loadEngine(), S = E.SERV_DUEL;
+  const G = E.newGame(S.jack, S.richard, { map: 'arena' });
+  const j = G.f[0], r = G.f[1]; G.ai = [null, null];
+  j.x = 400; j.y = 400; r.x = 560; r.y = 400; j.face = 0; j.foe = r; r.foe = j;
+  j.mom = 100; E.press(j, 'np'); for (let i = 0; i < 60 * 3.5; i++) E.simStep(E.STEP);
+  assert.ok(G.fh && G.fh.r > 300 && j.demon, 'the hell spreads and he is a demon in it');
+  assert.ok(j.mom > 5 && j.mom < 100, 'the bar fills again inside, slowly (' + j.mom + ')');
+  r.x = j.x + 200; r.y = j.y; j.mom = 100; j.face = 0; E.press(j, 'np'); for (let i = 0; i < 60; i++) E.simStep(E.STEP);
+  assert.ok(G.fh && !G.nbk && j.mom >= 50 && j.mom < 56, 'a miss keeps the hell and costs half the bar');
+  r.x = j.x + 90; r.st = 'idle'; r.iframes = 0; j.st = 'idle'; j.mom = 100; j.face = 0; const h0 = r.hp; E.press(j, 'np');
+  for (let i = 0; i < 30; i++) E.simStep(E.STEP);
+  assert.ok(G.nbk && r.rootT > 0, 'the grab holds them');
+  for (let i = 0; i < 120; i++) E.simStep(E.STEP);
+  assert.ok(h0 - r.hp > 45 && !G.fh && !j.demon, 'the burst lands and ends From Hell (' + (h0 - r.hp) + ')');
+});
+
+test('Jack: a true reality marble or Rule Breaker ends From Hell; the Arena skill borrows the foe’s shape and light', () => {
+  const E = loadEngine(), S = E.SERV_DUEL;
+  let G = E.newGame(S.jack, S.emiya, { map: 'arena' }); let j = G.f[0], o = G.f[1]; G.ai = [null, null];
+  j.mom = 100; E.press(j, 'np'); for (let i = 0; i < 90; i++) E.simStep(E.STEP); assert.ok(G.fh);
+  E.setMarble('ubw', o); assert.ok(!G.fh && j.mom === 0, 'a true marble overwrites the hell');
+  G = E.newGame(S.jack, S.medea, { map: 'arena' }); j = G.f[0]; o = G.f[1]; G.ai = [null, null];
+  j.mom = 100; E.press(j, 'np'); for (let i = 0; i < 90; i++) E.simStep(E.STEP); assert.ok(G.fh);
+  E.hurt(o, j, Object.assign({}, o.A.np, { strip: true }), 1); assert.ok(!G.fh, 'Rule Breaker dispels it');
+  G = E.newGame(S.jack, S.cu, { map: 'arena' }); j = G.f[0]; o = G.f[1]; G.ai = [null, null]; j.foe = o; j.cd = 0;
+  E.press(j, 'skill'); for (let i = 0; i < 40; i++) E.simStep(E.STEP);
+  assert.strictEqual(j.mimic && j.mimic.id, 'cu', 'he takes the foe’s shape');
+  j.st = 'idle'; E.press(j, 'light'); E.simStep(E.STEP); E.simStep(E.STEP);
+  assert.strictEqual(j.act, o.A.light, 'and borrows their light attack');
+});
+
+test('Jack in the war: a face in the crowd by day, a borrowed servant on rival boards, unmasked by a blow that lands harder', () => {
+  const E = loadEngine(), M = E.MASTERS, S = E.SERV;
+  const G = E.newWar([{ servant: S.jack, master: M.waver }, { servant: S.richard, master: M.rin }, { servant: S.cu, master: M.kirei }], { nights: 3 });
+  G.ai = G.f.map((f, i) => i === 0 ? null : E.mkAI(f, E.DIFF.knight));
+  const j = G.f.find((f) => f.def.id === 'jack');
+  const rival = () => { const r = G.f.find((f) => f.team !== j.team && !f.def.isMaster && f.st !== 'dead'); G.pacts = []; r.spirit = 0; r.resc = null; return r; };
+  // by day among passers-by
+  E.skipDay(); while (G.clock.phase !== 'day') E.simStep(E.STEP);
+  G.ai = G.f.map(() => null); j.hp = j.def.hp;
+  const c = G.civ.find((q) => q.on && !q.dead); assert.ok(c, 'civilians out');
+  j.x = c.x + 40; j.y = c.y; j.spirit = 0; j.cd = 0; j.st = 'idle'; E.disguise(j, j.A.skill);
+  assert.ok(j.disg && j.disg.civ, 'a passer-by');
+  let r = rival(); G.ai[r.idx] = E.mkAI(r, E.DIFF.knight); r.x = j.x + 400; r.y = j.y;
+  assert.notStrictEqual(E.roe(r, j), 'foe', 'a rival AI passes him by'); assert.ok(!E.knowsExact(r, j), 'and does not know him');
+  r.x = j.x + 60; r.y = j.y; E.fhTick(E.STEP); assert.ok(!j.disg, 'up close the face does not fool');
+  // a rival servant's face, at night
+  E.skipDay(); while (G.clock.phase !== 'night') E.simStep(E.STEP);
+  r = rival(); const other = G.f.find((f) => f.team !== j.team && f.team !== r.team && !f.def.isMaster);
+  G.board[j.team] = {}; E.boardSet(j.team, other, 1, E.BSRC.seen);
+  j.x = 3000; j.y = 3000; r.x = 3600; r.y = 3000; j.cd = 0; j.spirit = 0; j.st = 'idle'; j.hp = j.def.hp;
+  E.disguise(j, j.A.skill); assert.strictEqual(j.disg && j.disg.id, other.def.id, 'he wears a servant his side has seen');
+  E.boardSet(r.team, j, 1, E.BSRC.seen); assert.ok(G.board[r.team][other.idx][2] === Math.round(G.time), 'the rival board records the face, not Jack');
+  // the ambush blow
+  r.x = j.x + 80; r.y = j.y; const h0 = r.hp; E.hurt(j, r, Object.assign({}, j.A.light), 1);
+  assert.ok(!j.disg, 'striking unmasks him'); assert.ok(h0 - r.hp > j.A.light.dmg * j.def.dmg * 1.2, 'the first blow lands harder');
+});

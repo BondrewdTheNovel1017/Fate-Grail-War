@@ -9,6 +9,8 @@ function hurt(att, def, a, mult, src) {
   if (truceStops(att, def)) return 'none';
   if (att && att.team !== def.team && pactTeams(att.team, def.team)) return 'none';
   if (def.spirit === 2) return 'none';
+  if (att && att.disg) { mult = (mult || 1) * DISG.ambush; a = Object.assign({}, a, { gb: true }); unDisguise(att, 'strike'); } // Jack's blow from a borrowed face
+  if (def.disg) unDisguise(def, 'struck');
   if (def.spirit === 1 || def.spirit === 3) { def.spirit = 0; spiritLeft(def); FX.text(def, 'MATERIALIZED'); }
   var s = src || att, melee = !src;
   if (def.iframes > 0 && !a.pierce) { def.stat.dodge++; gainMom(def, 5); FX.text(def, 'DODGE'); FX.snd('whiff', def); FX.fx('dodgeHit', def.x, def.y, def); return 'dodge'; }
@@ -23,6 +25,8 @@ function hurt(att, def, a, mult, src) {
   if (att && def.def.isMaster && mageKiller(att) && tuneMode() === 'war') dmg *= MTYPE.killer.vsMaster; // the Mage killer hunts masters
   if (att && ownMarble(att, 'ionioi')) dmg *= tune('ionioi').dmg; // his army fights beside him
   if (ownMarble(def, 'ionioi')) dmg *= tune('ionioi').taken;
+  if (att && att.demon) dmg *= tune('fh').dmg; // Jack as a demon inside From Hell
+  if (def.demon) dmg *= tune('fh').taken;
   if (att && G.tn && att.team !== def.team && !def.def.isMaster && G.clock && G.tn[att.team] && G.tn[att.team][def.def.id]) dmg *= TN.dmg; // true name known
   if (att && G.fields) { var hf = ownField(att); if (hf) dmg *= FIELD.home[hf.lvl]; }
   if (att && att.hidAct && melee) dmg *= 1.2; // struck from concealment
@@ -202,7 +206,7 @@ function turnToward(f, ang, rate, dt) {
 function meleeCheck(f, a, mult) {
   hitMobsArc(f, a, mult); hitCivsArc(f, a); brkArc(f, a, mult);
   var o = f.foe;
-  var rmul = f.def.hiddenReach ? (f.veilT > 0 ? f.A.skill.reachMul : f.def.hiddenReach) : 1;
+  var rmul = (f.def.hiddenReach ? (f.veilT > 0 ? f.A.skill.reachMul : f.def.hiddenReach) : 1) * (f.demon ? tune('fh').reach : 1);
   var res = 'miss', es = enemiesOf(f);
   for (var i = 0; i < es.length; i++) { var e = es[i]; if (dist(f, e) <= a.reach * rmul + FR && Math.abs(angDiff(f.face, angTo(f, e))) <= a.arc) { var r0 = hurt(f, e, a, mult); if (e === o || res === 'miss') res = r0; } }
   return res;
@@ -329,7 +333,7 @@ function stepF(f, dt) {
   if (f.guarding && !was) { f.parryOk = (G.time - f.lastG) > 0.55; f.lastG = G.time; }
   f.guardT = f.guarding ? f.guardT + dt : 0;
   if (f.stDelay > 0) f.stDelay -= dt; else if (f.sta < 100) f.sta = Math.min(100, f.sta + (f.guarding ? 9 : 34 * (f.def.staRegen || 1) * (f.field ? 1.3 : 1)) * dt);
-  var slow = (G.f.some(function (c) { return c.team !== f.team && !pactTeams(c.team, f.team) && inField(c, f); }) ? 0.88 : 1) * (f.wallT > 0 ? 0.6 : 1) * ((o.wallT > 0 && dist(f, o) < 270) ? 0.6 : 1) * ((o.def.gazeSlow && dist(f, o) < 270 && Math.abs(angDiff(o.face, angTo(o, f))) < 0.9) ? o.def.gazeSlow : 1);
+  var slow = (G.f.some(function (c) { return c.team !== f.team && !pactTeams(c.team, f.team) && inField(c, f); }) ? 0.88 : 1) * (f.wallT > 0 ? 0.6 : 1) * ((o.wallT > 0 && dist(f, o) < 270) ? 0.6 : 1) * ((o.def.gazeSlow && dist(f, o) < 270 && Math.abs(angDiff(o.face, angTo(o, f))) < 0.9) ? o.def.gazeSlow : 1) * fhSlow(f);
   var ao = aimFoe(f), am = ao ? null : aimMob(f), toO = ao ? angTo(f, ao) : am ? angTo(f, am) : (Math.hypot(f.inp.mx, f.inp.my) > 0.2 ? Math.atan2(f.inp.my, f.inp.mx) : f.face); // a player only turns toward an enemy they can perceive (or a familiar close by)
   if (f.st === 'idle') {
     var sp = f.def.spd * (f.guarding ? 0.55 : 1) * (f.exh > 0 ? 0.5 : 1) * slow * (f.spirit === 2 ? 1.3 : f.spirit ? 0.5 : 1) * (f.hasteT > 0 ? 1.8 : 1) * (f.rootT > 0 ? 0 : 1) * (f.fslowT > G.time ? f.fslowK : 1) * (f.buffT > 0 ? 1.1 : 1);

@@ -3392,13 +3392,16 @@ var NP_RW = { dmg: 1.25 };
    npWind: a servant's NP wind-up (times its listed wind); npMom: how fast momentum fills (the NP's recharge); npDmg: an extra NP damage factor. */
 var TUNE = {
   war: { npWind: 0.85, npMom: 0.2, npDmg: 1.35, marbleLife: 25,
+    // Jack's From Hell (75-jack): radius, life, demon buffs, prey slow, Natural Born Killers' charge (per second inside, per momentum point), his disguise's length
+    fh: { R: 650, life: 20, grow: 3, dmg: 1.15, taken: 0.85, slow: 0.88, reach: 1.3, rate: 2.2, mom: 1.0, disg: 45, mimic: 8 },
     // per-servant NP tuning (2.0 update 8): dmg scales the NP's damage, mom how fast its bar fills, wind its wind-up
     np: { gilgamesh: { dmg: 0.65, mom: 0.85 } },
     // inside one's own reality marble the NP stops charging; these buffs replace it for the marble's life
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 8 },
     ubw: { cd: 2, rainEvery: 3, rainN: 2, rainDmg: 8 } },
   arena: { npWind: 0.8, npMom: 0.6, npDmg: 1, marbleLife: 18,
-    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 } },
+    fh: { R: 500, life: 14, grow: 2.4, dmg: 1.15, taken: 0.85, slow: 0.88, reach: 1.3, rate: 7, mom: 1.7, disg: 0, mimic: 8 },
+    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 }, jack: { mom: 1.4 } },
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 7 },
     ubw: { cd: 2, rainEvery: 3.5, rainN: 2, rainDmg: 7 } }
 };
@@ -3414,6 +3417,8 @@ function build(def) {
   A.np = Object.assign({ wind: 1.2, act: 0.2, rec: 0.9, dmg: 40, cost: 0, stag: 0.9, power: 3, unblock: true, arc: 1 }, def.np, { key: 'np' });
   // servants' Noble Phantasms: a longer charge that ordinary blows cannot break, and more damage when it lands (NP_RW; tuned per NP later)
   if (!def.isMaster) { if (A.np.dmg) A.np.dmg *= NP_RW.dmg; A.np.npArmor = true; }
+  // Jack's second Noble Phantasm, open only inside From Hell (75-jack)
+  if (def.nbk) { A.nbk = Object.assign({ cost: 0, stag: 0.9, power: 3, unblock: true, arc: 1 }, def.nbk, { key: 'np' }); A.nbk.dmg *= NP_RW.dmg; A.nbk.npArmor = true; }
   if (A.np.kind === 'ubw') A.np.sword = Object.assign({ kind: 'proj', key: 'np', power: 1, stag: 0.15, cost: 0, arc: 0 }, def.np.sword);
   ['light', 'heavy', 'np'].forEach(function (k) { if (A[k].kind === 'barrage') A[k].bullet = Object.assign({}, A[k], { kind: 'proj', unblock: false, power: 1, key: k }); });
   if (def.arms) A.arms = def.arms.map(function (m) { return { id: m.id, name: m.name, wpn: m.wpn, mag: m.mag, aiWant: m.aiWant, light: Object.assign({}, BASE.light, m.light, { key: 'light' }), heavy: Object.assign({}, BASE.heavy, m.heavy, { key: 'heavy' }) }; });
@@ -3525,7 +3530,14 @@ var SERV = {
     brief: 'Five-hit chains, fast footwork, and an execution grab.',
     light: { wind: 0.2, rec: 0.14, dmg: 8, reach: 88, arc: 1.0, lunge: 46 }, heavy: { reach: 100, dmg: 19, wind: 0.42, max: 0.85 },
     skill: { name: 'Shadow Step', kind: 'shadow', wind: 0.2, act: 0.05, rec: 0.2, cd: 6, cost: 12, desc: 'Vanish and appear behind the enemy. His next light hit deals extra damage.' },
-    np: { name: 'Zabaniya', sub: 'Delusional Heartbeat', kind: 'grab', wind: 0.85, act: 0.1, rec: 0.9, dmg: 26, reach: 280, arc: 0.42, trackTo: 0.92, unblock: true, noParry: true, aiMin: 150, aiMax: 270, aiKeep: 215, desc: 'The cursed arm shoots out in a narrow line and grips the heart. Cannot be blocked or parried. Kills outright below 30% health.' } }
+    np: { name: 'Zabaniya', sub: 'Delusional Heartbeat', kind: 'grab', wind: 0.85, act: 0.1, rec: 0.9, dmg: 26, reach: 280, arc: 0.42, trackTo: 0.92, unblock: true, noParry: true, aiMin: 150, aiMax: 270, aiKeep: 215, desc: 'The cursed arm shoots out in a narrow line and grips the heart. Cannot be blocked or parried. Kills outright below 30% health.' } },
+  // Jack the Ripper of Fate/strange Fake: a Berserker with no true form, made of every story told about the Ripper (75-jack)
+  jack: { id: 'jack', name: 'Jack the Ripper', cls: 'Berserker', col: '#a3242f', wpn: 'dagger', hp: 190, spd: 250, dmg: 1.04, guard: 0.55, combo: 4, recMul: 0.9, backstab: 1.15,
+    brief: 'A killer with no true face. He hides as anyone he has seen, strikes from the disguise, and drags his prey into a hell of his own where he becomes a demon.',
+    light: { wind: 0.2, rec: 0.15, dmg: 8, reach: 98, arc: 0.95, lunge: 42 }, heavy: { reach: 116, dmg: 21, wind: 0.44, max: 0.9, lunge: 90, bleed: { dps: 3, t: 4 } },
+    skill: { name: 'A Thousand Faces', kind: 'disguise', wind: 0.35, act: 0.1, rec: 0.3, dmg: 0, cd: 14, cost: 10, desc: 'In the Grail War he takes the shape of someone he has seen: a passer-by by day, or a rival servant. Rivals see that face, and their War Board records the wrong servant. Striking, being struck or casting ends it, and his first blow from it lands 30% harder and breaks a guard. Up close, Caren\'s stigmata and a strong bounded field see through it. In the Arena he becomes his opponent instead and borrows their light attack for 8 seconds.' },
+    np: { name: 'From Hell', sub: 'The Hell That Swallowed Whitechapel', kind: 'fromhell', wind: 1.2, act: 0.2, rec: 0.6, dmg: 0, aiMin: 0, aiMax: 380, desc: 'With a wail from below, hell spreads from where he stands: black ground veined with burning blood. It is laid over the world, not a world of its own, so anyone can run out of it. Inside, he is a demon: claws with longer reach, more damage dealt and less taken, and his prey is slowed. While it stands his bar fills again, toward Natural Born Killers. It fades after a while, or when a true reality marble or Rule Breaker overrides it.' },
+    nbk: { name: 'Natural Born Killers', sub: 'Murderers of the Same Shape', kind: 'nbk', wind: 0.45, act: 0.1, rec: 1.6, dmg: 44, reach: 165, arc: 0.8, hold: 1.5, blastR: 130, blastDmg: 14, power: 3, unblock: true, noParry: true, desc: 'Only inside From Hell, once his bar fills again: a grab. Demons in his own shape rise round the one he holds and pour red light into them until they burst. Ends From Hell. Kills a master outright. A miss costs half the bar.' } }
 };
 /* ---- class passives: every class has one themed trait ---- */
 var CLS = {
@@ -3701,7 +3713,7 @@ function loreTeams(war, myServ, myMaster, nTeams, rnd, all) {
   while (teams.length < Math.max(2, Math.min(7, nTeams)) && restS.length && free.length) teams.push({ servant: SERV[restS.shift()], master: MASTERS[free.shift()] });
   return teams;
 }
-var ORDER = ['caerwyn', 'richard', 'leonidas', 'atalanta', 'emiya', 'heracles', 'hassan', 'diarmuid', 'cu', 'gilgamesh', 'iskandar', 'gilles', 'lancelot', 'medusa', 'medea', 'kojirou'];
+var ORDER = ['caerwyn', 'richard', 'leonidas', 'atalanta', 'emiya', 'heracles', 'hassan', 'diarmuid', 'cu', 'gilgamesh', 'iskandar', 'gilles', 'lancelot', 'medusa', 'medea', 'kojirou', 'jack'];
 
 /* ---- combat strings (2.0 update 14): a heavy pressed after lights becomes another move, chosen by how many lights came first.
    One light then heavy = the opener (fast: a guard-break, a reposition); two lights then heavy = the mid (space: knockback,
@@ -3769,6 +3781,10 @@ var STRINGS = {
   hassan: {
     o: ['Dirk Toss', 0.55, 0.7, { kind: 'proj', shape: 'blade', speed: 1400, range: 450, reach: 0, lunge: 0, desc: 'A black dirk thrown from the hip.' }],
     f: ['Shadow Pounce', 1.1, 1.4, { kind: 'charge', dist: 300, reach: 50, unblock: true, desc: 'He springs from the shadows onto his foe. Cannot be blocked.' }] },
+  jack: {
+    o: ['Through the Fog', 0.6, 0.8, { kind: 'charge', dist: 260, reach: 48, desc: 'He slips through the fog and cuts as he arrives.' }],
+    m: ['Under the Gaslight', 0.8, 0.9, { arc: 1.5, bleed: { dps: 4, t: 4 }, desc: 'A low sweeping cut that opens a bleeding wound.' }],
+    f: ['Whitechapel', 1.15, 0.36, { kind: 'pulses', cone: true, reach: 150, arc: 0.9, pulses: 5, interval: 0.08, r: 150, plast: 1.4, bleed: { dps: 4, t: 5 }, desc: 'Five cuts too fast to follow; the last opens a wound that bleeds for 5 seconds.' }] },
   // masters
   kiritsugu: {
     o: ['Contender Snap', 1.2, 1, { kind: 'proj', dmg: 12, speed: 2200, range: 700, ammo: false, shape: 'tracer', power: 2, gb: true, desc: 'A snap shot from the Contender that breaks a guard.' }],
@@ -4143,6 +4159,7 @@ function clockTick(dt) {
 function knowsExact(f, e) {
   if (!e || !f || e.team === f.team) return true;
   if (stigSees(f, e)) return true; // Caren's Stigmata feel them through walls, concealment included
+  if (e.disg && e.disg.civ && !(sameZone(f, e) && dist(f, e) < DISG.near)) return false; // Jack as a face in the crowd
   // an Assassin in Presence Concealment is found only up close, or by the one it just struck
   if (concealed(e) && !(sameZone(f, e) && dist(f, e) < 120) && !(f.lastHit && f.lastHit.by === e && G.time - (f.lastHitT || -99) < 3)) return false;
   if (G.ghost && ghosted(f, e)) return false;
@@ -4473,6 +4490,8 @@ function hurt(att, def, a, mult, src) {
   if (truceStops(att, def)) return 'none';
   if (att && att.team !== def.team && pactTeams(att.team, def.team)) return 'none';
   if (def.spirit === 2) return 'none';
+  if (att && att.disg) { mult = (mult || 1) * DISG.ambush; a = Object.assign({}, a, { gb: true }); unDisguise(att, 'strike'); } // Jack's blow from a borrowed face
+  if (def.disg) unDisguise(def, 'struck');
   if (def.spirit === 1 || def.spirit === 3) { def.spirit = 0; spiritLeft(def); FX.text(def, 'MATERIALIZED'); }
   var s = src || att, melee = !src;
   if (def.iframes > 0 && !a.pierce) { def.stat.dodge++; gainMom(def, 5); FX.text(def, 'DODGE'); FX.snd('whiff', def); FX.fx('dodgeHit', def.x, def.y, def); return 'dodge'; }
@@ -4487,6 +4506,8 @@ function hurt(att, def, a, mult, src) {
   if (att && def.def.isMaster && mageKiller(att) && tuneMode() === 'war') dmg *= MTYPE.killer.vsMaster; // the Mage killer hunts masters
   if (att && ownMarble(att, 'ionioi')) dmg *= tune('ionioi').dmg; // his army fights beside him
   if (ownMarble(def, 'ionioi')) dmg *= tune('ionioi').taken;
+  if (att && att.demon) dmg *= tune('fh').dmg; // Jack as a demon inside From Hell
+  if (def.demon) dmg *= tune('fh').taken;
   if (att && G.tn && att.team !== def.team && !def.def.isMaster && G.clock && G.tn[att.team] && G.tn[att.team][def.def.id]) dmg *= TN.dmg; // true name known
   if (att && G.fields) { var hf = ownField(att); if (hf) dmg *= FIELD.home[hf.lvl]; }
   if (att && att.hidAct && melee) dmg *= 1.2; // struck from concealment
@@ -4666,7 +4687,7 @@ function turnToward(f, ang, rate, dt) {
 function meleeCheck(f, a, mult) {
   hitMobsArc(f, a, mult); hitCivsArc(f, a); brkArc(f, a, mult);
   var o = f.foe;
-  var rmul = f.def.hiddenReach ? (f.veilT > 0 ? f.A.skill.reachMul : f.def.hiddenReach) : 1;
+  var rmul = (f.def.hiddenReach ? (f.veilT > 0 ? f.A.skill.reachMul : f.def.hiddenReach) : 1) * (f.demon ? tune('fh').reach : 1);
   var res = 'miss', es = enemiesOf(f);
   for (var i = 0; i < es.length; i++) { var e = es[i]; if (dist(f, e) <= a.reach * rmul + FR && Math.abs(angDiff(f.face, angTo(f, e))) <= a.arc) { var r0 = hurt(f, e, a, mult); if (e === o || res === 'miss') res = r0; } }
   return res;
@@ -4793,7 +4814,7 @@ function stepF(f, dt) {
   if (f.guarding && !was) { f.parryOk = (G.time - f.lastG) > 0.55; f.lastG = G.time; }
   f.guardT = f.guarding ? f.guardT + dt : 0;
   if (f.stDelay > 0) f.stDelay -= dt; else if (f.sta < 100) f.sta = Math.min(100, f.sta + (f.guarding ? 9 : 34 * (f.def.staRegen || 1) * (f.field ? 1.3 : 1)) * dt);
-  var slow = (G.f.some(function (c) { return c.team !== f.team && !pactTeams(c.team, f.team) && inField(c, f); }) ? 0.88 : 1) * (f.wallT > 0 ? 0.6 : 1) * ((o.wallT > 0 && dist(f, o) < 270) ? 0.6 : 1) * ((o.def.gazeSlow && dist(f, o) < 270 && Math.abs(angDiff(o.face, angTo(o, f))) < 0.9) ? o.def.gazeSlow : 1);
+  var slow = (G.f.some(function (c) { return c.team !== f.team && !pactTeams(c.team, f.team) && inField(c, f); }) ? 0.88 : 1) * (f.wallT > 0 ? 0.6 : 1) * ((o.wallT > 0 && dist(f, o) < 270) ? 0.6 : 1) * ((o.def.gazeSlow && dist(f, o) < 270 && Math.abs(angDiff(o.face, angTo(o, f))) < 0.9) ? o.def.gazeSlow : 1) * fhSlow(f);
   var ao = aimFoe(f), am = ao ? null : aimMob(f), toO = ao ? angTo(f, ao) : am ? angTo(f, am) : (Math.hypot(f.inp.mx, f.inp.my) > 0.2 ? Math.atan2(f.inp.my, f.inp.mx) : f.face); // a player only turns toward an enemy they can perceive (or a familiar close by)
   if (f.st === 'idle') {
     var sp = f.def.spd * (f.guarding ? 0.55 : 1) * (f.exh > 0 ? 0.5 : 1) * slow * (f.spirit === 2 ? 1.3 : f.spirit ? 0.5 : 1) * (f.hasteT > 0 ? 1.8 : 1) * (f.rootT > 0 ? 0 : 1) * (f.fslowT > G.time ? f.fslowK : 1) * (f.buffT > 0 ? 1.1 : 1);
@@ -6547,10 +6568,11 @@ function aiTick(ai, dt) {
   }
   if (f.brokenT > 0 && f.st === 'idle') { inp.mx = -Math.cos(toO) * 0.8; inp.my = -Math.sin(toO) * 0.8; }
   if (A.np.aiUse === 'stalk' && stalkTick(f)) return;
+  if (A.np.kind === 'fromhell' && jackAi(ai, f, o, d)) return;
   if (A.skill.kind === 'fade' && f.cd <= 0 && f.st === 'idle' && o.def.ranged !== false && d > 160 && !(f.fadeT > 0) && fadeAllowed(f) && Math.random() < 0.03) { press(f, 'skill'); return; }
   if (f.st === 'idle' && ai.cool <= 0 && !flee && f.exh <= 0 && G.time >= ai.guardUntil && f.brokenT <= 0) {
     var np = A.np, r2 = Math.random();
-    var canNP = np.aiUse === 'stalk' ? false : np.aiUse === 'mend' ? f.mom >= 100 && f.hp < f.def.hp * 0.6 : f.mom >= 100 && d >= (np.aiMin || 0) && d <= (np.aiMax || 400) && (np.kind === 'wall' || o.st !== 'dodge') && (losClear(f, o) || np.kind === 'wall');
+    var canNP = np.aiUse === 'stalk' ? false : np.aiUse === 'mend' ? f.mom >= 100 && f.hp < f.def.hp * 0.6 : f.mom >= 100 && d >= (np.aiMin || 0) && d <= (np.aiMax || 400) && (np.kind === 'wall' || o.st !== 'dodge') && (losClear(f, o) || np.kind === 'wall') && !jackFH(f);
     var foeOpen = o.st === 'rec' || o.st === 'stag' || o.st === 'wind';
     if (f.hid && d <= wantRange + 60 && Math.random() < 0.5) { press(f, 'light'); ai.comboLeft = Math.floor(Math.random() * f.def.combo); ai.cool = 0.5; return; }
     if (canNP && (foeOpen || r2 < 0.5 || np.kind === 'rain')) { press(f, 'np'); ai.cool = 1.0; return; }
@@ -6576,7 +6598,7 @@ function aiTick(ai, dt) {
       var gTurtle = 0.1 * (1.2 - cfg.agg);
       if (o.guarding && r2 < 0.45) { press(f, 'heavy'); inp.heavy = true; var g2 = 0.5 + Math.random() * 0.4; ai.relAt = G.time + g2; f.pendGoal = g2; }
       else if (f.def.id === 'caerwyn' && f.cd <= 0 && f.veilT <= 0 && r2 < 0.2) { press(f, 'skill'); }
-      else if (f.cd <= 0 && r2 < 0.2 && A.skill.kind !== 'fade' && (f.def.id === 'leonidas' ? o.guarding : (f.def.id !== 'caerwyn')) && !(f.def.arms && f.armT > 0)) { press(f, 'skill'); }
+      else if (f.cd <= 0 && r2 < 0.2 && A.skill.kind !== 'fade' && A.skill.kind !== 'disguise' && (f.def.id === 'leonidas' ? o.guarding : (f.def.id !== 'caerwyn')) && !(f.def.arms && f.armT > 0)) { press(f, 'skill'); }
       else if (r2 < 0.55 + 0.1) { press(f, 'light'); ai.comboLeft = Math.floor(Math.random() * f.def.combo); }
       else if (r2 < 0.8) { press(f, 'heavy'); inp.heavy = true; var g3 = 0.5 + Math.random() * 0.45; ai.relAt = G.time + g3; f.pendGoal = g3; }
       else { ai.guardUntil = G.time + 0.6; }
@@ -6642,7 +6664,7 @@ function aiWar(ai, dt) {
     if (Math.hypot(f.x - sx, f.y - sy) > 40) moveTo(f, sx, sy, 1); else { f.inp.mx = 0; f.inp.my = 0; f.face = Math.atan2(bqk.y - f.y, bqk.x - f.x); }
     noOffense(f); return;
   }
-  if (isDay() && !f.isPlayerMate && !f.bold && !(f.sealOrder > 0) && !(near && nd < 380 && f.hp > f.def.hp * 0.4)) st = 'spirit';
+  if (isDay() && !f.isPlayerMate && !f.bold && !(f.sealOrder > 0) && !f.disg && !(near && nd < 380 && f.hp > f.def.hp * 0.4)) st = 'spirit';
   // an enemy servant closing on our master: drop everything and go to them (unless this servant is the one at death's door)
   if (clockOn() && m && m.st !== 'dead' && !f.isPlayerMate && st !== 'retreat' && !(f.sealOrder > 0)) {
     var mhT = null, mhD = 650; G.f.forEach(function (e) { if (e.team === f.team || e.def.isMaster || e.st === 'dead' || e.spirit === 2 || pactTeams(e.team, f.team)) return; var d = dist(e, m); if (d < mhD) { mhD = d; mhT = e; } });
@@ -7092,9 +7114,162 @@ function brkAt(x, y, r, dmg, by) {
   if (!MAP.brk || !G.brkGone) return;
   pillarsIn(x - r, y - r, x + r, y + r).forEach(function (p) { if (p.brk !== undefined && !p.gone && Math.hypot(p.x - x, p.y - y) < r + p.r) brkHit(p.brk, dmg, by); });
 }
+/* ---- Jack the Ripper (Fate/strange Fake): A Thousand Faces, From Hell and Natural Born Killers ----
+   A Thousand Faces (skill 'disguise'): in the Grail War he takes the shape of someone he has seen, a passer-by by day (rival AI
+   and auto-aim pass him by, and no one learns where he is) or a rival servant (rivals' War Boards record that servant instead).
+   Striking, being struck, casting, spirit form, an enemy within DISG.near, Caren's stigmata or a level-3 field end it; the first
+   blow from it lands DISG.ambush harder and breaks a guard. In the Arena (and the Quick Grail War) he becomes his opponent and
+   borrows their light attack for tune('fh').mimic seconds (f.mimic).
+   From Hell (NP 'fromhell'): a pseudo-marble laid over the world (G.fh), spreading from where he stood to tune('fh').R over
+   .grow s and lasting .life s. Not a separate layer: anyone can walk out of it. Inside it he is a demon (f.demon: .dmg dealt,
+   .taken taken, .reach on melee) and rivals are slowed (.slow). His own NP does not charge there; instead the bar fills toward
+   Natural Born Killers (per second inside, .rate, and from momentum, .mom). A true reality marble, Rule Breaker, or his death
+   end it; the charge is lost if it fades unused.
+   Natural Born Killers (A.nbk, fired by the NP button inside From Hell with a full bar): a grab; the one he holds is bound for
+   .hold s while demons of his shape ring them and pour light in, then they burst (G.nbk). A master dies outright. Ends From
+   Hell. A miss leaves half the bar. Jack is armored while he holds them. */
+var DISG = { near: 110, fieldLvl: 3, ambush: 1.3 };
+function jackFH(f) { return G.fh && G.fh.owner === f ? G.fh : null; }
+function inFH(o) { var h = G.fh; if (!h || !o || o.st === 'dead') return false; if (MAP.cityW && (o.x >= MAP.cityW) !== (h.x >= MAP.cityW)) return false; if (!!o.inM !== !!h.owner.inM) return false; return Math.hypot(o.x - h.x, o.y - h.y) <= h.r; }
+function fhSlow(f) { var h = G.fh; return h && f.team !== h.owner.team && !pactTeams(f.team, h.owner.team) && inFH(f) ? tune('fh').slow : 1; }
+function fromHell(f, a) {
+  if (G.fh) endFH('again');
+  var T = tune('fh');
+  G.fh = { owner: f, x: f.x, y: f.y, r: 0, R: T.R, t: 0, life: T.life, grow: T.grow };
+  f.mom = 0; f.demon = true;
+  FX.fx('fromHell', f.x, f.y, f); FX.snd('fromHell', f); FX.shake(9); FX.text(f, 'FROM HELL');
+}
+function endFH(why) {
+  var h = G.fh; if (!h) return; var o = h.owner; G.fh = null; o.demon = false;
+  if (why !== 'nbk') o.mom = 0; // an unused Natural Born Killers is lost with the hell
+  FX.fx('fromHellEnd', h.x, h.y, o); if (why !== 'nbk' && why !== 'again') FX.text(o, why === 'broken' ? 'HELL DISPELLED' : why === 'marble' ? 'HELL OVERWRITTEN' : 'HELL FADES');
+}
+function nbkGrab(f, a) {
+  var o = f.foe;
+  if (o && o.st !== 'dead' && dist(f, o) <= a.reach + FR && Math.abs(angDiff(f.face, angTo(f, o))) <= a.arc && !(o.iframes > 0) && roe(f, o) !== 'pact') {
+    var hold = a.hold; setStag(o, hold + 0.25); o.rootT = Math.max(o.rootT || 0, hold + 0.25); o.rootBy = 'jack';
+    G.nbk = { f: f, o: o, t: 0, hold: hold }; f.nbkNow = false;
+    FX.fx('nbk', o.x, o.y, f); FX.snd('nbkRise', o); FX.text(o, 'SEIZED');
+  } else {
+    if (o && o.iframes > 0) hurt(f, o, a, 1); // shows the dodge
+    f.mom = 50; f.nbkNow = false; FX.text(f, 'MISSED');
+  }
+}
+function nbkTick(dt) {
+  var N = G.nbk; if (!N) return; var f = N.f, o = N.o;
+  if (f.st === 'dead' || f.st === 'stag' || o.st === 'dead') { G.nbk = null; if (f.st !== 'dead') { f.mom = 0; FX.text(f, 'THE DEMONS SCATTER'); } FX.fx('nbkBreak', o.x, o.y, f); return; }
+  N.t += dt; o.rootT = Math.max(o.rootT || 0, 0.1);
+  if (N.t < N.hold) return;
+  G.nbk = null; var a = f.A.nbk;
+  if (o.def.isMaster) { FX.text(o, 'TORN APART'); FX.fx('execute', o.x, o.y, o); o.hp = 0; f.stat.dealt += 30; f.stat.hits++; kill(o, true); }
+  else hurt(f, o, a, 1);
+  enemiesOf(f).forEach(function (e) { if (e !== o && Math.hypot(e.x - o.x, e.y - o.y) <= a.blastR + FR) hurt(f, e, { dmg: a.blastDmg, power: 2, stag: 0.5, unblock: true, key: 'nbkBlast', arc: 1 }, 1); });
+  FX.fx('nbkBlast', o.x, o.y, f); FX.snd('nbkBlast', o); FX.shake(16);
+  endFH('nbk');
+}
+function fhTick(dt) {
+  var h = G.fh;
+  if (h) {
+    var o = h.owner; h.t += dt; var k = Math.min(1, h.t / h.grow); h.r = h.R * (1 - Math.pow(1 - k, 2));
+    if (o.st === 'dead') endFH('dead');
+    else if (h.t >= h.life && !(G.nbk && G.nbk.f === o)) endFH('fade');
+    else { o.demon = inFH(o); if (o.demon && !(o.momLockT > G.time)) o.mom = Math.min(100, o.mom + tune('fh').rate * dt); }
+  }
+  nbkTick(dt);
+  // disguises and borrowed shapes
+  for (var i = 0; i < G.f.length; i++) {
+    var f = G.f[i];
+    if (f.mimic && (G.time > f.mimic.until || f.st === 'dead')) { f.mimic = null; FX.fx('unmask', f.x, f.y, f); }
+    if (!f.disg) continue;
+    if (f.st === 'dead' || G.time > f.disg.until || f.spirit) { unDisguise(f, 'fade'); continue; }
+    if (disgSeen(f)) unDisguise(f, 'near');
+  }
+}
+// what sees through the face: an enemy close by, Caren's stigmata, or a strong field he walks into
+function disgSeen(f) {
+  for (var i = 0; i < G.f.length; i++) { var e = G.f[i]; if (e.team === f.team || e.st === 'dead' || e.spirit === 2 || pactTeams(e.team, f.team)) continue; if (sameZone(e, f) && dist(e, f) < DISG.near) return true; if (stigSees(e, f)) return true; }
+  if (G.fields) for (var t in G.fields) { var F = G.fields[t]; if (+t !== f.team && F.lvl >= DISG.fieldLvl && inHomeField(F, f)) return true; }
+  return false;
+}
+function disguise(f, a) {
+  var T = tune('fh');
+  if (!T.disg || G.mode !== 'war' || G.quick) { // the Arena: he becomes his opponent and borrows their light attack
+    var o = f.foe; if (!o || o.st === 'dead') return;
+    f.mimic = { idx: o.idx, id: o.def.id, until: G.time + T.mimic }; FX.fx('disguise', f.x, f.y, f); FX.text(f, o.def.name.split(' ')[0].toUpperCase() + '?');
+    return;
+  }
+  var civ = isDay() && G.civ && G.civ.some(function (c) { return c.on && !c.dead && Math.hypot(c.x - f.x, c.y - f.y) < 1600; });
+  if (civ) { f.disg = { civ: true, as: -1, id: '', at: G.time, until: G.time + T.disg, look: Math.floor(rnd() * 6) }; }
+  else {
+    var B = G.board && G.board[f.team], pool = G.f.filter(function (e) { return e.team !== f.team && !e.def.isMaster && e.st !== 'dead' && !pactTeams(e.team, f.team) && (!B || (B[e.idx] && B[e.idx][1] > 0)); });
+    if (!pool.length) { FX.text(f, 'NO FACE TO TAKE'); f.cd = 1; return; }
+    var e = pool[Math.floor(rnd() * pool.length)];
+    f.disg = { civ: false, as: e.idx, id: e.def.id, at: G.time, until: G.time + T.disg };
+  }
+  FX.fx('disguise', f.x, f.y, f);
+}
+function unDisguise(f, why) { if (!f.disg) return; f.disg = null; FX.fx('unmask', f.x, f.y, f); FX.snd('unmask', f); if (why !== 'fade') FX.text(f, why === 'near' ? 'SEEN THROUGH' : why === 'strike' ? 'THE RIPPER' : 'UNMASKED'); }
+/* ---- hooks into the shared rules ---- */
+var strikeInitJ0 = strikeInit;
+strikeInit = function (f) { var a = f.act; strikeInitJ0.apply(this, arguments); if (!a) return; if (a.kind === 'fromhell') fromHell(f, a); else if (a.kind === 'nbk') nbkGrab(f, a); else if (a.kind === 'disguise') disguise(f, a); };
+var startActJ0 = startAct;
+startAct = function (f, key) {
+  if (f.disg && (key === 'skill' || key === 'np')) { unDisguise(f, 'cast'); if (key === 'skill') return false; }
+  if (key === 'np' && f.A.nbk && jackFH(f)) {
+    if (f.mom < 100 || G.nbk) return false;
+    var np0 = f.A.np; f.A.np = f.A.nbk; f.nbkNow = true; var r;
+    try { r = startActJ0.apply(this, arguments); } finally { f.A.np = np0; }
+    if (!r) f.nbkNow = false; return r;
+  }
+  if (key === 'light' && f.mimic && G.f[f.mimic.idx]) {
+    var src = G.f[f.mimic.idx].A, lt = src.lightSeq ? src.lightSeq[0] : src.light;
+    if (lt && !lt.ammo) { var L0 = f.A.light; f.A.light = lt; try { return startActJ0.apply(this, arguments); } finally { f.A.light = L0; } }
+  }
+  return startActJ0.apply(this, arguments);
+};
+var canNPJ0 = canNP;
+canNP = function (s) { if (jackFH(s)) return true; return canNPJ0.apply(this, arguments); };
+var spendNPJ0 = spendNP;
+spendNP = function (s) { if (s.nbkNow) return; return spendNPJ0.apply(this, arguments); };
+var gainMomJ0 = gainMom;
+gainMom = function (f, v) {
+  if (v > 0 && jackFH(f)) { if (f.demon && !(f.momLockT > G.time) && !G.nbk) f.mom = Math.min(100, f.mom + v * tune('fh').mom); return; }
+  return gainMomJ0.apply(this, arguments);
+};
+var armoredJ0 = armored;
+armored = function (f) { if (G.nbk && G.nbk.f === f) return true; return armoredJ0.apply(this, arguments); };
+var setMarbleJ0 = setMarble;
+setMarble = function () { if (G.fh) endFH('marble'); return setMarbleJ0.apply(this, arguments); };
+var breakFieldJ0 = breakField;
+breakField = function (f, why) { if (why === 'FIELD BROKEN' && jackFH(f)) endFH('broken'); return breakFieldJ0.apply(this, arguments); };
+// AI rivals pass by a face in the crowd
+var roeJ0 = roe;
+roe = function (f, e) { var r = roeJ0.apply(this, arguments); if (r === 'foe' && e.disg && e.disg.civ && G.ai[f.idx] && !(sameZone(f, e) && dist(f, e) < DISG.near)) return 'disguised'; return r; };
+// a rival's War Board writes down the face it saw
+var boardSetJ0 = boardSet;
+boardSet = function (t, e, st, src, x, y) {
+  if (e && e.disg && st === 1 && !e.disg.civ && G.f[e.disg.as] && G.f[e.disg.as].team !== t) { var as = G.f[e.disg.as]; return boardSetJ0.call(this, t, as, st, src, x === undefined ? e.x : x, y === undefined ? e.y : y); }
+  if (e && e.disg && e.disg.civ) return;
+  return boardSetJ0.apply(this, arguments);
+};
+// the AI: Natural Born Killers when the bar is full and the prey is in reach; borrow a shape in the Arena; a face before the hunt in the war
+function jackAi(ai, f, o, d) {
+  if (f.st !== 'idle') return false;
+  if (jackFH(f) && f.mom >= 100 && !G.nbk && d <= f.A.nbk.reach + FR + 10 && o.st !== 'dodge') { f.face = angTo(f, o); press(f, 'np'); ai.cool = 0.8; return true; }
+  if ((!tune('fh').disg || G.mode !== 'war' || G.quick) && f.cd <= 0 && !f.mimic && d < 300 && Math.random() < 0.03) { press(f, 'skill'); ai.cool = 0.4; return true; }
+  return false;
+}
+function jackWar(ai) {
+  var f = ai.f; if (f.A.skill.kind !== 'disguise' || f.disg || f.cd > 0 || f.st !== 'idle' || f.isPlayerMate || !clockOn() || G.clock.final) return;
+  if (G.f.some(function (e) { return e.team !== f.team && e.st !== 'dead' && e.spirit !== 2 && sameZone(e, f) && dist(e, f) < 700; })) return;
+  if (f.spirit === 2) { if (G.time >= (f.spiritCd || 0) && Math.random() < 0.01) press(f, 'spirit'); return; }
+  if (f.spirit === 0 && Math.random() < 0.03) press(f, 'skill');
+}
+var aiWarJ0 = aiWar;
+aiWar = function (ai) { jackWar(ai); return aiWarJ0.apply(this, arguments); };
 function simStep(dt) {
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
-  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.clock) { tpTick(dt); sabTick(dt); } if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt);
+  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.clock) { tpTick(dt); sabTick(dt); } if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt); if (G.fh || G.nbk || G.f.some(function (q) { return q.disg || q.mimic; })) fhTick(dt);
   G.f.forEach(function (f) { if (f.st !== 'dead' && (!f.foe || f.foe.st === 'dead' || G.f.length > 2)) pickTarget(f); });
   turnTick();
   for (var i = 0; i < G.f.length; i++) if (G.ai[i]) { if (G.ai[i].f.trueTeam !== undefined) aiTurned(G.ai[i], dt); else if (G.mode === 'war') aiWar(G.ai[i], dt); else aiTick(G.ai[i], dt); }
@@ -7422,16 +7597,27 @@ var kojirou = mkS('kojirou', 'Sasaki Kojirou', 'Assassin', '#e9b8cc',
   function () { return '<defs>' + grad('ksw', '#f4f8fa', '#aab9c2') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round"><rect x="-14" y="-2.6" width="38" height="5.2" rx="2" fill="#2b2f3a"/><path d="M-10 -2.6 L-6 2.6 M-2 -2.6 L2 2.6 M6 -2.6 L10 2.6 M14 -2.6 L18 2.6" stroke="#8a8f98" stroke-width="1" fill="none"/><circle cx="26" cy="0" r="6" fill="#8a8f98"/><path d="M30 -2.2 L140 -2.8 Q152 -2.8 158 0 L140 2.4 L30 2.2Z" fill="url(#ksw)"/><path d="M32 0 L150 0" stroke="#7d909b" stroke-width="1.1" fill="none"/></g>'; },
   '-18 -10 182 20');
 
+var jack = mkS('jack', 'Jack the Ripper', 'Berserker', '#a3242f',
+  'The Whitechapel murderer as every story told him, which is why he has no single face: our own design draws the shape the stories agree on, a tall figure in a long black greatcoat lined in blood red, a black top hat, a red scarf, white gloves and two long surgical knives.',
+  [['Greatcoat', '#15131a'], ['Lining', '#7a1420'], ['Hat', '#0e0d12'], ['Scarf', '#a3242f'], ['Steel', '#dfe5ea']],
+  ['From above the top hat hides his face: a brim and a crown, nothing more, which is the point.', 'The coat tails and their red lining flare behind him, so the red reads his back.', 'Two thin surgeon’s knives, one in each white glove.'],
+  function () { return HB('jack', { cloak: '#15131a', cw: 22, cl: 34, t1: '#1c1922', t2: '#25212c', sh: '#121016', arm: '#1c1922', skin: '#eceae6', noFace: true,
+    back: '<path d="M-10 -12 Q-30 -9 -36 0 Q-30 9 -10 12 L-14 0Z" fill="#7a1420"/><path d="M-14 -3 Q-30 -6 -40 -10 Q-34 -2 -26 1 Z" fill="#a3242f"/>',
+    torso: '<path d="M4 -12 Q10 0 4 12" stroke="#a3242f" stroke-width="4" fill="none"/><path d="M-2 -15 L-2 15" stroke="#3a3440" stroke-width="1.2" fill="none"/>',
+    hair: '#0e0d12', head: '<circle cx="1" cy="0" r="13.5" fill="#0e0d12"/><circle cx="1" cy="0" r="8.6" fill="#1d1a22"/><path d="M-4 -5 Q1 -8.6 6 -5" stroke="rgba(255,255,255,.22)" stroke-width="1.6" fill="none"/><path d="M-6.5 -6.5 Q1 -10.5 8 -6.5" stroke="#a3242f" stroke-width="1.6" fill="none"/>' }); },
+  function () { return '<defs>' + grad('jkw', '#f4f8fa', '#9eacb6') + '</defs><g stroke="#0b121a" stroke-width="2" stroke-linejoin="round"><rect x="-8" y="-2.6" width="15" height="5.2" rx="2.2" fill="#2a2228"/><rect x="6" y="-4.4" width="2.6" height="8.8" rx="1" fill="#8f99a2"/><path d="M8.6 -2 L40 -2.6 Q47 -1.6 49 0.6 L40 2 L8.6 2Z" fill="url(#jkw)"/><path d="M10 0 L44 0" stroke="#8e9ca6" stroke-width="1" fill="none"/></g>'; },
+  '-12 -8 66 16');
+
 var illya = mkS('illya', 'Illyasviel von Einzbern', 'Master', '#c9b8e0', 'A small girl in a purple winter coat and white hat, long silver hair, red eyes.', [['Coat', '#6e4f8e'], ['Hair', '#eef0f6']], [], function () { return HB('illya', { t1: '#6e4f8e', t2: '#7d5ea0', sh: '#5a3e78', arm: '#6e4f8e', hair: '#eef0f6', skin: '#f8e6dc', shw: 7, mh: true, hl: 'rgba(255,255,255,.7)', over: '<path d="M2 -10 Q-10 -16 -22 -13 Q-32 -8 -34 0 Q-32 8 -22 13 Q-10 16 2 10Z" fill="#eef0f6"/><path d="M-6 -8 Q-18 -10 -29 -4 M-6 0 L-31 0 M-6 8 Q-18 10 -29 4" stroke="#c4c6d4" stroke-width="1.3" fill="none"/>', head: '<circle cx="-0.5" cy="0" r="7.4" fill="#f4f2f8" stroke-width="1.4"/><path d="M-4 -5 Q-1 -7 3 -5" stroke="#d8d4e4" stroke-width="1.4" fill="none"/><circle cx="-7.4" cy="0" r="3.2" fill="#6e4f8e" stroke-width="1"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4" fill="#f4f6fa"><path d="M2 0 L12 -8 L10 -1 L22 0 L10 1 L12 8Z"/><circle cx="16" cy="0" r="1.6" fill="#c43d3d" stroke="none"/></g>'; }, '-2 -10 26 20');
 var sakura = mkS('sakura', 'Sakura Matou', 'Master', '#7a4a8a', 'The Matou heir in a black dress traced with red lines, long purple hair with a red ribbon.', [['Dress', '#1e1626'], ['Lines', '#b3202a'], ['Hair', '#5a3a7a']], [], function () { return HB('sakura', { t1: '#1e1626', t2: '#2a1e34', sh: '#1a1220', arm: '#1e1626', hair: '#5a3a7a', skin: '#f0dcd2', mh: true, hl: 'rgba(220,190,255,.35)', torso: '<path d="M-8 -12 Q0 -4 -8 4 M-6 6 Q2 12 -6 16 M4 -14 Q8 0 4 14" stroke="#b3202a" stroke-width="1.6" fill="none"/>', over: '<path d="M2 -10 Q-10 -15 -20 -12 Q-30 -8 -32 0 Q-30 8 -20 12 Q-10 15 2 10Z" fill="#5a3a7a"/><path d="M-6 -8 Q-17 -9 -27 -3 M-6 0 L-29 0 M-6 8 Q-17 9 -27 3" stroke="#3e2856" stroke-width="1.3" fill="none"/>', head: '<path d="M-2 -9.4 L-6.4 -13 L-6 -8 Z" fill="#c43d3d" stroke-width="1"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><circle cx="8" cy="0" r="7" fill="#1a1020"/><circle cx="8" cy="0" r="7" fill="none" stroke="#b3202a" stroke-width="1.4"/><circle cx="8" cy="0" r="2.4" fill="#b3202a" stroke="none"/></g>'; }, '-2 -9 20 18');
 var tokiomi = mkS('tokiomi', 'Tokiomi Tohsaka', 'Master', '#b8333c', 'Head of the Tohsaka in a deep red suit with a white cravat, brown hair swept back, a cane topped with a great ruby.', [['Suit', '#8a1e2a'], ['Cravat', '#f2ece0'], ['Hair', '#4a2e22']], [], function () { return HB('tokiomi', { t1: '#8a1e2a', t2: '#9c2834', sh: '#6e1620', arm: '#8a1e2a', hair: '#4a2e22', skin: '#e8c8b0', mh: true, fringe: 'none', hl: 'rgba(255,220,190,.3)', torso: '<path d="M6 -5 L12 0 L6 5 Z" fill="#f2ece0" stroke="#0b121a" stroke-width="1"/><path d="M-4 -13 L-4 13" stroke="#c9a24a" stroke-width="1.2"/>', strands: '<path d="M-8 -6 Q-2 -7.5 4 -6 M-8 0 L5 0 M-8 6 Q-2 7.5 4 6" stroke="#2e1c14" stroke-width="1.1" fill="none"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><path d="M-4 0 L30 0" stroke="#2a1a14" stroke-width="3"/><path d="M27 -2 L31 -2 L31 2 L27 2Z" fill="#c9a24a"/><path d="M31 0 L36 -5 L41 0 L36 5Z" fill="#e0243a"/><path d="M34 -2 L37 -3" stroke="#ffb0b8" stroke-width="1"/></g>'; }, '-6 -8 50 16');
 var kuzuki = mkS('kuzuki', 'Souichirou Kuzuki', 'Master', '#5b6b7c', 'A quiet teacher in a dark grey suit and tie, short black hair and thin glasses. He fights bare-handed.', [['Suit', '#2e343c'], ['Tie', '#5b6b7c'], ['Hair', '#141416']], [], function () { return HB('kuzuki', { t1: '#2e343c', t2: '#3a414a', sh: '#262b32', arm: '#2e343c', hair: '#141416', skin: '#e0c4a8', mh: true, fringe: 'M4 -8.8 Q8.6 -6.8 9.2 -3.4 Q8.6 0 9.2 3.4 Q8.6 6.8 4 8.8Z', torso: '<path d="M6 -2 L13 0 L6 2 Z" fill="#5b6b7c" stroke="#0b121a" stroke-width=".8"/><path d="M2 -10 L8 -3 M2 10 L8 3" stroke="#e6e8ea" stroke-width="1.4"/>', strands: '<path d="M11.2 -4.8 L13.6 -4.8 L13.6 -1.4 L11.2 -1.4Z M11.2 1.4 L13.6 1.4 L13.6 4.8 L11.2 4.8Z" fill="rgba(200,225,245,.55)" stroke="#101214" stroke-width=".7"/><path d="M12.4 -1.4 L12.4 1.4" stroke="#101214" stroke-width=".7"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><circle cx="4" cy="0" r="5" fill="#e0c4a8"/></g>'; }, '-2 -6 12 12');
 var caren = mkS('caren', 'Caren Hortensia', 'Master', '#e8e4ec', 'A slight priestess of the Church in a dark habit with white trim, shoulder-length white hair, and the red Shroud of Magdalene drifting around her like a dancer\u2019s ribbon.', [['Habit', '#1e1a24'], ['Trim', '#e8e4ec'], ['Hair', '#f0f1f5'], ['Shroud', '#c8283a']], [], function () { return HB('caren', { t1: '#1e1a24', t2: '#2a2532', sh: '#16131b', arm: '#1e1a24', hair: '#f0f1f5', skin: '#f6e8e2', shw: 7, mh: true, hl: 'rgba(255,255,255,.7)', torso: '<path d="M2 -9 Q8 0 2 9" stroke="#e8e4ec" stroke-width="2.2" fill="none"/><path d="M-6 -1.6 L6 -1.6 M-1.6 -6 L-1.6 6" stroke="#c9a24a" stroke-width="1.6"/><path d="M-12 -13 L-12 13" stroke="#e8e4ec" stroke-width="1"/>', over: '<path d="M2 -10 Q-8 -14 -16 -11 Q-22 -6 -22 0 Q-22 6 -16 11 Q-8 14 2 10Z" fill="#f0f1f5"/><path d="M-4 -7 Q-12 -8 -18 -4 M-4 0 L-19 0 M-4 7 Q-12 8 -18 4" stroke="#c9ccd6" stroke-width="1.1" fill="none"/>' }); }, function () { return '<g></g>'; }, '-2 -4 8 8');
 var ryuunosuke = mkS('ryuunosuke', 'Ryuunosuke Uryuu', 'Master', '#e07a3a', 'A lanky young man with messy ginger hair, a dark jacket open over a pale shirt, a thin chain at his neck and a kitchen knife held loosely, as if he had forgotten it.', [['Jacket', '#232a3a'], ['Shirt', '#d9d4c8'], ['Hair', '#d9773a'], ['Knife', '#cfd6dc']], [], function () { return HB('ryuunosuke', { t1: '#232a3a', t2: '#2e3648', sh: '#1a2030', arm: '#232a3a', hair: '#d9773a', skin: '#efd3bd', mh: true, hl: 'rgba(255,220,180,.35)', fringe: 'M3.4 -9 Q8.8 -8 9.6 -4.4 L7.6 -3 L9.8 -0.8 L7.6 1.2 L9.6 3.6 Q8.8 7.8 3.4 9Z', torso: '<path d="M0 -8 L9 -3 L9 3 L0 8 Z" fill="#d9d4c8" stroke="#0b121a" stroke-width=".8"/><path d="M4 -5 Q9 0 4 5" stroke="#b8bcc4" stroke-width="1" fill="none"/>', strands: '<path d="M-8 -7 L-11 -9 M-6 -3 L-10 -4 M-6 3 L-10 4 M-8 7 L-11 9" stroke="#b05a26" stroke-width="1.6" fill="none"/>' }); }, function () { return '<defs>' + grad('rkn', '#f2f4f6', '#8a949e') + '</defs><g stroke="#0b121a" stroke-width="1.5" stroke-linejoin="round"><rect x="-6" y="-2.4" width="13" height="4.8" rx="1.6" fill="#5a3a24"/><path d="M7 -3.4 L32 -1.6 Q38 0 32 2.2 L7 3.4 Z" fill="url(#rkn)"/></g>'; }, '-8 -6 48 12');
-return { ryuunosuke: ryuunosuke, caren: caren, tokiomi: tokiomi, kuzuki: kuzuki, illya: illya, sakura: sakura, rin: rin, kiritsugu: kiritsugu, shirou: shirou, kayneth: kayneth, kirei: kirei, waver: waver, irisviel: irisviel, kariya: kariya, richard: richard, emiya: emiya, cid: cid, leonidas: leonidas, atalanta: atalanta, heracles: heracles, hassan: hassan, caerwyn: caerwyn, diarmuid: diarmuid, cu: cu, gilgamesh: gilgamesh, iskandar: iskandar, gilles: gilles, lancelot: lancelot, medusa: medusa, medea: medea, kojirou: kojirou };
+return { jack: jack, ryuunosuke: ryuunosuke, caren: caren, tokiomi: tokiomi, kuzuki: kuzuki, illya: illya, sakura: sakura, rin: rin, kiritsugu: kiritsugu, shirou: shirou, kayneth: kayneth, kirei: kirei, waver: waver, irisviel: irisviel, kariya: kariya, richard: richard, emiya: emiya, cid: cid, leonidas: leonidas, atalanta: atalanta, heracles: heracles, hassan: hassan, caerwyn: caerwyn, diarmuid: diarmuid, cu: cu, gilgamesh: gilgamesh, iskandar: iskandar, gilles: gilles, lancelot: lancelot, medusa: medusa, medea: medea, kojirou: kojirou };
 })();
 
-var GRIP = { ryuunosuke: { x: 20, y: 8, k: 0.95 }, caren: { x: 18, y: 8, k: 0.8 }, kiritsugu_knife: { x: 22, y: 8, k: 1 }, tokiomi: { x: 22, y: 9, k: 1 }, kuzuki: { x: 22, y: 8, k: 1 }, illya: { x: 26, y: 8, k: 0.9 }, sakura: { x: 26, y: 8, k: 0.8 }, rin: { x: 26, y: 8, k: 0.8 }, kiritsugu: { x: 22, y: 8, k: 1 }, shirou: { x: 22, y: 8, k: 1 }, kayneth: { x: 26, y: 8, k: 0.8 }, kirei: { x: 20, y: 8, k: 1 }, waver: { x: 24, y: 8, k: 0.9 }, irisviel: { x: 26, y: 8, k: 0.9 }, kariya: { x: 26, y: 8, k: 0.9 }, richard: { x: 22, y: 9, k: 1.2 }, emiya: { x: 22, y: 10, k: 0.95, twin: true }, emiya_bow: { x: 22, y: 0, k: 1.0 }, cid: { x: 22, y: 9, k: 1.2 }, leonidas: { x: 24, y: 10, k: 1 }, atalanta: { x: 20, y: 0, k: 1.1 }, heracles: { x: 26, y: 16, k: 1.55 }, hassan: { x: 24, y: 9, k: 1.1 }, caerwyn: { x: 22, y: 9, k: 1.2 }, diarmuid: { x: 20, y: 9, k: 1, pair: 'diarmuid_yellow' }, cu: { x: 20, y: 9, k: 0.95 }, gilgamesh: { x: 26, y: -10, k: 0.9 }, iskandar: { x: 22, y: 9, k: 1.2 }, gilles: { x: 22, y: 7, k: 1.05 }, lancelot: { x: 28, y: 0, k: 1.1 }, lancelot_sword: { x: 22, y: 9, k: 1.15 }, lancelot_spear: { x: 24, y: 10, k: 1.0 }, lancelot_hammer: { x: 24, y: 12, k: 1.15 }, lancelot_gun: { x: 14, y: 2, k: 1.0 }, lancelot_mp5: { x: 6, y: 2, k: 1.0 }, lancelot_shotgun: { x: 8, y: 2, k: 1.0 }, medusa: { x: 20, y: 9, k: 1.0 }, medea: { x: 18, y: 10, k: 1.0 }, kojirou: { x: 20, y: 9, k: 1.0 } };
+var GRIP = { jack: { x: 22, y: 9, k: 0.95, twin: true }, ryuunosuke: { x: 20, y: 8, k: 0.95 }, caren: { x: 18, y: 8, k: 0.8 }, kiritsugu_knife: { x: 22, y: 8, k: 1 }, tokiomi: { x: 22, y: 9, k: 1 }, kuzuki: { x: 22, y: 8, k: 1 }, illya: { x: 26, y: 8, k: 0.9 }, sakura: { x: 26, y: 8, k: 0.8 }, rin: { x: 26, y: 8, k: 0.8 }, kiritsugu: { x: 22, y: 8, k: 1 }, shirou: { x: 22, y: 8, k: 1 }, kayneth: { x: 26, y: 8, k: 0.8 }, kirei: { x: 20, y: 8, k: 1 }, waver: { x: 24, y: 8, k: 0.9 }, irisviel: { x: 26, y: 8, k: 0.9 }, kariya: { x: 26, y: 8, k: 0.9 }, richard: { x: 22, y: 9, k: 1.2 }, emiya: { x: 22, y: 10, k: 0.95, twin: true }, emiya_bow: { x: 22, y: 0, k: 1.0 }, cid: { x: 22, y: 9, k: 1.2 }, leonidas: { x: 24, y: 10, k: 1 }, atalanta: { x: 20, y: 0, k: 1.1 }, heracles: { x: 26, y: 16, k: 1.55 }, hassan: { x: 24, y: 9, k: 1.1 }, caerwyn: { x: 22, y: 9, k: 1.2 }, diarmuid: { x: 20, y: 9, k: 1, pair: 'diarmuid_yellow' }, cu: { x: 20, y: 9, k: 0.95 }, gilgamesh: { x: 26, y: -10, k: 0.9 }, iskandar: { x: 22, y: 9, k: 1.2 }, gilles: { x: 22, y: 7, k: 1.05 }, lancelot: { x: 28, y: 0, k: 1.1 }, lancelot_sword: { x: 22, y: 9, k: 1.15 }, lancelot_spear: { x: 24, y: 10, k: 1.0 }, lancelot_hammer: { x: 24, y: 12, k: 1.15 }, lancelot_gun: { x: 14, y: 2, k: 1.0 }, lancelot_mp5: { x: 6, y: 2, k: 1.0 }, lancelot_shotgun: { x: 8, y: 2, k: 1.0 }, medusa: { x: 20, y: 9, k: 1.0 }, medea: { x: 18, y: 10, k: 1.0 }, kojirou: { x: 20, y: 9, k: 1.0 } };
 var THUMBN = 0;
 function thumb(id, w) {
   var s = SPR[id], g = GRIP[id], wp = s.weapon(), inner = s.body();
@@ -13691,6 +13877,261 @@ SND.horrorRise = function (o, out, t) { noise(o, out, t, 'bandpass', 300, 1400, 
 SND.horrorSlam = function (o, out, t) { SB.quake(o, out, t, 0.8); noise(o, out, t + 0.02, 'highpass', 1800, 6000, 0.5, 0.45, 0.003, 1.5); noise(o, out, t + 0.1, 'bandpass', 600, 2400, 0.6, 0.3, 0.02, 2); };
 SND.horrorHurt = function (o, out, t) { noise(o, out, t, 'bandpass', 500, 220, 0.25, 0.4, 0.005, 3); tone(o, out, t, 'sawtooth', 160, 90, 0.3, 0.12, 0.01); };
 SND.horrorDie = function (o, out, t) { SB.roar(o, out, t, 0.4); SB.dark(o, out, t + 0.4, 0.5); noise(o, out, t + 0.3, 'lowpass', 1200, 100, 2.5, 0.6, 0.1, 1); bass(o, out, t + 0.5, 50, 20, 2, 0.9, 1.1); };
+/* ---- Jack the Ripper, drawn and heard (engine in 75-jack) ----
+   The demon he becomes inside From Hell is its own sprite ('jack_demon', swapped in while f.demon so the animation layer moves
+   it like anyone else). A disguise is drawn for rivals as the face they see (a passer-by, or the servant he copied) and for his
+   own side as Jack with a shimmer; the Arena's borrowed shape is drawn for everyone. From Hell is a spreading ground of black
+   rock veined with burning blood; Natural Born Killers rings its prey with demons of his shape that pour red light in. The hell
+   opens with a woman's wail rising from below (SND.fromHell), and moans while it stands. ---- */
+var JK = { fade: null, lastR: 0, moanT: 0, told: false, veinKey: '', veins: null };
+function jkGrad(id, a, b) { return '<linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient>'; }
+function jkRnd(i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+/* ---- the demon: hulking, horned, black with red cracks, claws for hands ---- */
+var JACK_DEMON = {
+  body: function () {
+    return '<defs>' + jkGrad('jdm', '#5e1c24', '#100407') + '</defs><g transform="scale(1.3)" stroke="#4a0a12" stroke-width="2" stroke-linejoin="round">' +
+      '<path d="M-4 -30 Q-34 -34 -50 -18 Q-40 -10 -48 -4 Q-38 0 -48 4 Q-40 10 -50 18 Q-34 34 -4 30Z" fill="#14070a"/>' +
+      '<path d="M-14 -16 L-36 -24 L-20 -9Z M-18 -3 L-42 0 L-18 3Z M-14 16 L-36 24 L-20 9Z" fill="#2a0c11"/>' +
+      '<path d="M2 -25 L30 -17 L31 -8 L0 -12Z" fill="#1a080c"/><path d="M2 25 L30 17 L31 8 L0 12Z" fill="#1a080c"/>' +
+      '<circle cx="31" cy="-12.5" r="5" fill="#1a080c"/><circle cx="31" cy="12.5" r="5" fill="#1a080c"/>' +
+      '<ellipse cx="0" cy="0" rx="18" ry="28" fill="url(#jdm)"/>' +
+      '<path d="M-6 -30 L6 -23 L-8 -19Z M-6 30 L6 23 L-8 19Z" fill="#2a0c11"/>' +
+      '<ellipse cx="0" cy="-22" rx="10" ry="7" fill="#1e090d"/><ellipse cx="0" cy="22" rx="10" ry="7" fill="#1e090d"/>' +
+      '<path d="M-9 -17 L-3 -7 L-8 2 L-1 10 L-5 19 M7 -13 L11 -3 L6 7 L9 14" stroke="#ff3a24" stroke-width="1.7" fill="none"/>' +
+      '<path d="M-9 -17 L-3 -7 L-8 2 L-1 10 L-5 19 M7 -13 L11 -3 L6 7 L9 14" stroke="#ffd08a" stroke-width=".6" fill="none"/>' +
+      '<path d="M0 -7 Q-14 -16 -28 -24 Q-17 -9 -3 -3Z" fill="#6a2a2e"/><path d="M0 7 Q-14 16 -28 24 Q-17 9 -3 3Z" fill="#6a2a2e"/>' +
+      '<circle cx="3" cy="0" r="10.5" fill="#2a0a10"/><path d="M5 -9 Q14 -6 15 0 Q14 6 5 9" fill="#1c080d"/>' +
+      '<path d="M9 -4.4 L13.6 -3 M9 4.4 L13.6 3" stroke="#ff4a30" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M9 -4.4 L13.6 -3 M9 4.4 L13.6 3" stroke="#ffe0a0" stroke-width=".9" fill="none" stroke-linecap="round"/></g>';
+  },
+  weapon: function () {
+    return '<defs>' + jkGrad('jcl', '#f2e8e6', '#7a6a6c') + '</defs><g stroke="#050203" stroke-width="1.6" stroke-linejoin="round">' +
+      '<path d="M-2 -4 Q16 -13 36 -10 Q18 -6 0 -1Z" fill="url(#jcl)"/><path d="M-2 -1 Q18 -3 42 0 Q18 3 -2 1Z" fill="url(#jcl)"/><path d="M-2 4 Q16 13 36 10 Q18 6 0 1Z" fill="url(#jcl)"/>' +
+      '<path d="M2 -6 L4 6" stroke="#1a080c" stroke-width="5"/></g>';
+  },
+  wvb: '-6 -14 50 28'
+};
+IMG.jack_demon = { body: mkImg(JACK_DEMON.body(), '-66 -66 132 132'), weapon: mkImg(JACK_DEMON.weapon(), JACK_DEMON.wvb) };
+GRIP.jack_demon = { x: 36, y: 16, k: 1.35, twin: true };
+function jkDemonDef(d) { if (!d._demon) { d._demon = Object.create(d); d._demon.id = 'jack_demon'; } return d._demon; }
+/* ---- a passer-by, for rivals who see Jack in the crowd ---- */
+function jkCiv(g, f) {
+  var now = G.time, mv = Math.hypot(f.inp ? f.inp.mx : 0, f.inp ? f.inp.my : 0) > 0.2, a = f.face, id = (f.disg.look || 0) + 3, bob = mv ? Math.sin(now * 9 + id) * 1.2 : 0;
+  var sh = CIV_SHIRT[id % CIV_SHIRT.length], sk = CIV_SKIN[id % CIV_SKIN.length], sw = mv ? Math.sin(now * 8 + id) * 4 : 0;
+  g.save(); g.translate(f.x, f.y);
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(3, 5, 13, 10, 0, 0, 6.283); g.fill();
+  g.rotate(a); g.strokeStyle = '#0b121a'; g.lineWidth = 1.6;
+  g.fillStyle = sh; g.beginPath(); g.moveTo(2, -10); g.lineTo(14 + sw * 0.6, -9); g.lineTo(14 + sw * 0.6, -5); g.lineTo(2, -6); g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(2, 10); g.lineTo(14 - sw * 0.6, 9); g.lineTo(14 - sw * 0.6, 5); g.lineTo(2, 6); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = sk; g.beginPath(); g.arc(15 + sw * 0.6, -7, 2.6, 0, 6.283); g.arc(15 - sw * 0.6, 7, 2.6, 0, 6.283); g.fill();
+  g.fillStyle = sh; g.beginPath(); g.ellipse(bob * 0.3, 0, 10, 16, 0, 0, 6.283); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(bob * 0.3 + 2, 0, 6, 11, 0, 0, 6.283); g.fill();
+  g.fillStyle = sk; g.beginPath(); g.ellipse(7, 0, 4, 5.4, 0, 0, 6.283); g.fill();
+  g.fillStyle = CIV_HAIR[(id * 7) % CIV_HAIR.length]; g.beginPath(); g.arc(0.5, 0, 7.6, 0, 6.283); g.fill(); g.stroke();
+  g.restore();
+}
+var drawFighterJ0 = drawFighter;
+drawFighter = function (f) {
+  var me = G && G.f[MEI], ally = !!(me && (f.team === me.team || pactTeams(f.team, me.team)));
+  if (f.disg && f.disg.civ && !ally && f.st !== 'dead') { jkCiv(ctx, f); return; }
+  var d0 = f.def, sw = null;
+  if (f.demon && f.st !== 'dead') sw = jkDemonDef(d0);
+  else if (f.mimic && G.f[f.mimic.idx]) sw = G.f[f.mimic.idx].def;
+  else if (f.disg && !f.disg.civ && !ally && G.f[f.disg.as]) sw = G.f[f.disg.as].def;
+  if (sw) { f.def = sw; try { drawFighterJ0.apply(this, arguments); } finally { f.def = d0; } }
+  else drawFighterJ0.apply(this, arguments);
+  // his own side sees through it: a faint shimmer, and the face he wears
+  if (f.disg && ally && f.st !== 'dead') {
+    ctx.save(); ctx.globalAlpha = 0.45 + 0.25 * Math.sin(G.time * 5); ctx.strokeStyle = '#d9c8e8'; ctx.lineWidth = 2; ctx.setLineDash([3, 6]); ctx.lineDashOffset = -G.time * 18;
+    ctx.beginPath(); ctx.arc(f.x, f.y, FR + 9, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    if (f === me) { ctx.font = '700 12px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#e6d8f2'; ctx.fillText('AS ' + (f.disg.civ ? 'A PASSER-BY' : (G.f[f.disg.as] ? G.f[f.disg.as].def.name.split(' ')[0].toUpperCase() : 'SOMEONE')) + ' · ' + Math.max(0, Math.ceil(f.disg.until - G.time)), f.x, f.y - FR - 34); }
+    ctx.restore();
+  }
+  if (f.mimic && f.st !== 'dead') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + 0.2 * Math.sin(G.time * 13); ctx.strokeStyle = '#ff3a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x + (Math.random() - 0.5) * 3, f.y + (Math.random() - 0.5) * 3, FR + 3, 0, 6.283); ctx.stroke(); ctx.restore(); }
+};
+/* ---- From Hell on the ground ---- */
+function jkVeins(h) {
+  var key = Math.round(h.x) + ',' + Math.round(h.y); if (JK.veinKey === key && JK.veins) return JK.veins;
+  var V = [], s = Math.round(h.x * 7 + h.y * 13);
+  for (var i = 0; i < 15; i++) {
+    var a = i * 0.419 + jkRnd(s + i) * 0.35, pts = [[0, 0]], r = 0, aa = a;
+    while (r < h.R) { r += 40 + jkRnd(s + i * 31 + r) * 60; aa += (jkRnd(s + i * 17 + r) - 0.5) * 0.5; pts.push([Math.cos(aa) * r, Math.sin(aa) * r]); }
+    V.push({ pts: pts, w: 1 + jkRnd(s + i * 3) * 1.6 });
+    if (jkRnd(s + i * 5) < 0.7) { var bi = 2 + Math.floor(jkRnd(s + i * 9) * (pts.length - 3)), b0 = pts[Math.min(bi, pts.length - 1)], ba = aa + (jkRnd(s + i) < 0.5 ? 0.8 : -0.8), bp = [b0.slice()], br = Math.hypot(b0[0], b0[1]); for (var k = 0; k < 3; k++) { br += 40; bp.push([b0[0] + Math.cos(ba) * 50 * (k + 1), b0[1] + Math.sin(ba) * 50 * (k + 1)]); } V.push({ pts: bp, w: 0.8 }); }
+  }
+  JK.veinKey = key; JK.veins = V; return V;
+}
+function jkHell(g, h, r, life, al) {
+  var x = h.x, y = h.y, t = G.time, V = jkVeins(h);
+  g.save(); g.globalAlpha = al;
+  g.beginPath(); for (var i = 0; i <= 72; i++) { var a = i / 72 * 6.283, rr = r * (1 + 0.035 * Math.sin(a * 7 + t * 0.8) + 0.02 * Math.sin(a * 13 - t)); if (i) g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else g.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(6,1,2,.94)'); gr.addColorStop(0.65, 'rgba(22,4,7,.9)'); gr.addColorStop(0.92, 'rgba(70,6,14,.85)'); gr.addColorStop(1, 'rgba(120,12,20,.5)');
+  g.fillStyle = gr; g.fill(); g.save(); g.clip();
+  // pools of molten blood
+  for (var p = 0; p < 9; p++) { var pa = jkRnd(p * 3 + x) * 6.283, pd = jkRnd(p * 7 + y) * h.R * 0.85; if (pd > r - 20) continue; var px = x + Math.cos(pa) * pd, py = y + Math.sin(pa) * pd, pr = 18 + jkRnd(p) * 26, pg = g.createRadialGradient(px, py, 1, px, py, pr); pg.addColorStop(0, 'rgba(255,140,60,' + (0.55 + 0.25 * Math.sin(t * 2 + p)) + ')'); pg.addColorStop(0.5, 'rgba(190,20,24,.5)'); pg.addColorStop(1, 'rgba(90,0,10,0)'); g.fillStyle = pg; g.beginPath(); g.ellipse(px, py, pr, pr * 0.7, pa, 0, 6.283); g.fill(); }
+  // the veins: a dim red bed and a burning core, pulsing outward
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  V.forEach(function (v, vi) {
+    g.beginPath(); var any = false; for (var k = 0; k < v.pts.length; k++) { var q = v.pts[k]; if (Math.hypot(q[0], q[1]) > r) break; if (k) g.lineTo(x + q[0], y + q[1]); else g.moveTo(x + q[0], y + q[1]); any = true; }
+    if (!any) return; var pu = 0.55 + 0.45 * Math.sin(t * 3 - vi * 0.7);
+    g.strokeStyle = 'rgba(150,10,20,' + (0.38 * pu) + ')'; g.lineWidth = 7 * v.w; g.stroke();
+    g.strokeStyle = 'rgba(255,70,30,' + (0.62 * pu) + ')'; g.lineWidth = 2.2 * v.w; g.stroke();
+    g.strokeStyle = 'rgba(255,210,140,' + (0.6 * pu) + ')'; g.lineWidth = 0.8; g.stroke();
+  });
+  // embers drifting up
+  g.globalCompositeOperation = 'lighter';
+  for (var e = 0; e < 40; e++) { var ea = jkRnd(e * 11 + 5) * 6.283, ed = Math.sqrt(jkRnd(e * 13 + 1)) * r, ph = (t * (0.25 + jkRnd(e) * 0.3) + jkRnd(e * 2)) % 1, ex = x + Math.cos(ea) * ed + Math.sin(t + e) * 6, ey = y + Math.sin(ea) * ed - ph * 60; g.fillStyle = 'rgba(255,' + (90 + Math.round(jkRnd(e) * 100)) + ',40,' + (0.8 * (1 - ph)) + ')'; g.beginPath(); g.arc(ex, ey, 1.4 + jkRnd(e * 3) * 1.8, 0, 6.283); g.fill(); }
+  g.restore();
+  // the edge: burning while it spreads, a slow red pulse after
+  var grow = h.t < h.grow; g.globalCompositeOperation = 'lighter';
+  g.strokeStyle = grow ? 'rgba(255,60,30,.75)' : 'rgba(170,20,30,' + (0.35 + 0.2 * Math.sin(t * 2.5)) + ')'; g.lineWidth = grow ? 12 : 4;
+  g.beginPath(); g.arc(x, y, r, 0, 6.283); g.stroke();
+  if (grow) { g.strokeStyle = 'rgba(255,200,120,.6)'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r - 3, 0, 6.283); g.stroke(); }
+  g.restore();
+  if (grow && Math.random() < 0.6) { var sa = Math.random() * 6.283; puffAt(x + Math.cos(sa) * r, y + Math.sin(sa) * r, '20,6,8', 22, 0.9, Math.cos(sa) * 40, Math.sin(sa) * 40 - 10, 0.5); }
+  else if (!grow && Math.random() < 0.12) { var sb = Math.random() * 6.283; puffAt(x + Math.cos(sb) * r, y + Math.sin(sb) * r, '18,6,8', 18, 1.4, 0, -14, 0.35); }
+}
+var drawGroundFxJ0 = drawGroundFx;
+drawGroundFx = function (g) {
+  drawGroundFxJ0.apply(this, arguments);
+  var h = G && G.fh;
+  if (h) { JK.lastR = h.r; JK.lastH = { x: h.x, y: h.y, R: h.R, t: h.t, grow: h.grow }; var lf = h.life - h.t, al = lf < 1.2 ? Math.max(0, lf / 1.2) : 1; jkHell(g, h, Math.max(4, h.r), h.life, al);
+    // the hell moans while it stands, to anyone near
+    var me = G.f[MEI]; if (me && Math.hypot(me.x - h.x, me.y - h.y) < h.R + 500 && performance.now() > JK.moanT) { JK.moanT = performance.now() + 4200 + Math.random() * 2600; FX.snd('fhMoan', { x: h.x, y: h.y, idx: -3 }); } }
+  else if (JK.fade) { var p = (performance.now() - JK.fade.t0) / 1400; if (p >= 1) JK.fade = null; else jkHell(g, JK.fade.h, JK.fade.r * (1 - p * 0.15), 1, 1 - p); }
+};
+/* ---- the demons of Natural Born Killers, ringing the one he holds ---- */
+function jkGhosts(g, N) {
+  var o = N.o, f = N.f, n = 7, p = N.t / N.hold, fin = clamp(p / 0.35, 0, 1), I = IMG.jack_demon && IMG.jack_demon.body, t = G.time;
+  g.save();
+  for (var i = 0; i < n; i++) {
+    var a = i / n * 6.283 + t * 0.35, gx = o.x + Math.cos(a) * 125, gy = o.y + Math.sin(a) * 125, fa = Math.atan2(o.y - gy, o.x - gx);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.55 * fin;
+    var hg = g.createRadialGradient(gx, gy, 2, gx, gy, 46); hg.addColorStop(0, 'rgba(255,40,40,.75)'); hg.addColorStop(1, 'rgba(120,0,10,0)'); g.fillStyle = hg; g.beginPath(); g.arc(gx, gy, 46, 0, 6.283); g.fill();
+    if (I && weaponOK(I)) { g.save(); g.translate(gx, gy); g.rotate(fa); g.globalAlpha = 0.75 * fin; g.drawImage(I.im, I.x * 0.9, I.y * 0.9, I.w * 0.9, I.h * 0.9); g.restore(); }
+    if (p > 0.35) { // the beams: thin and flickering, then a burning line
+      var bp = clamp((p - 0.35) / 0.65, 0, 1), fl = 0.7 + 0.3 * Math.random(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; g.lineCap = 'round';
+      g.strokeStyle = 'rgba(255,30,40,' + (0.35 + 0.45 * bp) * fl + ')'; g.lineWidth = 2 + 9 * bp; g.beginPath(); g.moveTo(gx + Math.cos(fa) * 20, gy + Math.sin(fa) * 20); g.lineTo(o.x, o.y); g.stroke();
+      g.strokeStyle = 'rgba(255,230,200,' + (0.25 + 0.6 * bp) * fl + ')'; g.lineWidth = 1 + 3 * bp; g.stroke();
+    }
+  }
+  if (p > 0.35) { var cp = clamp((p - 0.35) / 0.65, 0, 1); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; var cg = g.createRadialGradient(o.x, o.y, 2, o.x, o.y, 30 + 40 * cp); cg.addColorStop(0, 'rgba(255,240,220,' + (0.5 + 0.5 * cp) + ')'); cg.addColorStop(0.4, 'rgba(255,60,40,' + 0.6 * cp + ')'); cg.addColorStop(1, 'rgba(160,0,20,0)'); g.fillStyle = cg; g.beginPath(); g.arc(o.x, o.y, 30 + 40 * cp, 0, 6.283); g.fill(); }
+  g.restore();
+}
+var drawFighterFxJ0 = drawFighterFx;
+drawFighterFx = function (g, f) {
+  drawFighterFxJ0.apply(this, arguments);
+  if (f.demon && f.st !== 'dead') { // a red heat around the demon, and smoke curling off it
+    g.save(); g.globalCompositeOperation = 'lighter'; var dg = g.createRadialGradient(f.x, f.y, 10, f.x, f.y, 62); dg.addColorStop(0, 'rgba(180,20,24,.28)'); dg.addColorStop(1, 'rgba(120,0,10,0)'); g.fillStyle = dg; g.beginPath(); g.arc(f.x, f.y, 62, 0, 6.283); g.fill(); g.restore();
+    if (Math.random() < 0.25) puffAt(f.x + (Math.random() - 0.5) * 40, f.y + (Math.random() - 0.5) * 40, '16,4,6', 12, 0.8, 0, -18, 0.4);
+  }
+  if (G.nbk && G.nbk.o === f) jkGhosts(g, G.nbk);
+};
+/* ---- moments ---- */
+var fxJ0 = FX.fx;
+FX.fx = function (name, x, y, f) {
+  if (name === 'fromHell') { ringFx(x, y, 10, 260, '#ff3a24', 0.7, 8); ringFx(x, y, 10, 420, '#7a0a14', 1.1, 5, 0.12); burst(x, y, 30, '#ff5a30', 260, 0.8); for (var i = 0; i < 14; i++) { var a = i * 0.449; puffAt(x + Math.cos(a) * 30, y + Math.sin(a) * 30, '18,4,6', 30, 1.2, Math.cos(a) * 120, Math.sin(a) * 120, 0.6); }
+    vfx(0.5, function (g, p) { g.save(); g.globalCompositeOperation = 'lighter'; var fg = g.createRadialGradient(x, y, 4, x, y, 180); fg.addColorStop(0, 'rgba(255,80,50,' + 0.7 * (1 - p) + ')'); fg.addColorStop(1, 'rgba(120,0,10,0)'); g.fillStyle = fg; g.beginPath(); g.arc(x, y, 180, 0, 6.283); g.fill(); g.restore(); });
+    if (f && f === G.f[MEI] && !JK.told) { JK.told = true; setTimeout(function () { if (G && G.fh) FX.banner('Natural Born Killers', 'Fight inside the hell to fill your bar again, then press NP to grab', f); }, 1400); }
+    return; }
+  if (name === 'fromHellEnd') { if (JK.lastH) JK.fade = { h: JK.lastH, r: JK.lastR, t0: performance.now() }; ringFx(x, y, JK.lastR * 0.9, JK.lastR * 1.05, '#7a0a14', 0.8, 4); return; }
+  if (name === 'nbk') { var N = G.nbk; if (N) for (var j = 0; j < 7; j++) { var ga = j / 7 * 6.283; puffAt(x + Math.cos(ga) * 125, y + Math.sin(ga) * 125, '30,6,10', 26, 0.9, 0, -10, 0.55); } return; }
+  if (name === 'nbkBlast') { ringFx(x, y, 10, 230, '#fff0e0', 0.35, 10); ringFx(x, y, 10, 300, '#ff3a24', 0.6, 7, 0.05); ringFx(x, y, 10, 380, '#7a0a14', 0.9, 4, 0.12); burst(x, y, 44, '#ff6a30', 380, 0.9); burst(x, y, 20, '#fff0d0', 240, 0.5);
+    if (typeof rocks === 'function') rocks(x, y, 14, 300, '#2a1014', 6); decal('crater', x, y, { life: 12, r: 70 }); decal('scorch', x, y, { life: 12, r: 110 });
+    vfx(0.4, function (g, p) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,235,220,' + (0.85 * (1 - p)) + ')'; g.beginPath(); g.arc(x, y, 90 + 80 * p, 0, 6.283); g.fill(); g.restore(); });
+    for (var k = 0; k < 10; k++) { var ka = k * 0.628; puffAt(x + Math.cos(ka) * 40, y + Math.sin(ka) * 40, '26,8,10', 34, 1.4, Math.cos(ka) * 160, Math.sin(ka) * 160, 0.6); } return; }
+  if (name === 'nbkBreak') { for (var b = 0; b < 7; b++) { var bb = b / 7 * 6.283; puffAt(x + Math.cos(bb) * 125, y + Math.sin(bb) * 125, '30,6,10', 20, 0.6, Math.cos(bb) * 60, Math.sin(bb) * 60, 0.5); } return; }
+  if (name === 'disguise') { for (var d = 0; d < 12; d++) { var da = d * 0.524; puffAt(x + Math.cos(da) * 18, y + Math.sin(da) * 18, '24,20,30', 20, 0.9, Math.cos(da + 1.2) * 70, Math.sin(da + 1.2) * 70, 0.55); } burst(x, y, 8, '#a3242f', 90, 0.5); return; }
+  if (name === 'unmask') { slashFx(x, y, 0.8, 70, 0, '200,30,40', 0.35, 4); slashFx(x, y, -0.8, 70, 0, '200,30,40', 0.35, 4); for (var u = 0; u < 8; u++) puffAt(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30, '24,20,30', 16, 0.6, (Math.random() - 0.5) * 80, (Math.random() - 0.5) * 80, 0.5); return; }
+  return fxJ0.apply(this, arguments);
+};
+/* ---- his strings' finisher look, and wind-ups ---- */
+FIN2.jack = {
+  w: function (g, f, p) { if (Math.random() < 0.5) puffAt(f.x + (Math.random() - 0.5) * 40, f.y + (Math.random() - 0.5) * 40, '40,38,46', 14 + 10 * p, 0.6, 0, -6, 0.35); g.save(); g.globalCompositeOperation = 'lighter'; for (var i = 0; i < 2; i++) { var s = i ? 1 : -1, tip = { x: f.x + Math.cos(f.face + s * 0.4) * 46, y: f.y + Math.sin(f.face + s * 0.4) * 46 }; g.fillStyle = 'rgba(255,90,90,' + 0.7 * p + ')'; g.beginPath(); g.arc(tip.x, tip.y, 2 + 3 * p, 0, 6.283); g.fill(); } g.restore(); },
+  s: function (f, x, y, c, s) { var cx = x + c * 90, cy = y + s * 90; for (var i = 0; i < 5; i++) (function (i) { setTimeout(function () { if (G) slashFx(cx + (Math.random() - 0.5) * 20, cy + (Math.random() - 0.5) * 20, f.face + (i % 2 ? 1 : -1) * (0.6 + Math.random() * 0.5), 120, 0, '210,30,44', 0.3, 5); }, i * 75); })(i); decal('blood', cx, cy, { life: 8 }); }
+};
+AN.jack = {
+  sw: function (g, f, p) { if (Math.random() < 0.5) { var a = Math.random() * 6.283; puffAt(f.x + Math.cos(a) * 26, f.y + Math.sin(a) * 26, '24,20,30', 14, 0.5, Math.cos(a + 1.5) * 50, Math.sin(a + 1.5) * 50, 0.45); } },
+  nw: function (g, f, p) {
+    if (f.act && f.act.kind === 'nbk') { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,40,40,' + 0.6 * p + ')'; g.lineWidth = 3; for (var i = -1; i <= 1; i++) { g.beginPath(); g.arc(f.x, f.y, 40 + 30 * p, f.face + i * 0.3 - 0.12, f.face + i * 0.3 + 0.12); g.stroke(); } g.restore(); return; }
+    // the hell gathers under him before it spreads: darkness, the first cracks, embers rising
+    g.save(); var r = 30 + 70 * p, dg = g.createRadialGradient(f.x, f.y, 4, f.x, f.y, r); dg.addColorStop(0, 'rgba(6,1,2,' + 0.8 * p + ')'); dg.addColorStop(1, 'rgba(60,4,10,0)'); g.fillStyle = dg; g.beginPath(); g.arc(f.x, f.y, r, 0, 6.283); g.fill();
+    g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,60,30,' + 0.8 * p + ')'; g.lineWidth = 2; for (var k = 0; k < 6; k++) { var a = k * 1.047 + 0.3; g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(f.x + Math.cos(a) * r * 0.9, f.y + Math.sin(a) * r * 0.9); g.stroke(); } g.restore();
+    if (Math.random() < 0.8) burst(f.x + (Math.random() - 0.5) * r, f.y + (Math.random() - 0.5) * r, 1, '#ff5a30', 40, 0.7);
+  }
+};
+// the NP button names what it will do now
+var hudJ0 = hud;
+hud = function () {
+  hudJ0.apply(this, arguments);
+  var a = G && G.f[MEI]; if (!a || !a.A || !a.A.nbk) return;
+  var np = document.querySelector('.b[data-b="np"]'); if (!np) return;
+  if (jackFH(a)) np.firstChild.textContent = a.mom >= 100 ? 'NBK' : 'Hell';
+};
+/* ---- sounds ---- */
+HEAR.unshift([/^(fromHell|fhMoan|nbkBlast|nbkRise)/, 3000]);
+// a voice: a bright tone through a woman's vowel formants ('ah' sliding to 'oo'), with a slow vibrato that widens as it wails
+function jkVoice(o, out, wet, t, f0, f1, f2, dur, peak, vib) {
+  var ac = o.ac, os = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
+  os.type = 'sawtooth'; os.frequency.setValueAtTime(f0, t); os.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.24); os.frequency.setValueAtTime(f1, t + dur * 0.4); os.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  lfo.type = 'sine'; lfo.frequency.setValueAtTime(4.4, t); lfo.frequency.linearRampToValueAtTime(6.4, t + dur); lg.gain.setValueAtTime(f1 * 0.004, t); lg.gain.linearRampToValueAtTime(f1 * vib, t + dur * 0.55); lfo.connect(lg); lg.connect(os.frequency);
+  [[880, 400, 1, 8], [1250, 820, 0.6, 10], [2900, 2350, 0.3, 14], [3600, 3100, 0.12, 16]].forEach(function (F) {
+    var bp = ac.createBiquadFilter(), fg = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = F[3]; bp.frequency.setValueAtTime(F[0], t); bp.frequency.setValueAtTime(F[0], t + dur * 0.35); bp.frequency.exponentialRampToValueAtTime(F[1], t + dur);
+    fg.gain.value = F[2] * 4; os.connect(bp); bp.connect(fg); fg.connect(g);
+  });
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * 0.2); g.gain.setValueAtTime(peak, t + dur * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(out); if (wet) g.connect(wet); os.start(t); lfo.start(t); os.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+}
+// a hall of echoes for the voices: a delay that feeds back through a dark filter and dies away after the cry
+function jkHall(o, out, t, dur, fbk) {
+  var ac = o.ac, d = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter(), wet = ac.createGain();
+  d.delayTime.value = 0.23; lp.type = 'lowpass'; lp.frequency.value = 2000; fb.gain.setValueAtTime(fbk || 0.46, t); fb.gain.setValueAtTime(fbk || 0.46, t + dur); fb.gain.linearRampToValueAtTime(0, t + dur + 1.6);
+  wet.gain.value = 0.55; d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(out); return d;
+}
+// From Hell: a banshee's wail, as if from far below: one voice keens up and falls away, a second trails it, a thin high cry rides over, breath and a deep rumble beneath
+SND.fromHell = function (o, out, t) {
+  var wet = jkHall(o, out, t, 3.4);
+  jkVoice(o, out, wet, t, 430, 780, 250, 3.2, 0.34, 0.035);
+  jkVoice(o, out, wet, t + 0.2, 415, 745, 230, 3.0, 0.19, 0.03);
+  jkVoice(o, out, wet, t + 0.45, 900, 1220, 520, 2.4, 0.07, 0.025);
+  noise(o, out, t, 'bandpass', 2700, 1300, 3.0, 0.08, 0.5, 2.2);
+  noise(o, out, t, 'lowpass', 500, 70, 3.2, 0.14, 0.4, 1);
+  bass(o, out, t + 0.1, 52, 28, 3.0, 0.3, 1.2);
+};
+// while it stands: a softer moan from below
+SND.fhMoan = function (o, out, t) { var wet = jkHall(o, out, t, 2.2, 0.4); jkVoice(o, out, wet, t, 330, 470, 210, 2.2, 0.09, 0.03); noise(o, out, t, 'lowpass', 300, 60, 2, 0.08, 0.5, 1); };
+// the cast: a heartbeat quickening under a drone, and the first breath of the wail; Natural Born Killers' wind-up is a hiss of claws
+NPC.jack = function (o, out, t, w, a) {
+  if (a && a.kind === 'nbk') { noise(o, out, t, 'highpass', 2000, 6000, w, 0.18, 0, 1, true); tone(o, out, t, 'sawtooth', 90, 60, w, 0.08, 0.05); return; }
+  thumps(o, out, t, 6, w, 70, 40, 0.5, true); toneUp(o, out, t, 'sawtooth', 45, 70, w, 0.1); noise(o, out, t, 'bandpass', 600, 1800, w, 0.08, 0, 4, true);
+};
+SND['npfire:jack'] = function (o, out, t, P) { if (P && P.a && P.a.kind === 'nbk') { noise(o, out, t, 'bandpass', 1200, 300, 0.25, 0.4, 0.004, 2); SB.dark(o, out, t, 1.2); } };
+// the demons rise: whispers all round, a whine rising toward the burst
+SND.nbkRise = function (o, out, t) {
+  var wet = jkHall(o, out, t, 1.6, 0.35);
+  for (var i = 0; i < 7; i++) { var tt = t + i * 0.09, fq = 900 + i * 260; noise(o, wet, tt, 'bandpass', fq, fq * 1.4, 0.5, 0.09, 0.08, 6); noise(o, out, tt, 'bandpass', fq * 1.2, fq, 0.4, 0.05, 0.05, 8); }
+  toneUp(o, out, t + 0.4, 'sine', 300, 1900, 1.1, 0.12); toneUp(o, out, t + 0.4, 'sawtooth', 150, 950, 1.1, 0.05);
+  jkVoice(o, out, wet, t + 0.3, 520, 700, 650, 1.2, 0.04, 0.02);
+};
+SND.nbkBlast = function (o, out, t) { SB.quake(o, out, t, 1.1); bass(o, out, t, 70, 22, 1.4, 0.9, 1.3); noise(o, out, t, 'highpass', 1500, 6000, 0.3, 0.6, 0.002, 1); shatter(o, out, t + 0.05, 0.3); noise(o, out, t + 0.1, 'lowpass', 2200, 100, 1.4, 0.5, 0.01, 0.8); };
+// A Thousand Faces: a coat swept round, a breath of fog; the face tearing away
+SND['skill:jack'] = function (o, out, t) { noise(o, out, t, 'bandpass', 2600, 500, 0.45, 0.7, 0.02, 1.4); noise(o, out, t + 0.1, 'lowpass', 900, 200, 0.5, 0.4, 0.08, 1); tone(o, out, t + 0.05, 'sine', 180, 120, 0.4, 0.12, 0.08); };
+SND.unmask = function (o, out, t) { noise(o, out, t, 'highpass', 3000, 7000, 0.12, 0.45, 0.002, 1); tone(o, out, t, 'sawtooth', 300, 90, 0.25, 0.12, 0.004); };
+SND['fin:jack'] = function (o, out, t) { for (var i = 0; i < 5; i++) { noise(o, out, t + i * 0.075, 'highpass', 3200, 9000, 0.07, 0.35, 0.002, 0.8); ringS(o, out, t + i * 0.075, [2400 + i * 120, 3600], 0.25, 0.05); } noise(o, out, t + 0.35, 'bandpass', 600, 200, 0.4, 0.2, 0.01, 1.5); };
+/* ---- his voice (original lines), the pairs that answer him, and the King's table ---- */
+LINES.jack = { summon: ['Berserker. Or so the Grail calls me. Which face would you like me to wear, Master?'], engage: ['Have we met? You have, you just did not know it was me.', 'Hush. The fog is listening.', 'Every story ends in Whitechapel.'], kill: ['Another letter for the papers.', 'From hell, with my regards.'], np: ['Down we go. From Hell!', 'Mother of us all, open up.'], low: ['Not yet. I still don’t know who I am.'], masterdown: ['Master...? Then whose story am I now?'] };
+KILLQ['jack>caren'] = 'Your wounds saw me coming. They did not save you.';
+KILLQ['jack>hassan'] = 'Two men without faces. Only one of us needed it.';
+KILLQ['hassan>jack'] = 'You wore too many faces to keep one.';
+MORE_PAIRS['jack>hassan'] = ['You gave your face away. I never had one.', 'Then neither of us will be mourned.'];
+MORE_PAIRS['jack>caren'] = ['Your skin is bleeding, Sister. Is that for me?', 'It always bleeds for things like you.'];
+MORE_PAIRS['caren>jack'] = ['Whatever face you wear, my wounds know you.', 'How rude, to look at a gentleman like that.'];
+MORE_PAIRS['jack>emiya'] = ['Steel, steel, nothing but steel inside you.', 'And nothing at all inside you.'];
+MORE_PAIRS['jack>gilgamesh'] = ['A king! Shall I wear your face for a while?', 'Try it, mongrel, and I will flay the borrowed skin off you.'];
+MORE_PAIRS['jack>caerwyn'] = ['A girl pretending to be a king. How quaint.', 'And you pretend to be a man. Draw.'];
+HESIT['jack>sakura'] = ['...You smell of something worse than me.', '...'];
+BANQ_SCRIPTS.unshift({ need: ['iskandar', 'jack'], lines: [['iskandar', 'And you, the one in the coat. Come, drink. What is your wish?'], ['jack', 'To learn whose face is under mine, King.'], ['iskandar', 'Ha! A man who does not know himself is a man with every road still open.'], ['jack', 'Or none at all.']] });
+TN_TIPS.jack = 'From Hell spreads round him and makes him a demon: walk out of the circle. With a full bar inside it he grabs: dodge the reach.';
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and
    netsync work unchanged. One socket per game code carries all of its rooms; presence patches are coalesced and
@@ -14528,6 +14969,7 @@ var LORE = {
   atalanta: { ep: 'Huntress of Arcadia', lore: 'Left on a mountainside as a baby and raised by a she-bear, she grew into the fastest runner in Greece. She drew first blood on the Calydonian Boar when the heroes around her faltered, and was beaten in a race only by a suitor who rolled golden apples at her feet.', wish: 'A world where every child is loved and none is abandoned.' },
   emiya: { ep: 'The Hero Who Never Was', lore: 'A hero from a possible future, who chased the ideal of saving everyone until it carried him past death. He became a guardian bound to clean up humanity’s disasters, and the ideal hollowed him out. He fights with copies of every blade he has ever seen, drawn from a world of swords inside him.', wish: 'To erase the man he became.' },
   heracles: { ep: 'Greatest Hero of Greece', lore: 'Son of Zeus, hunted all his life by a jealous Hera, who drove him mad. To atone he completed twelve impossible labors, from the Nemean lion to the guard dog of the underworld, and was raised to godhood at his death. His trials became God Hand: death has to defeat him more than once.', wish: 'Summoned as Berserker, he has no words left. What remains is loyalty to the master he chose to protect.' },
+  jack: { ep: 'The Whitechapel Murderer', lore: 'In the autumn of 1888 someone killed five women in the East End of London and was never caught. Newspapers, letters and a hundred theories gave the killer a name and a thousand possible faces. This servant is made of all of them at once: no single man, but every suspect and every story, so he can wear any face he has seen. When he lets the stories take over, the street turns to hell and he becomes the demon they made of him.', wish: 'To learn which of the faces was the real one.' },
   hassan: { ep: 'The Old Man of the Mountain', lore: 'One of the leaders of the assassins of the mountain, who each took up the name Hassan and left behind their own name and face. Every Hassan mastered a single technique and erased everything else. He moves without a sound, and is never felt inside a bounded field.', wish: 'A face and a name that are his own.' },
   diarmuid: { ep: 'Knight of the Fianna', lore: 'The finest warrior of the Fianna, marked with a spot of love that made any woman who saw it fall for him. His lord’s bride fled with him, and years later his lord let healing water slip through his fingers rather than save him. He carries two spears: a red one that cuts through magic, and a yellow one that leaves wounds that never close.', wish: 'To serve one lord faithfully to the very end.' },
   cu: { ep: 'The Hound of Ulster', lore: 'As a boy he killed a smith’s great guard dog and offered to guard the house in its place, earning the name Hound of Culann. Trained by the warrior queen Scáthach, he carried the barbed spear Gáe Bulg. Dying, he tied himself to a standing stone so he would face his enemies on his feet.', wish: 'Nothing grand. Just a good fight against a strong opponent.' },
@@ -14730,7 +15172,7 @@ $('#snd').addEventListener('click', function () { AUD.on = !AUD.on; try { localS
 syncSnd();
 renderSetup(); renderNet(); shellBoot();
 requestAnimationFrame(frame);
-window.__duel = { nfRender: nfRender, nfItems: function (D) { return nfItems(D); }, devEvent: function (k) { if (typeof devEvent === 'function') devEvent(k); }, nfData: function () { return MAPS.nf && MAPS.nf.data; }, get MAP() { return MAP; }, get G() { return G; }, get me() { return G && G.f[MEI]; }, get DOWN() { return DOWN; }, get talk() { return typeof DOWNRUN !== 'undefined' && DOWNRUN ? DOWNRUN.lines.map(function (l) { return l[1]; }) : null; }, mapShot: function (sc, x0, y0, w, h, id) { var m = MAPS[id || 'city'], c = document.createElement('canvas'); x0 = x0 || 0; y0 = y0 || 0; w = w || (m.cityW || m.w); h = h || m.h; c.width = Math.round(w * sc); c.height = Math.round(h * sc); var g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x0, -y0); var vr0 = VIEWR; VIEWR = { x0: x0, y0: y0, x1: x0 + w, y1: y0 + h }; var M0 = MAP; MAP = m; try { drawFloor(g, m); m.b.forEach(function (b, i) { drawBlock(g, b, i, m); }); (m.o || []).forEach(function (p) { drawObs(g, p); }); if (m.theme === 'city' && typeof drawOverhead === 'function') try { drawOverhead(g); } catch (e) {} } finally { VIEWR = vr0; MAP = M0; } return c.toDataURL('image/png'); }, thumb: thumb, ids: ORDER, net: { resolve: function () { netHostResolve(); }, self: function () { return netSelfPeer(); }, guests: function () { return netGuests().map(function (p) { return [p.peer, JSON.stringify(p.presence.req)]; }); } }, get G() { return G; }, get NET() { return NET; }, get MEI() { return MEI; }, get INTRO() { return INTRO; }, skipIntro: skipIntro, CFG: CFG, cam: cam, FX: FX, ev: { hurt: hurt, civStruck: civStruck, startSchool: startSchool, grantPerk: grantPerk, sendExecutors: sendExecutors, formPact: formPact, gilBetrayTick: gilBetrayTick, startHorror: startHorror, startBerserk: startBerserk, startFalseDeath: devFalseDeath, startBanquet: startBanquet, startGrail: startGrail, startChallenge: startChallenge, startDemolition: startDemolition, startShadow: startShadow, startFestival: startFestival, cavernSite: cavernSite, ruleBreak: ruleBreak }, netApplyInputs: netApplyInputs, simStep: simStep, STEP: STEP, startMatch: startMatch,
+window.__duel = { setMei: function (i) { MEI = i; }, devPhase: function (p, n) { if (typeof devPhase === 'function') devPhase(p, n); }, nfRender: nfRender, nfItems: function (D) { return nfItems(D); }, devEvent: function (k) { if (typeof devEvent === 'function') devEvent(k); }, nfData: function () { return MAPS.nf && MAPS.nf.data; }, get MAP() { return MAP; }, get G() { return G; }, get me() { return G && G.f[MEI]; }, get DOWN() { return DOWN; }, get talk() { return typeof DOWNRUN !== 'undefined' && DOWNRUN ? DOWNRUN.lines.map(function (l) { return l[1]; }) : null; }, mapShot: function (sc, x0, y0, w, h, id) { var m = MAPS[id || 'city'], c = document.createElement('canvas'); x0 = x0 || 0; y0 = y0 || 0; w = w || (m.cityW || m.w); h = h || m.h; c.width = Math.round(w * sc); c.height = Math.round(h * sc); var g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x0, -y0); var vr0 = VIEWR; VIEWR = { x0: x0, y0: y0, x1: x0 + w, y1: y0 + h }; var M0 = MAP; MAP = m; try { drawFloor(g, m); m.b.forEach(function (b, i) { drawBlock(g, b, i, m); }); (m.o || []).forEach(function (p) { drawObs(g, p); }); if (m.theme === 'city' && typeof drawOverhead === 'function') try { drawOverhead(g); } catch (e) {} } finally { VIEWR = vr0; MAP = M0; } return c.toDataURL('image/png'); }, thumb: thumb, ids: ORDER, net: { resolve: function () { netHostResolve(); }, self: function () { return netSelfPeer(); }, guests: function () { return netGuests().map(function (p) { return [p.peer, JSON.stringify(p.presence.req)]; }); } }, get G() { return G; }, get NET() { return NET; }, get MEI() { return MEI; }, get INTRO() { return INTRO; }, skipIntro: skipIntro, CFG: CFG, cam: cam, FX: FX, ev: { hurt: hurt, civStruck: civStruck, startSchool: startSchool, grantPerk: grantPerk, sendExecutors: sendExecutors, formPact: formPact, gilBetrayTick: gilBetrayTick, startHorror: startHorror, startBerserk: startBerserk, startFalseDeath: devFalseDeath, startBanquet: startBanquet, startGrail: startGrail, startChallenge: startChallenge, startDemolition: startDemolition, startShadow: startShadow, startFestival: startFestival, cavernSite: cavernSite, ruleBreak: ruleBreak }, netApplyInputs: netApplyInputs, simStep: simStep, STEP: STEP, startMatch: startMatch,
   // the effects lab: one fighter performs an action against a still target on the Training Hall (for screenshots)
   fxLab: function (id, key, foeId, d) { var D = function (k) { return MASTERS[k] || SERV_DUEL[k]; }; MEI = 0; NET.mirror = false; newGame([D(id), D(foeId || 'leonidas')], { map: 'arena', mode: 'duel' }); G.ai = [null, null]; enterGame(0); band.t = 0; INTRO = null; var f = G.f[0], o = G.f[1]; f.x = 640; f.y = 560; o.x = 640 + (d || 230); o.y = 560; f.face = 0; o.face = Math.PI; f.foe = o; o.foe = f; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; f.mp = 999; cam.x = f.x + (d || 230) / 2; cam.y = f.y; if (key) { var sk = { fin: 'f', open: 'o', mid: 'm' }[key]; if (sk) { f.strNext = sk; startAct(f, 'heavy'); f.strNext = null; } else startAct(f, key); } return { f: f.def.id, act: f.act && f.act.name }; },
   fxAct: function (key) { var f = G.f[0]; f.st = 'idle'; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; startAct(f, key); }, audioTest: audioTest, sounds: Object.keys(SND) };

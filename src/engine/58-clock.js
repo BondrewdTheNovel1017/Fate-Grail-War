@@ -48,6 +48,7 @@ function clockTick(dt) {
 function knowsExact(f, e) {
   if (!e || !f || e.team === f.team) return true;
   if (stigSees(f, e)) return true; // Caren's Stigmata feel them through walls, concealment included
+  if (e.disg && e.disg.civ && !(sameZone(f, e) && dist(f, e) < DISG.near)) return false; // Jack as a face in the crowd
   // an Assassin in Presence Concealment is found only up close, or by the one it just struck
   if (concealed(e) && !(sameZone(f, e) && dist(f, e) < 120) && !(f.lastHit && f.lastHit.by === e && G.time - (f.lastHitT || -99) < 3)) return false;
   if (G.ghost && ghosted(f, e)) return false;

@@ -169,10 +169,11 @@ function aiTick(ai, dt) {
   }
   if (f.brokenT > 0 && f.st === 'idle') { inp.mx = -Math.cos(toO) * 0.8; inp.my = -Math.sin(toO) * 0.8; }
   if (A.np.aiUse === 'stalk' && stalkTick(f)) return;
+  if (A.np.kind === 'fromhell' && jackAi(ai, f, o, d)) return;
   if (A.skill.kind === 'fade' && f.cd <= 0 && f.st === 'idle' && o.def.ranged !== false && d > 160 && !(f.fadeT > 0) && fadeAllowed(f) && Math.random() < 0.03) { press(f, 'skill'); return; }
   if (f.st === 'idle' && ai.cool <= 0 && !flee && f.exh <= 0 && G.time >= ai.guardUntil && f.brokenT <= 0) {
     var np = A.np, r2 = Math.random();
-    var canNP = np.aiUse === 'stalk' ? false : np.aiUse === 'mend' ? f.mom >= 100 && f.hp < f.def.hp * 0.6 : f.mom >= 100 && d >= (np.aiMin || 0) && d <= (np.aiMax || 400) && (np.kind === 'wall' || o.st !== 'dodge') && (losClear(f, o) || np.kind === 'wall');
+    var canNP = np.aiUse === 'stalk' ? false : np.aiUse === 'mend' ? f.mom >= 100 && f.hp < f.def.hp * 0.6 : f.mom >= 100 && d >= (np.aiMin || 0) && d <= (np.aiMax || 400) && (np.kind === 'wall' || o.st !== 'dodge') && (losClear(f, o) || np.kind === 'wall') && !jackFH(f);
     var foeOpen = o.st === 'rec' || o.st === 'stag' || o.st === 'wind';
     if (f.hid && d <= wantRange + 60 && Math.random() < 0.5) { press(f, 'light'); ai.comboLeft = Math.floor(Math.random() * f.def.combo); ai.cool = 0.5; return; }
     if (canNP && (foeOpen || r2 < 0.5 || np.kind === 'rain')) { press(f, 'np'); ai.cool = 1.0; return; }
@@ -198,7 +199,7 @@ function aiTick(ai, dt) {
       var gTurtle = 0.1 * (1.2 - cfg.agg);
       if (o.guarding && r2 < 0.45) { press(f, 'heavy'); inp.heavy = true; var g2 = 0.5 + Math.random() * 0.4; ai.relAt = G.time + g2; f.pendGoal = g2; }
       else if (f.def.id === 'caerwyn' && f.cd <= 0 && f.veilT <= 0 && r2 < 0.2) { press(f, 'skill'); }
-      else if (f.cd <= 0 && r2 < 0.2 && A.skill.kind !== 'fade' && (f.def.id === 'leonidas' ? o.guarding : (f.def.id !== 'caerwyn')) && !(f.def.arms && f.armT > 0)) { press(f, 'skill'); }
+      else if (f.cd <= 0 && r2 < 0.2 && A.skill.kind !== 'fade' && A.skill.kind !== 'disguise' && (f.def.id === 'leonidas' ? o.guarding : (f.def.id !== 'caerwyn')) && !(f.def.arms && f.armT > 0)) { press(f, 'skill'); }
       else if (r2 < 0.55 + 0.1) { press(f, 'light'); ai.comboLeft = Math.floor(Math.random() * f.def.combo); }
       else if (r2 < 0.8) { press(f, 'heavy'); inp.heavy = true; var g3 = 0.5 + Math.random() * 0.45; ai.relAt = G.time + g3; f.pendGoal = g3; }
       else { ai.guardUntil = G.time + 0.6; }
@@ -264,7 +265,7 @@ function aiWar(ai, dt) {
     if (Math.hypot(f.x - sx, f.y - sy) > 40) moveTo(f, sx, sy, 1); else { f.inp.mx = 0; f.inp.my = 0; f.face = Math.atan2(bqk.y - f.y, bqk.x - f.x); }
     noOffense(f); return;
   }
-  if (isDay() && !f.isPlayerMate && !f.bold && !(f.sealOrder > 0) && !(near && nd < 380 && f.hp > f.def.hp * 0.4)) st = 'spirit';
+  if (isDay() && !f.isPlayerMate && !f.bold && !(f.sealOrder > 0) && !f.disg && !(near && nd < 380 && f.hp > f.def.hp * 0.4)) st = 'spirit';
   // an enemy servant closing on our master: drop everything and go to them (unless this servant is the one at death's door)
   if (clockOn() && m && m.st !== 'dead' && !f.isPlayerMate && st !== 'retreat' && !(f.sealOrder > 0)) {
     var mhT = null, mhD = 650; G.f.forEach(function (e) { if (e.team === f.team || e.def.isMaster || e.st === 'dead' || e.spirit === 2 || pactTeams(e.team, f.team)) return; var d = dist(e, m); if (d < mhD) { mhD = d; mhT = e; } });

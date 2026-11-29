@@ -64,6 +64,10 @@ var STRINGS = {
   hassan: {
     o: ['Dirk Toss', 0.55, 0.7, { kind: 'proj', shape: 'blade', speed: 1400, range: 450, reach: 0, lunge: 0, desc: 'A black dirk thrown from the hip.' }],
     f: ['Shadow Pounce', 1.1, 1.4, { kind: 'charge', dist: 300, reach: 50, unblock: true, desc: 'He springs from the shadows onto his foe. Cannot be blocked.' }] },
+  jack: {
+    o: ['Through the Fog', 0.6, 0.8, { kind: 'charge', dist: 260, reach: 48, desc: 'He slips through the fog and cuts as he arrives.' }],
+    m: ['Under the Gaslight', 0.8, 0.9, { arc: 1.5, bleed: { dps: 4, t: 4 }, desc: 'A low sweeping cut that opens a bleeding wound.' }],
+    f: ['Whitechapel', 1.15, 0.36, { kind: 'pulses', cone: true, reach: 150, arc: 0.9, pulses: 5, interval: 0.08, r: 150, plast: 1.4, bleed: { dps: 4, t: 5 }, desc: 'Five cuts too fast to follow; the last opens a wound that bleeds for 5 seconds.' }] },
   // masters
   kiritsugu: {
     o: ['Contender Snap', 1.2, 1, { kind: 'proj', dmg: 12, speed: 2200, range: 700, ammo: false, shape: 'tracer', power: 2, gb: true, desc: 'A snap shot from the Contender that breaks a guard.' }],

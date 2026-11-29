@@ -9,13 +9,16 @@ var NP_RW = { dmg: 1.25 };
    npWind: a servant's NP wind-up (times its listed wind); npMom: how fast momentum fills (the NP's recharge); npDmg: an extra NP damage factor. */
 var TUNE = {
   war: { npWind: 0.85, npMom: 0.2, npDmg: 1.35, marbleLife: 25,
+    // Jack's From Hell (75-jack): radius, life, demon buffs, prey slow, Natural Born Killers' charge (per second inside, per momentum point), his disguise's length
+    fh: { R: 650, life: 20, grow: 3, dmg: 1.15, taken: 0.85, slow: 0.88, reach: 1.3, rate: 2.2, mom: 1.0, disg: 45, mimic: 8 },
     // per-servant NP tuning (2.0 update 8): dmg scales the NP's damage, mom how fast its bar fills, wind its wind-up
     np: { gilgamesh: { dmg: 0.65, mom: 0.85 } },
     // inside one's own reality marble the NP stops charging; these buffs replace it for the marble's life
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 8 },
     ubw: { cd: 2, rainEvery: 3, rainN: 2, rainDmg: 8 } },
   arena: { npWind: 0.8, npMom: 0.6, npDmg: 1, marbleLife: 18,
-    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 } },
+    fh: { R: 500, life: 14, grow: 2.4, dmg: 1.15, taken: 0.85, slow: 0.88, reach: 1.3, rate: 7, mom: 1.7, disg: 0, mimic: 8 },
+    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 }, jack: { mom: 1.4 } },
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 7 },
     ubw: { cd: 2, rainEvery: 3.5, rainN: 2, rainDmg: 7 } }
 };
@@ -31,6 +34,8 @@ function build(def) {
   A.np = Object.assign({ wind: 1.2, act: 0.2, rec: 0.9, dmg: 40, cost: 0, stag: 0.9, power: 3, unblock: true, arc: 1 }, def.np, { key: 'np' });
   // servants' Noble Phantasms: a longer charge that ordinary blows cannot break, and more damage when it lands (NP_RW; tuned per NP later)
   if (!def.isMaster) { if (A.np.dmg) A.np.dmg *= NP_RW.dmg; A.np.npArmor = true; }
+  // Jack's second Noble Phantasm, open only inside From Hell (75-jack)
+  if (def.nbk) { A.nbk = Object.assign({ cost: 0, stag: 0.9, power: 3, unblock: true, arc: 1 }, def.nbk, { key: 'np' }); A.nbk.dmg *= NP_RW.dmg; A.nbk.npArmor = true; }
   if (A.np.kind === 'ubw') A.np.sword = Object.assign({ kind: 'proj', key: 'np', power: 1, stag: 0.15, cost: 0, arc: 0 }, def.np.sword);
   ['light', 'heavy', 'np'].forEach(function (k) { if (A[k].kind === 'barrage') A[k].bullet = Object.assign({}, A[k], { kind: 'proj', unblock: false, power: 1, key: k }); });
   if (def.arms) A.arms = def.arms.map(function (m) { return { id: m.id, name: m.name, wpn: m.wpn, mag: m.mag, aiWant: m.aiWant, light: Object.assign({}, BASE.light, m.light, { key: 'light' }), heavy: Object.assign({}, BASE.heavy, m.heavy, { key: 'heavy' }) }; });
@@ -142,7 +147,14 @@ var SERV = {
     brief: 'Five-hit chains, fast footwork, and an execution grab.',
     light: { wind: 0.2, rec: 0.14, dmg: 8, reach: 88, arc: 1.0, lunge: 46 }, heavy: { reach: 100, dmg: 19, wind: 0.42, max: 0.85 },
     skill: { name: 'Shadow Step', kind: 'shadow', wind: 0.2, act: 0.05, rec: 0.2, cd: 6, cost: 12, desc: 'Vanish and appear behind the enemy. His next light hit deals extra damage.' },
-    np: { name: 'Zabaniya', sub: 'Delusional Heartbeat', kind: 'grab', wind: 0.85, act: 0.1, rec: 0.9, dmg: 26, reach: 280, arc: 0.42, trackTo: 0.92, unblock: true, noParry: true, aiMin: 150, aiMax: 270, aiKeep: 215, desc: 'The cursed arm shoots out in a narrow line and grips the heart. Cannot be blocked or parried. Kills outright below 30% health.' } }
+    np: { name: 'Zabaniya', sub: 'Delusional Heartbeat', kind: 'grab', wind: 0.85, act: 0.1, rec: 0.9, dmg: 26, reach: 280, arc: 0.42, trackTo: 0.92, unblock: true, noParry: true, aiMin: 150, aiMax: 270, aiKeep: 215, desc: 'The cursed arm shoots out in a narrow line and grips the heart. Cannot be blocked or parried. Kills outright below 30% health.' } },
+  // Jack the Ripper of Fate/strange Fake: a Berserker with no true form, made of every story told about the Ripper (75-jack)
+  jack: { id: 'jack', name: 'Jack the Ripper', cls: 'Berserker', col: '#a3242f', wpn: 'dagger', hp: 190, spd: 250, dmg: 1.04, guard: 0.55, combo: 4, recMul: 0.9, backstab: 1.15,
+    brief: 'A killer with no true face. He hides as anyone he has seen, strikes from the disguise, and drags his prey into a hell of his own where he becomes a demon.',
+    light: { wind: 0.2, rec: 0.15, dmg: 8, reach: 98, arc: 0.95, lunge: 42 }, heavy: { reach: 116, dmg: 21, wind: 0.44, max: 0.9, lunge: 90, bleed: { dps: 3, t: 4 } },
+    skill: { name: 'A Thousand Faces', kind: 'disguise', wind: 0.35, act: 0.1, rec: 0.3, dmg: 0, cd: 14, cost: 10, desc: 'In the Grail War he takes the shape of someone he has seen: a passer-by by day, or a rival servant. Rivals see that face, and their War Board records the wrong servant. Striking, being struck or casting ends it, and his first blow from it lands 30% harder and breaks a guard. Up close, Caren\'s stigmata and a strong bounded field see through it. In the Arena he becomes his opponent instead and borrows their light attack for 8 seconds.' },
+    np: { name: 'From Hell', sub: 'The Hell That Swallowed Whitechapel', kind: 'fromhell', wind: 1.2, act: 0.2, rec: 0.6, dmg: 0, aiMin: 0, aiMax: 380, desc: 'With a wail from below, hell spreads from where he stands: black ground veined with burning blood. It is laid over the world, not a world of its own, so anyone can run out of it. Inside, he is a demon: claws with longer reach, more damage dealt and less taken, and his prey is slowed. While it stands his bar fills again, toward Natural Born Killers. It fades after a while, or when a true reality marble or Rule Breaker overrides it.' },
+    nbk: { name: 'Natural Born Killers', sub: 'Murderers of the Same Shape', kind: 'nbk', wind: 0.45, act: 0.1, rec: 1.6, dmg: 44, reach: 165, arc: 0.8, hold: 1.5, blastR: 130, blastDmg: 14, power: 3, unblock: true, noParry: true, desc: 'Only inside From Hell, once his bar fills again: a grab. Demons in his own shape rise round the one he holds and pour red light into them until they burst. Ends From Hell. Kills a master outright. A miss costs half the bar.' } }
 };
 /* ---- class passives: every class has one themed trait ---- */
 var CLS = {
