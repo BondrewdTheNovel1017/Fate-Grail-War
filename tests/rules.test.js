@@ -1386,3 +1386,21 @@ test('open ground has shapes of its own: natural parks with paths and lawns, a l
   const bad = E.openCheck(E.PLAN, C);
   assert.ok(bad.some((m) => /open yard/.test(m)) && bad.some((m) => /open lawn/.test(m)), bad.join('\n'));
 });
+
+test('new Fuyuki in the game: homes, doors and rooms reachable, no one starts in a wall, a war runs', () => {
+  const E = loadEngine(), M = E.MAPS.nf;
+  assert.ok(M && M.data === E.FUYUKI_DATA, 'the baked city is the map data');
+  E.setMap('nf');
+  const blocked = (x, y, pad) => E.rectsIn(x - pad, y - pad, x + pad, y + pad).some((r) => x > r.x0 - pad && x < r.x1 + pad && y > r.y0 - pad && y < r.y1 + pad);
+  const ks = Object.keys(M.homes);
+  assert.ok(ks.length >= 7, 'canon homes');
+  ks.forEach((k) => assert.ok(!blocked(M.homes[k].x, M.homes[k].y, 20), k + ' home spot is clear'));
+  ks.forEach((a) => ks.forEach((b) => { if (a !== b) assert.ok(E.navPath(M.homes[a].x, M.homes[a].y, M.homes[b].x, M.homes[b].y), 'path ' + a + ' to ' + b); }));
+  M.doors.forEach((d) => assert.ok(E.navPath(M.homes.emiya.x, M.homes.emiya.y, d.in.x - d.in.nx * 120, d.in.y - d.in.ny * 120), 'room behind door ' + d.id));
+  assert.ok(M.doors.some((d) => d.court), 'the roof garden door');
+  const G = aiWar(E, E.warTeams('arthur', 'shirou', 7), { map: 'nf' });
+  assert.strictEqual(E.MAP.id, 'nf');
+  G.f.forEach((f) => assert.ok(!blocked(f.x, f.y, 10), f.id + ' starts clear'));
+  run(E, 60);
+  G.f.forEach((f) => { if (f.st !== 'dead') assert.ok(!blocked(f.x, f.y, 2), f.id + ' not inside a wall'); });
+});

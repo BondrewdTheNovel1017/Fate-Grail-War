@@ -10,10 +10,39 @@ function roomAt(x, y) { if (!MAP.rooms || x < MAP.cityW) return null; for (var i
 function zoneOf(f) { if (!MAP.cityW || f.x < MAP.cityW) return 'city'; var r = roomAt(f.x, f.y); return r ? r.id : 'void'; }
 function sameZone(a, b) { return !MAP.cityW || zoneOf(a) === zoneOf(b); }
 
+// roads as centre lines (the new Fuyuki): a node every NF.navGap along each, shared nodes where two roads meet
+function navLines(M, node, link) {
+  var L = M.lines.filter(function (r) { return r.c !== 'rail'; }), lists = L.map(function () { return []; });
+  function cum(line) { var c = [0]; for (var i = 1; i < line.length; i++) c.push(c[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); return c; }
+  function along(line, cs, x, y) { var best = 1e9, bs = 0; for (var i = 0; i < line.length - 1; i++) { var a = line[i], b = line[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)) : 0, d = Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); if (d < best) { best = d; bs = cs[i] + t * Math.sqrt(l2); } } return { d: best, s: bs }; }
+  function at(line, cs, s) { for (var i = 1; i < line.length; i++) if (s <= cs[i] || i === line.length - 1) { var a = line[i - 1], b = line[i], t = Math.max(0, Math.min(1, (s - cs[i - 1]) / ((cs[i] - cs[i - 1]) || 1))); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; } }
+  var C = L.map(function (r) { return cum(r.line); });
+  // junctions: an end of one road on another, or two roads crossing
+  for (var i = 0; i < L.length; i++) for (var j = 0; j < L.length; j++) {
+    if (i === j) continue; var A = L[i], B = L[j];
+    [A.line[0], A.line[A.line.length - 1]].forEach(function (e) { var q = along(B.line, C[j], e[0], e[1]); if (q.d <= B.hw + 12) { var p = at(B.line, C[j], q.s), n = node(p[0], p[1], 'x'); lists[j].push([q.s, n]); var qa = along(A.line, C[i], e[0], e[1]); lists[i].push([qa.s, n]); } });
+    if (j > i) for (var a = 0; a < A.line.length - 1; a++) for (var b = 0; b < B.line.length - 1; b++) {
+      var p1 = A.line[a], p2 = A.line[a + 1], p3 = B.line[b], p4 = B.line[b + 1], den = (p2[0] - p1[0]) * (p4[1] - p3[1]) - (p2[1] - p1[1]) * (p4[0] - p3[0]); if (!den) continue;
+      var t = ((p3[0] - p1[0]) * (p4[1] - p3[1]) - (p3[1] - p1[1]) * (p4[0] - p3[0])) / den, u = ((p3[0] - p1[0]) * (p2[1] - p1[1]) - (p3[1] - p1[1]) * (p2[0] - p1[0])) / den;
+      if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      var x = p1[0] + (p2[0] - p1[0]) * t, y = p1[1] + (p2[1] - p1[1]) * t, nn = node(x, y, 'x');
+      lists[i].push([C[i][a] + t * (C[i][a + 1] - C[i][a]), nn]); lists[j].push([C[j][b] + u * (C[j][b + 1] - C[j][b]), nn]);
+    }
+  }
+  L.forEach(function (r, i) {
+    var cs = C[i], tot = cs[cs.length - 1], lst = lists[i];
+    lst.push([0, node(r.line[0][0], r.line[0][1], 'end')]); lst.push([tot, node(r.line[r.line.length - 1][0], r.line[r.line.length - 1][1], 'end')]);
+    for (var s = NF.navGap; s < tot - NF.navGap / 2; s += NF.navGap) { var p = at(r.line, cs, s); lst.push([s, node(p[0], p[1], 'mid')]); }
+    lst.sort(function (p, q) { return p[0] - q[0]; });
+    // a curving road between two nodes: the cost is the distance along the road
+    for (var k = 1; k < lst.length; k++) if (lst[k][1] !== lst[k - 1][1]) link(lst[k - 1][1], lst[k][1], Math.max(1, lst[k][0] - lst[k - 1][0]));
+  });
+}
 function buildNav(M) {
   var nodes = [];
   function node(x, y, tag) { for (var i = 0; i < nodes.length; i++) if (Math.abs(nodes[i].x - x) < 24 && Math.abs(nodes[i].y - y) < 24) return nodes[i]; var n = { id: nodes.length, x: x, y: y, adj: [], tag: tag }; nodes.push(n); return n; }
   function link(a, b, cost, door) { if (a === b) return; if (a.adj.some(function (e) { return e.to === b.id; })) return; a.adj.push({ to: b.id, cost: cost || Math.hypot(a.x - b.x, a.y - b.y), door: door }); b.adj.push({ to: a.id, cost: cost || Math.hypot(a.x - b.x, a.y - b.y), door: door }); }
+  if (M.lines) navLines(M, node, link);
   var roads = M.roads; roads.forEach(function (r) { r.pts = []; });
   for (var i = 0; i < roads.length; i++) for (var j = 0; j < roads.length; j++) {
     var h = roads[i], v = roads[j]; if (!h.h || v.h) continue;
@@ -143,10 +172,11 @@ function assignHomes(teams, rnd, plots) {
   teams.forEach(function (t, ti) {
     var k = key[ti];
     if (k && k.canon) { var H0 = MAP.homes[k.canon]; out.push({ team: ti, key: k.canon, name: H0.name, x: H0.x, y: H0.y, canon: true }); return; }
-    var pi = farPlot(), p = MAP.plots[pi === undefined ? 0 : pi], st = ESTATE_STYLE[k || 'safe']; chosen.push(pi); taken.push({ x: p[0], y: p[1] + 120 });
-    MAP.b.push({ x: p[0], y: p[1] - 30, w: 300, h: 210, k: st[0], gen: true, name: st[1] });
+    var pi = farPlot(), p = MAP.plots[pi === undefined ? 0 : pi], st = ESTATE_STYLE[k || 'safe'], PI = MAP.plotInfo && MAP.plotInfo[pi === undefined ? 0 : pi]; chosen.push(pi); taken.push({ x: p[0], y: p[1] + 120 });
+    // the new Fuyuki's plots are already built (a house, a door): only the old map raises a building on an empty plot
+    if (!PI) MAP.b.push({ x: p[0], y: p[1] - 30, w: 300, h: 210, k: st[0], gen: true, name: st[1] });
     var h = { team: ti, key: k || 'safe', name: st[1], x: p[0], y: p[1] + 120, canon: false };
-    giveEstate(h, p[0], p[1] + 100, st[1], est); out.push(h);
+    if (PI) giveEstate(h, PI.door.x, PI.door.y, st[1], est, PI.door); else giveEstate(h, p[0], p[1] + 100, st[1], est); out.push(h);
   });
   if (!plots) PLOT_ORDER = chosen.concat(freePlots); // the order a guest must replay
   RECTS = []; MAP.b.forEach(function (b) { if (!b.walk) RECTS.push({ x0: b.x - b.w / 2, y0: b.y - b.h / 2, x1: b.x + b.w / 2, y1: b.y + b.h / 2, nb: !!b.nb, b: b }); }); buildRectGrid();
@@ -154,12 +184,12 @@ function assignHomes(teams, rnd, plots) {
   return out;
 }
 // an estate without a family seat still has rooms inside: one of the spare interiors, with a door on its plot
-function giveEstate(h, dx, dy, name, pool) {
+function giveEstate(h, dx, dy, name, pool, dn) {
   var takenIds = (MAP.doors || []).filter(function (d) { return d.gen; }).map(function (d) { return d.room; });
   var E = (pool || MAP.estates || []).filter(function (e) { return takenIds.indexOf(e.id) < 0; })[0]; if (!E) return null;
   if (pool) pool.splice(pool.indexOf(E), 1);
   var rm = MAP.rooms.find(function (r) { return r.id === E.id; }); if (rm) rm.name = name;
-  MAP.doors.push({ id: E.id, room: E.id, gen: true, out: { x: dx, y: dy, nx: 0, ny: 1 }, in: { x: E.in.x, y: E.in.y, nx: E.in.nx, ny: E.in.ny } });
+  MAP.doors.push({ id: E.id, room: E.id, gen: true, out: { x: dx, y: dy, nx: dn ? dn.nx : 0, ny: dn ? dn.ny : 1 }, in: { x: E.in.x, y: E.in.y, nx: E.in.nx, ny: E.in.ny } });
   h.room = E.id; h.spot = { x: E.spot.x, y: E.spot.y, name: 'The summoning circle, ' + name };
   return E;
 }

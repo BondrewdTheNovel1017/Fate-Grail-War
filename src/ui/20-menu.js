@@ -180,6 +180,8 @@ function renderSetup() {
   $('#draftC').innerHTML = DRAFTS.map(function (d) { return '<button type="button" class="chip" data-draft="' + d[0] + '" aria-pressed="' + ((CFG.draft || 'standard') === d[0]) + '">' + d[1] + '</button>'; }).join('');
   var lore = CFG.draft === 'fourth' || CFG.draft === 'fifth'; $('#scopeO').hidden = !lore;
   $('#evC').innerHTML = [['random', 'Random: any event'], ['fourth', 'Fourth War events'], ['fifth', 'Fifth War events']].map(function (d) { return '<button type="button" class="chip" data-ev="' + d[0] + '" aria-pressed="' + ((CFG.events || 'random') === d[0]) + '">' + d[1] + '</button>'; }).join('');
+  // the map: the new Fuyuki is offered in the preview build while it is being moved in (2.0 update 21, step 4)
+  if ($('#mapO')) { $('#mapO').hidden = typeof DEVON === 'undefined' || !DEVON || !MAPS.nf; $('#mapC').innerHTML = [['city', 'Classic Fuyuki'], ['nf', 'New Fuyuki (in progress)']].map(function (d) { return '<button type="button" class="chip" data-map="' + d[0] + '" aria-pressed="' + ((CFG.map || 'city') === d[0]) + '">' + d[1] + '</button>'; }).join(''); }
   $('#scopeC').innerHTML = [['others', 'Rivals only (keep my pick)'], ['all', 'Everyone, me included']].map(function (d) { return '<button type="button" class="chip" data-scope="' + d[0] + '" aria-pressed="' + ((CFG.draftScope || 'others') === d[0]) + '">' + d[1] + '</button>'; }).join('');
   document.querySelectorAll('#nightsC').forEach(function (el) { el.innerHTML = [[3, '3 nights (about 25 min)'], [5, '5 nights (about 40 min)']].map(function (n) { return '<button type="button" class="chip" data-nights="' + n[0] + '" aria-pressed="' + ((CFG.nights || 3) === n[0]) + '">' + n[1] + '</button>'; }).join(''); });
   $('#diff').innerHTML = Object.keys(DIFF).map(function (k) { return '<button type="button" class="chip" data-d="' + k + '" aria-pressed="' + (CFG.diff === k) + '">' + DIFF[k].name + ' &middot; ' + DIFF[k].desc + '</button>'; }).join('');
@@ -198,6 +200,7 @@ document.addEventListener('click', function (e) {
   if ((el = t.closest('[data-nights]'))) { CFG.nights = +el.dataset.nights; saveCfg(); renderSetup(); return; }
   if ((el = t.closest('[data-teams]'))) { CFG.teams = +el.dataset.teams; saveCfg(); renderSetup(); return; }
   if ((el = t.closest('[data-ev]'))) { CFG.events = el.dataset.ev; saveCfg(); renderSetup(); return; }
+  if ((el = t.closest('[data-map]'))) { CFG.map = el.dataset.map; saveCfg(); renderSetup(); return; }
   if ((el = t.closest('[data-draft]'))) { CFG.draft = el.dataset.draft; saveCfg(); renderSetup(); return; }
   if ((el = t.closest('[data-scope]'))) { CFG.draftScope = el.dataset.scope; saveCfg(); renderSetup(); return; }
   if ((el = t.closest('[data-stance]'))) { var my = G && G.f[MEI]; if (NET.mirror && my && my.def.isMaster) { NET.so = el.dataset.stance; my.partner.stance = NET.so; renderStances(); return; } if (my && my.partner && my.def.isMaster) { my.partner.stance = el.dataset.stance; my.partner.anchor = null; FX.text(my.partner, ({ protect: 'PROTECTING', charge: 'CHARGE!', hold: 'HOLDING', passive: 'STANDING DOWN', retreat: 'RETREATING', spirit: 'SPIRIT FORM' })[el.dataset.stance]); renderStances(); } return; }

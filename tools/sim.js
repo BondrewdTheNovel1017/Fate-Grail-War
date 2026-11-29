@@ -13,7 +13,7 @@ let noMana = 0; const taskN = {}, tnN = { np: 0, trace: 0 }; E.FX.task = (t, k) 
 const t0 = Date.now();
 for (let n = 0; n < WARS; n++) {
   const my = E.ORDER[n % E.ORDER.length], mm = E.MASTER_ORDER[(n * 3) % E.MASTER_ORDER.length];
-  const G = aiWar(E, E.warTeams(my, mm, TEAMS));
+  const G = aiWar(E, E.warTeams(my, mm, TEAMS), process.env.MAP ? { map: process.env.MAP } : undefined);
   // STRONG=1: team 0 stands in for two good players hunting together (top AI, tougher, never backs off)
   if (process.env.STRONG) G.f.forEach((f, i) => { if (f.team !== 0) return; f.def = Object.assign({}, f.def, { dmg: f.def.dmg * 1.3, hp: f.def.hp * 1.25 }); f.hp = f.def.hp; f.bold = true; G.ai[i] = E.mkAI(f, E.DIFF.champion); });
   const start = G.f.map((f) => ({ f, id: f.def.id }));
