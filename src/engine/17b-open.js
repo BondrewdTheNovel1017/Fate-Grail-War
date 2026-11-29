@@ -326,3 +326,80 @@ function openCheck(P, city) {
   if (!all.trails.some(function (q) { return q.feature === 'Church forecourt'; })) no('forecourt', 'the forecourt has no walk to the road');
   return bad.filter(function (m, i) { return bad.indexOf(m) === i; });
 }
+/* ---------- the business core's block interiors ----------
+   What no lot reached inside a block is cut into the largest free rectangles (a grid of INF.cell, greedy, largest first)
+   and each becomes something a city centre has: a multi-storey car park (a `garage` building), a pocket plaza with
+   planters and benches, a surface car park with a few cars, or a planted strip with a row of trees. Concrete everywhere
+   else, never a lawn. */
+var INF = { cell: 40, minSide: 140, big: 260, strip: 90, stripLen: 260, max: 70 };
+function twInfill(P, T, C) {
+  var d = C.d, r = C.r, xs = d.poly.map(function (p) { return p[0]; }), ys = d.poly.map(function (p) { return p[1]; });
+  var X0 = Math.min.apply(null, xs), Y0 = Math.min.apply(null, ys), NX = Math.ceil((Math.max.apply(null, xs) - X0) / INF.cell), NY = Math.ceil((Math.max.apply(null, ys) - Y0) / INF.cell);
+  var lots = T.lots.concat(C.shared ? C.shared.lots : []), trails = T.trails.concat(C.shared ? C.shared.trails : []), free = [];
+  for (var j = 0; j < NY; j++) { free.push([]); for (var i = 0; i < NX; i++) {
+    var R = { x0: X0 + i * INF.cell, y0: Y0 + j * INF.cell, x1: X0 + (i + 1) * INF.cell, y1: Y0 + (j + 1) * INF.cell }, ok = C.landOK(R, 40);
+    if (ok && lots.some(function (L) { return twOverlap(R, L, 14); })) ok = false;
+    if (ok && T.bld.some(function (b) { return twOverlap(R, b, 14); })) ok = false;
+    if (ok && (T.paths.some(function (q) { return twOverlap(R, q, 8); }) || T.gardens.some(function (q) { return twOverlap(R, q, 8); }) || T.feats.some(function (q) { return q.x0 !== undefined && twOverlap(R, q, 8); }))) ok = false;
+    if (ok && twTrailD(trails, (R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2) < 40) ok = false;
+    if (ok && T.trees.some(function (t) { return twRectD(R, t.x, t.y) < t.r + 6; })) ok = false;
+    free[j].push(ok ? 1 : 0);
+  } }
+  // the largest all-free rectangle in the grid (histogram method)
+  function largest() {
+    var h = [], best = null; for (var i2 = 0; i2 < NX; i2++) h.push(0);
+    for (var j2 = 0; j2 < NY; j2++) {
+      for (var i3 = 0; i3 < NX; i3++) h[i3] = free[j2][i3] ? h[i3] + 1 : 0;
+      var st = []; for (var i4 = 0; i4 <= NX; i4++) { var hh = i4 < NX ? h[i4] : 0; while (st.length && h[st[st.length - 1]] >= hh) { var top = st.pop(), hv = h[top], left = st.length ? st[st.length - 1] + 1 : 0, w = i4 - left; if (hv && Math.min(w, hv) * INF.cell >= INF.strip && (!best || w * hv > best.a)) best = { a: w * hv, i0: left, i1: i4, j0: j2 - hv + 1, j1: j2 + 1 }; } st.push(i4); }
+    }
+    return best;
+  }
+  // the harbour only fills the ground near its warehouse roads, with port yards (its housing keeps its lawns)
+  var port = !!C.K.yards, wroads = port ? P.roads.filter(function (q) { return C.K.roadStyle && C.K.roadStyle[q.id]; }) : [];
+  if (port) for (var j5 = 0; j5 < NY; j5++) for (var i5 = 0; i5 < NX; i5++) if (free[j5][i5]) { var cx5 = X0 + (i5 + 0.5) * INF.cell, cy5 = Y0 + (j5 + 0.5) * INF.cell; if (!wroads.some(function (q) { return plLineD(cx5, cy5, q.line) < 650; })) free[j5][i5] = 0; }
+  var own = function (q) { q.feature = 'infill'; return q; }, n = 0;
+  while (n++ < INF.max) {
+    var b = largest(); if (!b) break;
+    for (var jj = Math.max(0, b.j0 - 1); jj < Math.min(NY, b.j1 + 1); jj++) for (var ii = Math.max(0, b.i0 - 1); ii < Math.min(NX, b.i1 + 1); ii++) free[jj][ii] = 0;
+    var Rr = { x0: X0 + b.i0 * INF.cell, y0: Y0 + b.j0 * INF.cell, x1: X0 + b.i1 * INF.cell, y1: Y0 + b.j1 * INF.cell }, w2 = Rr.x1 - Rr.x0, h2 = Rr.y1 - Rr.y0, mn = Math.min(w2, h2), mx = Math.max(w2, h2);
+    var In = function (k) { return { x0: Rr.x0 + k, y0: Rr.y0 + k, x1: Rr.x1 - k, y1: Rr.y1 - k }; };
+    if (port) { twPortYard(T, In, w2, h2, mn, mx, r, own); continue; }
+    if (mn >= INF.big && r() < 0.55) {
+      // a multi-storey car park: a deck of bays, a ramp at one end, a stair core
+      var B = In(16); B.roof = 'garage'; B.feature = 'infill'; B.horiz = w2 >= h2; T.bld.push(B);
+    } else if (mn >= INF.big) {
+      // a pocket plaza: paving, planters with trees at the corners, benches, a sculpture or fountain at its heart if it is big
+      var Pz = own(twK(In(10), 'plaza')); T.feats.push(Pz);
+      [[Pz.x0 + 50, Pz.y0 + 50], [Pz.x1 - 50, Pz.y0 + 50], [Pz.x0 + 50, Pz.y1 - 50], [Pz.x1 - 50, Pz.y1 - 50]].forEach(function (q) { T.props.push(own({ kind: 'planter', x0: q[0] - 30, x1: q[0] + 30, y0: q[1] - 30, y1: q[1] + 30 })); T.trees.push(own({ x: q[0], y: q[1], r: 24, planter: true })); });
+      var cx = (Pz.x0 + Pz.x1) / 2, cy = (Pz.y0 + Pz.y1) / 2; T.props.push(own(mn >= 340 ? { kind: 'fountain', x: cx, y: cy, r: 44 } : { kind: 'statue', x: cx, y: cy, r: 18 }));
+      T.props.push(own({ kind: 'bench', x: cx, y: Pz.y0 + 30, r: 10, horiz: true })); T.props.push(own({ kind: 'bench', x: cx, y: Pz.y1 - 30, r: 10, horiz: true }));
+    } else if (mn >= INF.minSide) {
+      // a surface car park: bays along both long sides of a driving lane, a few cars parked
+      var G = In(10); G.parking = true; G.feature = 'infill'; G.lanes = w2 >= h2 ? 'h' : 'v'; T.gardens.push(G);
+      var hz = w2 >= h2, len = hz ? G.x1 - G.x0 : G.y1 - G.y0;
+      for (var s = 14; s < len - 30; s += 26) [0, 1].forEach(function (side) { if (r() > 0.45) return; var a = (hz ? G.x0 : G.y0) + s, c0 = side ? (hz ? G.y1 - 44 : G.x1 - 44) : (hz ? G.y0 + 4 : G.x0 + 4); T.props.push(own(hz ? { kind: 'car', x0: a + 3, x1: a + 21, y0: c0, y1: c0 + 40, col: Math.floor(r() * 5), along: 'y' } : { kind: 'car', x0: c0, x1: c0 + 40, y0: a + 3, y1: a + 21, col: Math.floor(r() * 5), along: 'x' })); });
+    } else if (mn >= INF.strip && mx >= INF.stripLen) {
+      // a planted strip: a lawn with a row of trees
+      var S2 = own(twK(In(8), 'lawn')); S2.strip = true; T.feats.push(S2);
+      var hz2 = w2 >= h2; for (var t2 = 50; t2 < mx - 40; t2 += 90) { var tx = hz2 ? S2.x0 + t2 : (S2.x0 + S2.x1) / 2, ty = hz2 ? (S2.y0 + S2.y1) / 2 : S2.y0 + t2; T.trees.push(own({ x: tx, y: ty, r: Math.min(26, mn / 2 - 14), planter: true })); }
+    }
+  }
+}
+// a port yard: storage tanks in a walled bund, a stack of containers, or a truck park
+function twPortYard(T, In, w2, h2, mn, mx, r, own) {
+  if (mn >= 240 && r() < 0.45) {
+    // storage tanks in a low walled bund
+    var Y = own(twK(In(12), 'bund')); T.feats.push(Y);
+    var tr = Math.min(70, (mn - 60) / 4), step = 2 * tr + 30;
+    for (var y = Y.y0 + 20 + tr; y + tr <= Y.y1 - 20; y += step) for (var x = Y.x0 + 20 + tr; x + tr <= Y.x1 - 20; x += step) { var B = { x0: x - tr, x1: x + tr, y0: y - tr, y1: y + tr, roof: 'tank', round: true, feature: 'infill' }; T.bld.push(B); }
+    [[Y.x0, Y.y0, Y.x1, Y.y0], [Y.x0, Y.y1, Y.x1, Y.y1], [Y.x0, Y.y0, Y.x0, Y.y1], [Y.x1, Y.y0, Y.x1, Y.y1]].forEach(function (q) { T.fences.push(own({ x0: q[0], y0: q[1], x1: q[2], y1: q[3], kind: 'wall' })); });
+  } else if (mn >= 140) {
+    // containers stacked in rows along the long side, a lane between
+    var G = In(14), hz = w2 >= h2, len = hz ? G.x1 - G.x0 : G.y1 - G.y0, dep = hz ? G.y1 - G.y0 : G.x1 - G.x0;
+    T.feats.push(own(twK({ x0: G.x0, y0: G.y0, x1: G.x1, y1: G.y1 }, 'apron')));
+    for (var row = 0; row * 110 + 44 <= dep; row++) for (var k = 0; k * 112 + 108 <= len; k++) { if (r() < 0.18) continue; var a = (hz ? G.x0 : G.y0) + k * 112, c = (hz ? G.y0 : G.x0) + row * 110; T.props.push(own(hz ? { kind: 'container', x0: a, x1: a + 108, y0: c, y1: c + 44, col: Math.floor(r() * 5), stack: 1 + Math.floor(r() * 3) } : { kind: 'container', x0: c, x1: c + 44, y0: a, y1: a + 108, col: Math.floor(r() * 5), stack: 1 + Math.floor(r() * 3) })); }
+  } else if (mn >= 90 && mx >= 260) {
+    var S2 = own(twK(In(8), 'lawn')); S2.strip = true; T.feats.push(S2);
+    var hz2 = w2 >= h2; for (var t2 = 50; t2 < mx - 40; t2 += 90) T.trees.push(own({ x: hz2 ? S2.x0 + t2 : (S2.x0 + S2.x1) / 2, y: hz2 ? (S2.y0 + S2.y1) / 2 : S2.y0 + t2, r: Math.min(26, mn / 2 - 14), planter: true }));
+  }
+}

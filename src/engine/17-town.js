@@ -8,8 +8,8 @@
 var TW = { rail: 40, bank: 100, verge: 30, poleGap: 330, minDepth: 155, minShop: 110, minW: 150, houseMin: 100 };
 var TW_KIND = {
   forest: { forest: true, fy: [0, 0], fence: ['wall'] },
-  business: { allShop: true, shop: [280, 420], shopDepth: [300, 440], shopSide: [18, 40], shopFy: 34, shopRoof: 'office', interior: 'parking', streetTrees: 180, house: [280, 420], depth: [220, 320], fy: [30, 40], side: [20, 40], lwing: 0, tree: 0, fence: ['wall'], roof: 'office' },
-  harbour: { shopOn: ['av'], shopRoof: 'flat', shop: [160, 230], shopDepth: [160, 200], roadStyle: { harbour_rd: 'warehouse', dock_ln: 'warehouse', soko_ln: 'warehouse' }, warehouse: [320, 460], warehouseDepth: [260, 340], interior: 'lawn', streetTrees: 220, roofCols: 0, car: 0.5, house: [240, 330], depth: [210, 290], fy: [40, 70], side: [20, 36], lwing: 0.2, tree: 0.6, fence: ['fence', 'wall', 'hedge'], roof: 'apt' },
+  business: { allShop: true, shop: [280, 420], shopDepth: [300, 440], shopSide: [18, 40], shopFy: 34, shopRoof: 'office', interior: 'infill', streetTrees: 180, house: [280, 420], depth: [220, 320], fy: [30, 40], side: [20, 40], lwing: 0, tree: 0, fence: ['wall'], roof: 'office' },
+  harbour: { shopOn: ['av'], shopRoof: 'flat', shop: [160, 230], shopDepth: [160, 200], roadStyle: { harbour_rd: 'warehouse', dock_ln: 'warehouse', soko_ln: 'warehouse', tank_st: 'warehouse', kura_ln: 'warehouse' }, yards: true, warehouse: [320, 460], warehouseDepth: [260, 340], interior: 'lawn', streetTrees: 220, roofCols: 0, car: 0.5, house: [240, 330], depth: [210, 290], fy: [40, 70], side: [20, 36], lwing: 0.2, tree: 0.6, fence: ['fence', 'wall', 'hedge'], roof: 'apt' },
   headland: { shopOn: [], roofCols: 5, car: 0.5, house: [260, 340], depth: [220, 300], fy: [50, 90], side: [24, 44], lwing: 0.3, tree: 0.9, trees: [1, 3], fence: ['hedge', 'stone', 'wall'], roof: 'modern', interior: 'lawn' },
   fields: { shopOn: [], car: 0.4, house: [280, 380], depth: [240, 320], minDepth: 220, bd: [150, 200], houseMin: 120, fy: [60, 100], side: [30, 50], lwing: 0.5, tree: 0.9, trees: [1, 3], fence: ['hedge', 'fence', 'hedge'], roof: 'kawara', interior: 'fields' },
   suburb: { shopOn: ['av'], interior: 'lawn', shopRoof: 'flat', shop: [150, 210], shopDepth: [150, 190], roofCols: 5, car: 0.55, house: [220, 300], depth: [190, 250], fy: [40, 80], side: [16, 32], lwing: 0.3, tree: 0.75, fence: ['wall', 'hedge', 'hedge', 'fence', 'wall'], roof: 'modern' },
@@ -417,18 +417,22 @@ function buildTown(P, did, seed, shared) {
       var nt2 = { x: wx, y: wy, r: wr, grove: true, wood: true }; T.trees.push(nt2); (TG[tkey(wx, wy)] = TG[tkey(wx, wy)] || []).push(nt2);
     }
   }
+  // 6a'. the business core fills its block interiors with car parks, multi-storey garages, pocket plazas and planted strips
+  if (K.interior === 'infill' || K.yards) twInfill(P, T, o_ctx());
   // 6. block interiors: what no lot reached becomes kitchen gardens and groves, never a stray house
   var xs = d.poly.map(function (p) { return p[0]; }), ys = d.poly.map(function (p) { return p[1]; });
   for (var gx2 = Math.min.apply(null, xs); gx2 < Math.max.apply(null, xs); gx2 += 120) for (var gy2 = Math.min.apply(null, ys); gy2 < Math.max.apply(null, ys); gy2 += 120) {
     var big = K.interior === 'fields', gw2 = (big ? 150 : 70) + r() * (big ? 120 : 70), gh2 = (big ? 110 : 60) + r() * (big ? 80 : 60), jx = (r() - 0.5) * 40, jy = (r() - 0.5) * 40;
-    if (K.interior === 'woods' || K.forest) break;
+    if (K.interior === 'woods' || K.forest || K.interior === 'infill') break;
     var G2 = { x0: gx2 + jx, y0: gy2 + jy, x1: gx2 + jx + gw2, y1: gy2 + jy + gh2 };
+    if (T.feats.concat(T.props).some(function (q) { return q.x0 !== undefined && twOverlap(G2, q, 12); })) continue;
     if (!landOK(G2, 50) || T.lots.some(function (L) { return twOverlap(G2, L, 14); }) || T.gardens.some(function (o) { return twOverlap(G2, o, 12); }) || T.trees.some(function (t) { return twOverlap(G2, { x0: t.x, x1: t.x, y0: t.y, y1: t.y }, t.r + 8); }) || T.bld.some(function (b) { return twOverlap(G2, b, 14); }) || T.paths.some(function (pp) { return twOverlap(G2, pp, 12); }) || (shared && shared.lots.some(function (L) { return twOverlap(G2, L, 14); }))) continue;
     if (K.interior === 'parking') { G2 = { x0: gx2, y0: gy2, x1: gx2 + 120, y1: gy2 + 120 }; if (!landOK(G2, 50) || T.lots.some(function (L) { return twOverlap(G2, L, 14); }) || T.gardens.some(function (o) { return twOverlap(G2, o, -1); }) || T.trees.some(function (t) { return twOverlap(G2, { x0: t.x, x1: t.x, y0: t.y, y1: t.y }, t.r + 8); }) || T.paths.some(function (pp) { return twOverlap(G2, pp, 12); }) || T.bld.some(function (b) { return twOverlap(G2, b, 14); })) continue; G2.parking = true; T.gardens.push(G2); continue; }
     if (K.interior === 'fields' && r() < 0.8) { G2.rows = gw2 > gh2 ? 'h' : 'v'; G2.paddy = r() < 0.6; T.gardens.push(G2); continue; }
     if (!K.interior && r() < 0.3) { G2.rows = gw2 > gh2 ? 'h' : 'v'; T.gardens.push(G2); continue; }
     if (r() < (K.interior === 'lawn' ? 0.75 : 0.25)) continue;
     var tr2 = Math.round(twBetween(r, [24, 40])), cx2 = gx2 + 50 + (r() - 0.5) * 30, cy2 = gy2 + 50 + (r() - 0.5) * 30;
+    if (T.feats.concat(T.props).some(function (q) { return q.x0 !== undefined && twOverlap({ x0: cx2, x1: cx2, y0: cy2, y1: cy2 }, q, tr2 + 6); })) continue;
     if (T.gardens.some(function (o) { return twOverlap({ x0: cx2, x1: cx2, y0: cy2, y1: cy2 }, o, tr2 + 6); }) || T.bld.some(function (b) { return twOverlap({ x0: cx2, x1: cx2, y0: cy2, y1: cy2 }, b, tr2 + 8); }) || T.trees.some(function (t) { return Math.hypot(t.x - cx2, t.y - cy2) < t.r + tr2 + 4; })) continue;
     T.trees.push({ x: cx2, y: cy2, r: tr2, grove: true });
   }
@@ -462,6 +466,8 @@ function townCheck(P, T) {
     if (!L.site && L.b && L.b[0]) { var m = L.b[0], gap = L.face === 'n' ? m.y0 - L.y0 : L.face === 's' ? L.y1 - m.y1 : L.face === 'w' ? m.x0 - L.x0 : L.x1 - m.x1; var mx = TW_KIND[d.kind].fy[1] + 10; if (gap > mx) no('setback', 'house at ' + at(m) + ' sits ' + Math.round(gap) + ' back from its street (max ' + mx + ')'); }
     T.lots.forEach(function (M) { if (M !== L && twOverlap(L, M, -1)) no('clip', 'lots at ' + at(L) + ' and ' + at(M) + ' overlap'); });
   });
+  // the core's infill (garages, plazas, car parks) never reaches into a lot
+  T.bld.concat(T.gardens, T.feats.filter(function (q) { return q.x0 !== undefined; })).forEach(function (B) { if (B.feature === 'infill' && T.lots.some(function (L) { return twOverlap(B, L, -1); })) no('infill', 'the infill at ' + at(B) + ' reaches into a lot'); });
   T.bld.forEach(function (B) { if (B.lot && !B.lot.shop && !B.lot.site && !B.lot.wing && Math.min(B.x1 - B.x0, B.y1 - B.y0) < (TW_KIND[d.kind].houseMin || TW.houseMin) - 1) no('shape', 'house at ' + at(B) + ' is only ' + Math.round(Math.min(B.x1 - B.x0, B.y1 - B.y0)) + ' deep'); });
   // the railway corridor stays clear of buildings and trees (the station's own buildings excepted)
   if (TW.railLine) { T.bld.forEach(function (B) { if (B.site === 'station') return; var hit = twRectPts(B, 15).some(function (p) { return plLineD(p[0], p[1], TW.railLine) < TW.rail - 2; }); if (hit) no('rail', 'building at ' + at(B) + ' stands on the railway'); }); T.trees.forEach(function (t) { if (plLineD(t.x, t.y, TW.railLine) < TW.rail - 2) no('rail', 'tree at ' + Math.round(t.x) + ',' + Math.round(t.y) + ' grows on the railway'); }); }

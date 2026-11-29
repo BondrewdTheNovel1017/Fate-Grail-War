@@ -45,6 +45,9 @@ var PLAN = {
     { id: 'minato_st', name: 'Minato Street', c: 'st', curve: true, pts: [[10900, 5260], [10880, 5800], [10820, 6345]] },
     { id: 'hama_ln', name: 'Hama Lane', c: 'ln', curve: true, pts: [[9900, 5770], [10400, 5790], [10882, 5780]] },
     { id: 'soko_ln', name: 'Soko Lane', c: 'ln', pts: [[10300, 6322], [10300, 7100], [10300, 7875]] },
+    // the harbour's east corner: a warehouse street out toward the forest edge, a lane of depots off Minato Street
+    { id: 'tank_st', name: 'Unga Street', c: 'st', curve: true, ends: [0, 'site'], pts: [[11400, 6800], [11900, 6580], [12400, 6560]] },
+    { id: 'kura_ln', name: 'Kura Lane', c: 'ln', curve: true, ends: [0, 'site'], pts: [[10882, 5780], [11400, 5770], [11800, 5900]] },
     { id: 'dock_ln', name: 'Dock Lane', c: 'ln', curve: true, pts: [[11400, 6800], [11500, 7250], [11545, 7700]] },
     // Miyama old town: bending lanes and T-junctions, no grid
     { id: 'ot_1', name: 'Kita Lane', c: 'ln', curve: true, pts: [[3370, 3820], [4200, 3860], [5100, 3780], [6000, 3800]] },
