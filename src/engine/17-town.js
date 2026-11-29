@@ -191,15 +191,14 @@ var TW_SITE = {
   // wings beyond, the front-left corner a dense grove; a wing reaching back on the right along a corridor; behind the
   // house an open yard of bare earth with the dojo at the back and the storehouse in the back-left corner. No pond.
   emiya: {
-    wall: 'tsuiji', roofedGate: true, gate: 50, gateW: 96, entry: 195,
+    wall: 'tsuiji', roofedGate: true, gate: 50, gateW: 96, entry: 195, sideGates: [[-1, 110, 96]],
     bld: [
       { x: 50, y: 75, w: 330, h: 160, roof: 'kawara', door: true, name: 'main house' },
       { x: 20, y: 175, w: 80, h: 40, roof: 'kawara', rs: 'gable', name: 'entrance' },
       { x: -185, y: 70, w: 138, h: 150, roof: 'kawara', rs: 'gable', name: 'west wing' },
       { x: -330, y: -20, w: 140, h: 100, roof: 'kawara', rs: 'gable', name: 'annex' },
-      { x: -330, y: 100, w: 130, h: 70, roof: 'kawara', rs: 'gable', name: 'side wing' },
       { x: 227, y: 20, w: 22, h: 20, roof: 'corridor', name: 'corridor' },
-      { x: 300, y: -60, w: 120, h: 130, roof: 'kawara', name: 'back wing' },
+      { x: 280, y: -50, w: 100, h: 110, roof: 'kawara', name: 'back wing' },
       { x: -60, y: -212, w: 230, h: 90, roof: 'dojo', name: 'dojo' },
       { x: -320, y: -210, w: 110, h: 80, roof: 'kura', name: 'storehouse', summon: true }
     ],
@@ -207,7 +206,8 @@ var TW_SITE = {
     earth: [{ x: -20, y: -95, w: 470, h: 150 }, { x: 200, y: -200, w: 170, h: 100 }],
     gravel: [{ x: 50, y: 227, w: 150, h: 64 }],
     // the dense grove in the front-left corner
-    trees: [[-393, 178, 20, 1], [-355, 178, 20, 1], [-323, 178, 20, 1], [-281, 178, 20, 1], [-249, 178, 20, 1], [-208, 178, 20, 1], [-174, 178, 20, 1], [-141, 178, 20, 1], [-370, 202, 20, 1], [-341, 200, 20, 1], [-302, 205, 20, 1], [-266, 202, 23, 1], [-228, 202, 23, 1], [-196, 201, 20, 1], [-162, 200, 23, 1], [-393, 233, 18, 1], [-354, 237, 18, 1], [-320, 234, 18, 1], [-280, 237, 18, 1], [-246, 235, 18, 1], [-211, 235, 18, 1], [-174, 235, 18, 1], [-141, 233, 18, 1],
+    // (owner, Nov 29: the estate was too cluttered to get out of) a lighter grove along the front wall, open beneath
+    trees: [[-385, 225, 22, 1], [-330, 232, 20, 1], [-270, 226, 23, 1], [-205, 232, 20, 1], [-150, 225, 21, 1], [-360, 185, 18, 1], [-240, 188, 19, 1],
       // the right-hand side is the way round to the back yard: keep it clear
       [300, 200, 20, 1], [330, 230, 18, 1], [100, -235, 16], [150, -205, 18], [-220, -130, 18, 0, 0, 1]],
     // stepping stones from the veranda to the dojo and the storehouse, the woodpile, a washing line, lanterns, shrubs
@@ -232,6 +232,8 @@ function buildTown(P, did, seed, shared) {
   var lived = P.districts.filter(function (q) { return !q.free; });
   function inLived(x, y) { for (var i = 0; i < lived.length; i++) if (plInPoly(x, y, lived[i].poly)) return true; return false; }
   function landOK(R, pad, keepOpen, wide) {
+    // ground kept clear on purpose (PLAN.clear): the Church's approach
+    if (P.clear && P.clear.some(function (q) { return R.x1 > q[0] && R.x0 < q[2] && R.y1 > q[1] && R.y0 < q[3]; })) return false;
     var pts = twRectPts(R, 20);
     if (wide && !plInPoly((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2, d.poly)) return false;
     for (var i = 0; i < pts.length; i++) {
@@ -371,7 +373,15 @@ function buildTown(P, did, seed, shared) {
     var P2 = tr({ x: spec.gate, y: (spec.entry + hh) / 2, w: 40, h: hh - spec.entry }); P2.lot = L; P2.stone = true; P2.under = !!spec.pathUnder; T.paths.push(P2); L.path = P2; L.door = P2;
     // the wall: three sides whole, the front in two pieces around the gate
     var c = [tp(-hw, -hh), tp(hw, -hh), tp(hw, hh), tp(-hw, hh)];
-    if (spec.wall !== 'none') [[c[0], c[1]], [c[1], c[2]], [c[3], c[0]], [c[3], g0], [g1, c[2]]].forEach(function (q) { T.fences.push({ x0: Math.min(q[0][0], q[1][0]), y0: Math.min(q[0][1], q[1][1]), x1: Math.max(q[0][0], q[1][0]), y1: Math.max(q[0][1], q[1][1]), kind: spec.wall, lot: L }); });
+    // side gates (spec.sideGates: [side -1|1, y, width]) open a side wall: an open roofed gate, so the house has a second way out
+    var segs = [[c[0], c[1]], [c[1], c[2]], [c[3], c[0]], [c[3], g0], [g1, c[2]]];
+    (spec.sideGates || []).forEach(function (q) {
+      var x = q[0] * hw, a = tp(x, q[1] - q[2] / 2), b = tp(x, q[1] + q[2] / 2), gq = tp(x, q[1]), si = q[0] < 0 ? 2 : 1, sg = segs[si];
+      segs.splice(si, 1, [sg[0], q[0] < 0 ? b : a], [q[0] < 0 ? a : b, sg[1]]);
+      T.feats.push({ kind: 'gate', x: gq[0], y: gq[1], horiz: !(L.face === 'n' || L.face === 's'), w: q[2], roofed: !!spec.roofedGate, site: s.id, side: true });
+      var P3 = tr({ x: x - q[0] * 45, y: q[1], w: 90, h: 34 }); P3.lot = L; P3.stone = true; T.paths.push(P3);
+    });
+    if (spec.wall !== 'none') segs.forEach(function (q) { T.fences.push({ x0: Math.min(q[0][0], q[1][0]), y0: Math.min(q[0][1], q[1][1]), x1: Math.max(q[0][0], q[1][0]), y1: Math.max(q[0][1], q[1][1]), kind: spec.wall, lot: L }); });
     T.feats.push({ kind: 'gate', x: gc[0], y: gc[1], horiz: L.face === 'n' || L.face === 's', w: gw, roofed: !!spec.roofedGate, site: s.id });
     (spec.trees || []).forEach(function (q) { var p = tp(q[0], q[1]); T.trees.push({ x: p[0], y: p[1], r: q[2], lot: L, pine: !!q[3], dark: !!q[4], fruit: !!q[5] }); });
     // inner walls (spec coords, a line from [x0, y0] to [x1, y1]) and closed gates drawn on a wall (back gates)

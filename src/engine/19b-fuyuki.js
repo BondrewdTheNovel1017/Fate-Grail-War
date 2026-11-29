@@ -79,7 +79,7 @@ MAPS.nf = (function () {
   function faceOf(lotIdx) { return lots[lotIdx] ? lots[lotIdx].face : 's'; }
   var N4 = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
   function frontDoor(B, face) { var r = B.r, n = N4[face] || [0, 1], cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2; return { x: n[0] ? (n[0] > 0 ? r[2] : r[0]) : cx, y: n[1] ? (n[1] > 0 ? r[3] : r[1]) : cy, nx: n[0], ny: n[1] }; }
-  function gateOf(id) { return D.feats.filter(function (q) { return q.kind === 'gate' && q.site === id; })[0]; }
+  function gateOf(id) { return D.feats.filter(function (q) { return q.kind === 'gate' && q.site === id && !q.side && !q.closed; })[0]; }
   function siteMain(id) { var bs = D.bld.filter(function (B) { return B.site === id; }); return bs.filter(function (B) { return B.door; })[0] || bs.filter(function (B) { return /hall|house|mansion|church|keep|main/.test(B.name || ''); })[0] || bs.sort(function (p, q) { return (q.r[2] - q.r[0]) * (q.r[3] - q.r[1]) - (p.r[2] - p.r[0]) * (p.r[3] - p.r[1]); })[0]; }
   // a footpath from a door out through the gate to the road, so the nav graph can walk in
   function walkFrom(d, id) {

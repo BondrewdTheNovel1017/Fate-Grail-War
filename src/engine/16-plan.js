@@ -7,6 +7,8 @@
 var PL_W = { av: 180, st: 120, ln: 80, track: 90, path: 40, stair: 70, arcade: 100 };
 var PL_RULES = { grandX: 7.7, homeX: 4, estX: 3, safeX: 1.5, frontUse: 0.55, setMin: 40, setMax: 320, edge: 60, rivalMin: 2200, safeMin: 1300, bridgeR: 200, joinTol: 6, step: 25 };
 var PLAN = {
+  // ground kept clear of lots (x0, y0, x1, y1): the open lawn before the Church's forecourt, where a house once stood in the way (owner, Nov 29)
+  clear: [[840, 6470, 1260, 6760]],
   W: 14000, H: 8600,
   outline: [[400, 2000], [1200, 1500], [800, 200], [3000, 100], [3300, 1300], [5600, 1150], [7000, 850], [10600, 650], [11800, 100], [13850, 400], [13900, 5600], [12800, 6400], [13000, 8200], [10200, 8500], [8200, 8000], [7000, 8600], [4800, 8250], [3000, 7950], [2300, 8550], [400, 8000], [200, 5600], [700, 4700]],
   districts: [
