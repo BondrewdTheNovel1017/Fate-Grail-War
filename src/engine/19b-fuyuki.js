@@ -111,6 +111,8 @@ MAPS.nf = (function () {
     if (oy && md) { var back = { n: 's', s: 'n', w: 'e', e: 'w' }[faceOf(lots.findIndex(function (L) { return L.site === 'emiya'; }))], mh = D.bld.filter(function (B) { return B.site === 'emiya' && /main house/.test(B.name || ''); })[0] || hb, d2 = frontDoor(mh, back);
       doors.push({ id: 'emiya_yard', room: 'emiya', out: d2, in: shiftP(oy.in) }); }
   })();
+  // Ryuudou Temple's main hall: a door on its front, with a walk to the gate (no team's home)
+  (function () { var od = OLDDOOR.temple, li = lots.findIndex(function (L) { return L.site === 'temple'; }), B = siteMain('temple'); if (!od || !B) return; var d = frontDoor(B, faceOf(li)); walkFrom(d, 'temple'); doors.push({ id: 'temple', room: 'temple', out: d, in: shiftP(od.in) }); })();
   // the academy's front doors on the schoolyard
   (function () { var main = D.bld.filter(function (B) { return B.site === 'academy' && /main/.test(B.name || ''); })[0], od = OLDDOOR.school; if (!main || !od) return; var d = frontDoor(main, faceOf(lots.findIndex(function (L) { return L.site === 'academy'; }))); doors.push({ id: 'school', room: 'school', out: d, in: shiftP(od.in) }); walkFrom(d, 'academy'); })();
   // the Great Cavern's mouth on the hillside
