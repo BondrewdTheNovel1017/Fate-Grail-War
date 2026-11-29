@@ -103,7 +103,7 @@ var PLAN = {
   ],
   // homes and plots: lots that must keep the frontage rules. kind: canon | unique | estate | safe
   sites: [
-    { id: 'temple', name: 'Ryuudou Temple', kind: 'canon', d: 'enzou', x: 1800, y: 1030, w: 1100, h: 480 },
+    { id: 'temple', name: 'Ryuudou Temple', kind: 'canon', d: 'enzou', x: 1800, y: 975, w: 1000, h: 590 },
     { id: 'tohsaka', name: 'Tohsaka', kind: 'canon', d: 'hill', x: 4100, y: 2290, w: 520, h: 420 },
     { id: 'matou', name: 'Matou', kind: 'canon', d: 'hill', x: 6350, y: 2290, w: 520, h: 420 },
     { id: 'emiya', name: 'Emiya', kind: 'canon', grand: true, d: 'oldtown', x: 4830, y: 5098, w: 840, h: 520, frontOn: 'ura_ln' },

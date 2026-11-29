@@ -35,70 +35,90 @@ function twRoadAt(line, v, axis, near) {
 }
 // canon homes and plots: hand-placed buildings inside their lot (offsets from the lot centre), gate side toward the front road
 var TW_SITE = {
-  /* Ryuudou Temple at the top of its long stair: the mountain gate (where the gatekeeper waits), a gravel courtyard, the main
-     hall, the monks' quarters, a bell tower and a small pagoda, inside an earthen wall. The main hall is the summoning spot. */
+  /* Ryuudou Temple (owner's reference, Nov 29: the precinct seen from above). A square precinct inside a tile-capped wall,
+     deep in the woods with the lake behind it. The mountain gate at the head of the long stair; a straight stone way across
+     the white gravel court to the main hall on its stone platform, a long hall across its back; a wall across the precinct
+     behind it, crossed by a covered corridor, and the monks' compound beyond: the L-shaped quarters, a hall, a gabled
+     building and a small one, round a second gravel court; a closed back gate toward the lake. Groves of conifers fill
+     both sides inside the wall and frame the main hall. The main hall is the summoning spot. */
   temple: {
-    wall: 'tsuiji', roofedGate: true, gate: 0, gateW: 90, entry: 40,
+    wall: 'tsuiji', roofedGate: true, gate: 0, gateW: 90, entry: 70,
     bld: [
-      { x: 0, y: -80, w: 360, h: 200, roof: 'kawara', door: true, name: 'main hall', summon: true },
-      { x: -380, y: -60, w: 200, h: 170, roof: 'kawara', name: 'quarters' },
-      { x: 330, y: 90, w: 64, h: 64, roof: 'kawara', name: 'bell tower' },
-      { x: 400, y: -110, w: 96, h: 96, roof: 'kawara', name: 'pagoda' }
+      { x: 0, y: 0, w: 240, h: 140, roof: 'kawara', door: true, name: 'main hall', summon: true },
+      { x: 0, y: -95, w: 420, h: 50, roof: 'kawara', name: 'back hall' },
+      { x: -150, y: -240, w: 340, h: 70, roof: 'kawara', name: 'quarters' },
+      { x: -290, y: -186, w: 60, h: 38, roof: 'kawara', name: 'quarters wing' },
+      { x: 90, y: -200, w: 120, h: 60, roof: 'kawara', name: 'study hall' },
+      { x: 230, y: -255, w: 70, h: 50, roof: 'kawara', name: 'bell house' },
+      { x: 280, y: -193, w: 90, h: 60, roof: 'kawara', rs: 'gable', name: 'storehouse' }
     ],
-    gravel: [{ x: 0, y: 115, w: 620, h: 210 }],
-    trees: [[-500, -190, 26, 1], [-500, 150, 24, 1], [500, 170, 24, 1], [-230, 170, 20, 1], [240, -205, 22, 1], [-240, -205, 20, 1]]
+    paved: [{ x: 0, y: 15, w: 340, h: 190 }, { x: 0, y: 182, w: 80, h: 226 }, { x: 0, y: -140, w: 660, h: 30 }],
+    gravel: [{ x: 0, y: 180, w: 640, h: 220 }, { x: 0, y: -228, w: 660, h: 130 }],
+    walls: [[-330, -160, -34, -160], [34, -160, 330, -160], [-330, -160, -330, -295], [330, -160, 330, -295]],
+    gates: [[-120, -295, 60], [0, -160, 68]],
+    grove: [{ x: -418, y: 0, w: 164, h: 580, gap: 46, r: 22, pine: true }, { x: 418, y: 0, w: 164, h: 580, gap: 46, r: 22, pine: true },
+      { x: -255, y: 0, w: 150, h: 120, gap: 50, r: 20, pine: true }, { x: 255, y: 0, w: 150, h: 120, gap: 50, r: 20, pine: true }]
   },
-  /* The Einzbern castle deep in the forest: not a box but a castle, and not a mirror. You enter through the grand hall,
-     its doors between two round towers; the grand staircase at its far end climbs to the roof garden behind: the walled
-     courtyard of the King's Banquet (`roofCourt`) on the flat roof of the garden block. A short west wing ends in a round
-     tower; a longer east wing reaches back to the great keep tower; a gravel forecourt lies before the doors. */
+  /* The Einzbern castle (owner's reference, Nov 29: a French chateau). The long main body under slate roofs, a great round
+     tower at its left front corner and a narrower one at the right, the tall pavilion of the grand hall standing forward
+     right of centre with the doors at its foot; a stone terrace across the whole front with its steps at the right end,
+     a gravel forecourt down to the gate. The grand staircase at the far end of the hall climbs to the roof garden behind:
+     the walled courtyard of the King's Banquet (`roofCourt`) on the flat roof of the garden block. Low outbuildings stand
+     at the back corners. */
   einzbern: {
-    wall: 'stone', roofedGate: true, gate: 0, gateW: 110, entry: 245,
+    wall: 'stone', roofedGate: true, gate: 60, gateW: 110, entry: 200,
     bld: [
-      // the entrance is the grand hall: its doors between two round towers, the grand staircase at its far end climbing to
-      // the roof garden behind (the summoning spot is in the hall)
-      { x: 0, y: 110, w: 400, h: 260, roof: 'castle', door: true, name: 'grand hall', summon: true, spire: true },
-      { x: -242, y: 210, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
-      { x: 242, y: 210, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
-      // not a mirror: a short west wing ending in a round tower; a longer east wing reaching back to the great keep tower,
-      // with a square tower at its front corner
-      { x: -340, y: 80, w: 280, h: 170, roof: 'castle', name: 'west wing' },
-      { x: -470, y: 220, w: 90, h: 90, roof: 'castle', round: true, name: 'west tower' },
-      { x: 330, y: 20, w: 260, h: 290, roof: 'castle', name: 'east wing' },
-      { x: 430, y: 200, w: 70, h: 70, roof: 'castle', name: 'east tower' },
-      { x: 360, y: -182, w: 110, h: 110, roof: 'castle', round: true, name: 'keep tower' },
-      // the stair hall behind the grand hall, and the block whose flat roof is the walled garden of the King's Banquet
-      { x: 0, y: -35, w: 160, h: 30, roof: 'castle', name: 'stair hall' },
-      { x: 0, y: -240, w: 380, h: 380, roof: 'terrace', name: 'garden block' },
-      { x: -235, y: -400, w: 90, h: 90, roof: 'castle', round: true, name: 'north tower' }
+      // the grand hall: the pavilion forward of the main body; the summoning spot is in the hall
+      { x: 60, y: 150, w: 170, h: 100, roof: 'slate', door: true, name: 'grand hall', summon: true },
+      { x: 22, y: 20, w: 574, h: 160, roof: 'slate', name: 'main body' },
+      { x: -340, y: 130, w: 150, h: 150, roof: 'slate', round: true, name: 'great tower' },
+      { x: 370, y: 115, w: 110, h: 110, roof: 'slate', round: true, name: 'east tower' },
+      // the block whose flat roof is the walled garden of the King's Banquet
+      { x: 0, y: -250, w: 380, h: 380, roof: 'terrace', name: 'garden block' },
+      { x: -420, y: -250, w: 160, h: 220, roof: 'slate', name: 'outbuilding' },
+      { x: 400, y: -300, w: 160, h: 200, roof: 'slate', name: 'outbuilding' }
     ],
     // square, like the old courtyard, so its four flower lawns are even squares
-    roofCourt: [{ x: 0, y: -240, w: 344, h: 344, walls: true, doorW: 80 }],
-    gravel: [{ x: -20, y: 370, w: 640, h: 150 }],
-    trees: [[-500, 380, 26], [500, 380, 26], [-460, -200, 26], [480, -380, 22], [-510, -60, 20], [518, 60, 18], [-420, -320, 22]]
+    roofCourt: [{ x: 0, y: -250, w: 344, h: 344, walls: true, doorW: 80 }],
+    paved: [{ x: 22, y: 232, w: 760, h: 64 }, { x: 440, y: 232, w: 70, h: 40 }],
+    gravel: [{ x: 20, y: 355, w: 820, h: 180 }],
+    props: [['dormer', -200, 85, 14], ['dormer', -120, 85, 14], ['dormer', 170, 85, 14], ['dormer', 240, 85, 14], ['chimney', -230, -20, 12], ['chimney', 270, -30, 12], ['chimney', 0, -40, 10]],
+    trees: [[-500, 380, 26], [500, 380, 26], [-500, 100, 22], [500, 100, 22], [-480, -420, 22], [260, -420, 18], [500, -110, 20], [-500, -60, 20]]
   },
-  /* Kotomine Church on the headland: the chapel with its bell tower at the front, facing the forecourt (open ground, built by
-     twForecourt: stone paving, lawns and a statue, where Archer and Lancer fought), the priest's residence behind, cypresses
-     along the stone wall. The graves are in the cemetery beside it. The summoning was done in the chapel (the spot). */
+  /* Kotomine Church on the headland (owner's reference, Nov 29): a white Gothic church facing the forecourt (open ground,
+     twForecourt: stone paving, lawns and the statue of the Virgin, where Archer and Lancer fought). The tall nave with lower
+     aisles either side, the bell tower with its spire at the centre of the front over the doors, clipped hedges along the
+     front either side; the priest's residence behind, cypresses along the stone wall. The summoning was done in the nave. */
   church: {
-    wall: 'stone', gate: 0, gateW: 96, entry: 290,
+    wall: 'stone', gate: 0, gateW: 96, entry: 270,
     bld: [
-      { x: 0, y: 90, w: 240, h: 300, roof: 'chapel', door: true, name: 'church', summon: true },
-      { x: 0, y: 265, w: 70, h: 50, roof: 'chapel', name: 'bell tower' },
+      { x: 0, y: 70, w: 180, h: 300, roof: 'chapel', name: 'nave', summon: true },
+      { x: -130, y: 80, w: 80, h: 260, roof: 'chapel', name: 'aisle' },
+      { x: 130, y: 80, w: 80, h: 260, roof: 'chapel', name: 'aisle' },
+      { x: 0, y: 245, w: 80, h: 50, roof: 'chapel', door: true, name: 'bell tower', spire: true },
       { x: 220, y: -150, w: 150, h: 170, roof: 'slate', name: 'residence' }
     ],
-    trees: [[-275, -250, 20, 1], [-275, -130, 20, 1], [-275, -10, 20, 1], [-275, 110, 20, 1], [-275, 230, 20, 1], [275, 20, 20, 1], [275, 140, 20, 1], [275, 260, 18, 1], [-150, -110, 24], [-200, 60, 22], [190, 60, 22]]
+    props: [['bush', -110, 245, 16], ['bush', -150, 250, 16], ['bush', -190, 255, 16], ['bush', -230, 258, 16], ['bush', 110, 245, 16], ['bush', 150, 250, 16], ['bush', 190, 255, 16], ['bush', 230, 258, 16]],
+    trees: [[-275, -250, 20, 1], [-275, -130, 20, 1], [-275, -10, 20, 1], [-275, 110, 20, 1], [275, 20, 20, 1], [275, 140, 20, 1], [-120, -150, 24], [-200, -60, 22], [100, -200, 20]]
   },
-  /* Homurahara Academy: the three-storey main building by the gate, a wing, the gym, and the schoolyard behind (open ground). */
+  /* Homurahara Academy (owner's references, Nov 29): the gate opens on the wide schoolyard of bare earth with its track;
+     the long main building faces it, a second building parallel behind joined by a corridor, the gym to the right. In the
+     right front corner the archery range: the archery hall opening onto a lawn, the target shed at the far end and a
+     roofed walkway along the side. */
   academy: {
-    wall: 'fence', gate: 0, gateW: 100, entry: 310,
+    wall: 'fence', gate: -80, gateW: 120, entry: 0,
     bld: [
-      { x: 0, y: 250, w: 700, h: 120, roof: 'school', door: true, name: 'main building' },
-      { x: -280, y: 60, w: 120, h: 260, roof: 'school', name: 'wing' },
-      { x: 300, y: 50, w: 220, h: 180, roof: 'gym', name: 'gym' }
+      { x: -75, y: -60, w: 730, h: 120, roof: 'school', door: true, name: 'main building' },
+      { x: -60, y: -260, w: 640, h: 110, roof: 'school', name: 'north building' },
+      { x: -300, y: -162, w: 30, h: 84, roof: 'corridor', name: 'corridor' },
+      { x: 400, y: -60, w: 200, h: 260, roof: 'gym', name: 'gym' },
+      { x: 410, y: 115, w: 180, h: 60, roof: 'dojo', name: 'archery hall' },
+      { x: 405, y: 385, w: 170, h: 30, roof: 'kawara', rs: 'gable', name: 'target shed' },
+      { x: 507, y: 257, w: 14, h: 224, roof: 'corridor', name: 'walkway' }
     ],
-    yard: [{ x: 120, y: -230, w: 640, h: 300 }],
-    trees: [[-460, -360, 26], [-460, -240, 24], [-460, -120, 26], [-460, 0, 24], [-460, 120, 24], [-460, 240, 22], [460, -360, 24], [470, 240, 22], [-380, 380, 22], [380, 380, 22], [-200, -390, 22], [80, -395, 20], [330, -395, 22]]
+    yard: [{ x: -80, y: 230, w: 720, h: 340 }],
+    lawn: [{ x: 405, y: 257, w: 170, h: 220 }],
+    trees: [[-500, -400, 24], [-500, -280, 24], [-500, -160, 24], [-500, -40, 24], [-500, 80, 22], [-500, 200, 22], [-500, 320, 22], [-300, -395, 22], [-100, -395, 20], [100, -395, 22], [300, -395, 22], [480, -395, 20], [480, -230, 20]]
   },
   /* Fuyuki Station: the station building facing its forecourt, the covered platform behind on the line. */
   station: {
@@ -124,43 +144,42 @@ var TW_SITE = {
     ],
     trees: [[-170, -110, 20, 1], [40, -120, 18], [170, 110, 20], [-180, 120, 16]]
   },
-  /* The Tohsaka mansion: a symmetrical Western house behind an iron fence. Two wings come forward either side of the
-     central hall and its porch; a gravel turn with a fountain before the door, lawns either side, a conservatory at the
-     back. The workshop is below (the summoning spot). */
-    tohsaka: {
-    wall: 'iron', gate: 0, gateW: 76, entry: 170,
+  /* The Tohsaka mansion (owner's reference, Nov 29): a dark Western house of the early 1900s under a hipped roof of slate
+     shingles, two tall chimneys; the main block with a bay window standing forward on the front, a lower half-timbered
+     wing to the left with the entrance porch in the angle between them; tall pines round the house, a gravel drive from
+     the iron gate to the porch, lawn on the garden side. The workshop is below (the summoning spot). */
+  tohsaka: {
+    wall: 'iron', gate: -90, gateW: 76, entry: 79,
     bld: [
-      // a symmetrical Western house: the central hall with the porch, two wings coming forward, a conservatory at the back
-      { x: 0, y: -45, w: 190, h: 150, roof: 'slate', door: true, name: 'mansion', summon: true },
-      { x: -150, y: -25, w: 110, h: 190, roof: 'slate', name: 'west wing' },
-      { x: 150, y: -25, w: 110, h: 190, roof: 'slate', name: 'east wing' },
-      { x: 0, y: 46, w: 76, h: 32, roof: 'slate', name: 'porch' },
-      { x: 150, y: -160, w: 96, h: 70, roof: 'glass', name: 'conservatory' }
+      { x: 25, y: -40, w: 290, h: 170, roof: 'shingle', name: 'mansion', summon: true },
+      { x: 60, y: 70, w: 90, h: 50, roof: 'shingle', name: 'bay' },
+      { x: -181, y: 0, w: 118, h: 120, roof: 'shingle', rs: 'gable', name: 'west wing' },
+      { x: -90, y: 62, w: 56, h: 34, roof: 'shingle', door: true, name: 'porch' }
     ],
-    gravel: [{ x: 0, y: 118, w: 170, h: 104 }],
-    lawn: [{ x: -165, y: 140, w: 140, h: 120 }, { x: 165, y: 140, w: 140, h: 120 }, { x: -110, y: -170, w: 200, h: 60 }],
-    props: [['fountain', 0, 118, 30]],
-    trees: [[-232, 186, 18], [232, 186, 18], [-232, 90, 18], [232, 90, 18], [-238, -150, 20], [-30, -185, 20], [232, -60, 20], [70, -185, 18]]
+    gravel: [{ x: -90, y: 145, w: 90, h: 130 }],
+    lawn: [{ x: 90, y: 150, w: 300, h: 110 }, { x: 20, y: -170, w: 380, h: 60 }],
+    props: [['chimney', -40, -70, 11], ['chimney', 120, -25, 12]],
+    trees: [[-200, 130, 30, 1], [150, 150, 26, 1], [228, -30, 30, 1], [-230, -150, 24], [0, -175, 26, 1], [200, -170, 22], [-235, 185, 18]]
   },
-  /* The Matou house: a gloomy, asymmetric Western mansion behind a high stone wall, the gate off-centre, a gabled porch,
-     a back wing, and the round tower on its right as you face it from the gate; the garden overgrown with dark trees.
-     The worm pit lies beneath (the summoning spot). */
+  /* The Matou house (owner's reference, Nov 29): a gloomy mansion of dark brick under slate roofs with dormers and stacks
+     of chimneys. A slim round turret with a conical roof at its left front corner, the entrance in a bowed bay at the centre,
+     and on the right, as you face it, the great round conservatory with a glass roof; ivy and bare trees, a paved walk to
+     the door on the left, a lawn on the right, a back wing. The worm pit lies beneath (the summoning spot). */
   matou: {
-    wall: 'stone', gate: -40, gateW: 64, entry: 90,
+    wall: 'stone', gate: -60, gateW: 64, entry: 76,
     bld: [
-      // an asymmetric, gloomy house: the long main body, a gabled entrance, a back wing, and the round tower on its right
-      { x: -50, y: -40, w: 320, h: 170, roof: 'gothic', door: true, name: 'mansion', summon: true },
-      { x: -40, y: 62, w: 84, h: 34, roof: 'gothic', name: 'porch' },
-      { x: 158, y: 28, w: 96, h: 96, roof: 'gothic', round: true, name: 'tower' },
-      { x: -150, y: -155, w: 120, h: 60, roof: 'gothic', name: 'back wing' }
+      { x: -10, y: -40, w: 240, h: 160, roof: 'gothic', name: 'mansion', summon: true },
+      { x: -168, y: 20, w: 70, h: 70, roof: 'gothic', round: true, name: 'turret' },
+      { x: -30, y: 58, w: 90, h: 36, roof: 'gothic', door: true, name: 'entrance' },
+      { x: 165, y: 40, w: 100, h: 100, roof: 'glass', round: true, name: 'conservatory' },
+      { x: -60, y: -160, w: 160, h: 70, roof: 'gothic', name: 'back wing' }
     ],
-    trees: [[-220, 120, 26, 0, 1], [-150, 172, 24, 0, 1], [150, 160, 28, 0, 1], [225, 110, 22, 0, 1], [-244, -175, 14, 0, 1], [232, -178, 22, 0, 1], [60, -170, 20, 0, 1], [-244, -60, 14, 0, 1], [232, -60, 20, 0, 1], [100, 120, 18, 0, 1]]
+    paved: [{ x: -150, y: 150, w: 220, h: 130 }],
+    lawn: [{ x: 100, y: 165, w: 300, h: 90 }],
+    props: [['chimney', -100, -60, 12], ['chimney', 30, -90, 12], ['chimney', 85, -20, 10], ['bush', -100, 92, 14], ['bush', 60, 95, 14], ['bush', 95, 120, 14]],
+    // both sides of the house stay clear: the ways round to the back garden
+    trees: [[-150, 196, 14, 0, 1], [150, 195, 18, 0, 1], [-240, -170, 20, 0, 1], [200, -170, 22, 0, 1], [60, -190, 16, 0, 1]]
   },
-  /* The Emiya residence: an old samurai-style estate. An earthen wall capped with tile and a roofed wooden gate on the street;
-     a gravel forecourt and a stone path to the entrance; the long single-storey main house with a veranda on the garden side
-     and a west wing; a Western-style annex for guests joined by a covered corridor; the dojo, joined by its own covered
-     walkway; the old storehouse in the far corner, where Shirou practises and where his servant is summoned; and a wide
-     open yard between them where the night fights happen. Written with the gate to the south (lot 640 x 440). */
   // the Emiya residence from the owner's reference (Nov 29), written as seen from Ura Lane (the lot faces north, so the
   // spec's x runs east to west): a tile-capped wall with the roofed gate right of centre; the main house behind a
   // front yard of shrubs, its entrance porch facing the gate; a two-storey wing on its left and a cluster of older
@@ -184,7 +203,8 @@ var TW_SITE = {
     gravel: [{ x: 50, y: 227, w: 150, h: 64 }],
     // the dense grove in the front-left corner
     trees: [[-393, 178, 20, 1], [-355, 178, 20, 1], [-323, 178, 20, 1], [-281, 178, 20, 1], [-249, 178, 20, 1], [-208, 178, 20, 1], [-174, 178, 20, 1], [-141, 178, 20, 1], [-370, 202, 20, 1], [-341, 200, 20, 1], [-302, 205, 20, 1], [-266, 202, 23, 1], [-228, 202, 23, 1], [-196, 201, 20, 1], [-162, 200, 23, 1], [-393, 233, 18, 1], [-354, 237, 18, 1], [-320, 234, 18, 1], [-280, 237, 18, 1], [-246, 235, 18, 1], [-211, 235, 18, 1], [-174, 235, 18, 1], [-141, 233, 18, 1],
-      [395, -200, 18], [395, -125, 17], [390, 60, 20], [385, 150, 22, 1], [330, 215, 20, 1], [100, -235, 16], [150, -205, 18], [-220, -130, 18, 0, 0, 1]],
+      // the right-hand side is the way round to the back yard: keep it clear
+      [300, 200, 20, 1], [330, 230, 18, 1], [100, -235, 16], [150, -205, 18], [-220, -130, 18, 0, 0, 1]],
     // stepping stones from the veranda to the dojo and the storehouse, the woodpile, a washing line, lanterns, shrubs
     props: [['lantern', 150, 230, 9], ['lantern', -60, 225, 9], ['lantern', 120, -55, 8],
       ['step', 10, -45, 12], ['step', -15, -75, 11], ['step', -40, -105, 12], ['step', -60, -135, 11],
@@ -321,7 +341,7 @@ function buildTown(P, did, seed, shared) {
     }
     function tr(q) { var a = tp(q.x - q.w / 2, q.y - q.h / 2), b = tp(q.x + q.w / 2, q.y + q.h / 2); return { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) }; }
     spec.bld.forEach(function (q) {
-      var B = tr(q); B.roof = q.roof; B.name = q.name; B.rc = q.rc; B.rs = q.rs; B.round = !!q.round; B.spire = !!q.spire; B.lot = L; B.face = L.face; B.site = s.id;
+      var B = tr(q); B.roof = q.roof; B.name = q.name; B.door = !!q.door; B.rc = q.rc; B.rs = q.rs; B.round = !!q.round; B.spire = !!q.spire; B.lot = L; B.face = L.face; B.site = s.id;
       T.bld.push(B); L.b.push(B); if (q.door) L.main = B; if (q.summon) T.feats.push({ kind: 'summon', x: (B.x0 + B.x1) / 2, y: (B.y0 + B.y1) / 2, site: s.id });
     });
     (spec.decks || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'deck'; D2.lot = L; T.feats.push(D2); });
@@ -348,6 +368,20 @@ function buildTown(P, did, seed, shared) {
     if (spec.wall !== 'none') [[c[0], c[1]], [c[1], c[2]], [c[3], c[0]], [c[3], g0], [g1, c[2]]].forEach(function (q) { T.fences.push({ x0: Math.min(q[0][0], q[1][0]), y0: Math.min(q[0][1], q[1][1]), x1: Math.max(q[0][0], q[1][0]), y1: Math.max(q[0][1], q[1][1]), kind: spec.wall, lot: L }); });
     T.feats.push({ kind: 'gate', x: gc[0], y: gc[1], horiz: L.face === 'n' || L.face === 's', w: gw, roofed: !!spec.roofedGate, site: s.id });
     (spec.trees || []).forEach(function (q) { var p = tp(q[0], q[1]); T.trees.push({ x: p[0], y: p[1], r: q[2], lot: L, pine: !!q[3], dark: !!q[4], fruit: !!q[5] }); });
+    // inner walls (spec coords, a line from [x0, y0] to [x1, y1]) and closed gates drawn on a wall (back gates)
+    (spec.walls || []).forEach(function (q) { var a = tp(q[0], q[1]), b = tp(q[2], q[3]); T.fences.push({ x0: Math.min(a[0], b[0]), y0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), y1: Math.max(a[1], b[1]), kind: q[4] || spec.wall, lot: L, feature: true }); });
+    (spec.gates || []).forEach(function (q) { var gq = tp(q[0], q[1]); T.feats.push({ kind: 'gate', x: gq[0], y: gq[1], horiz: (L.face === 'n' || L.face === 's') === !q[3], w: q[2], roofed: true, closed: true, site: s.id }); });
+    // groves: trees filling a rectangle on a jittered grid, kept off the spec's buildings, paved ground and the gate path
+    (spec.grove || []).forEach(function (q, gi) {
+      var hash = function (a, b) { var h = Math.sin(a * 12.9898 + b * 78.233 + gi * 3.1) * 43758.5453; return h - Math.floor(h); };
+      var keep = spec.bld.concat(spec.paved || [], spec.gravel || [], [{ x: spec.gate, y: (spec.entry + hh) / 2, w: 60, h: hh - spec.entry }]);
+      for (var gy4 = q.y - q.h / 2 + q.gap / 2; gy4 < q.y + q.h / 2; gy4 += q.gap) for (var gx4 = q.x - q.w / 2 + q.gap / 2; gx4 < q.x + q.w / 2; gx4 += q.gap) {
+        var tx = gx4 + (hash(gx4, gy4) - 0.5) * q.gap * 0.5, ty = gy4 + (hash(gy4, gx4) - 0.5) * q.gap * 0.5, tr2 = q.r * (0.8 + hash(gx4 + 1, gy4) * 0.4);
+        if (Math.abs(tx) > hw - tr2 - 4 || Math.abs(ty) > hh - tr2 - 4) continue;
+        if (keep.some(function (b) { return Math.abs(tx - b.x) < b.w / 2 + tr2 + 8 && Math.abs(ty - b.y) < b.h / 2 + tr2 + 8; })) continue;
+        var tp4 = tp(tx, ty); T.trees.push({ x: tp4[0], y: tp4[1], r: tr2, lot: L, pine: !!q.pine, dark: !!q.dark });
+      }
+    });
     if (spec.graves) { var gv = spec.graves; for (var gy3 = gv.y0; gy3 <= gv.y1; gy3 += gv.dy) for (var gx3 = gv.x0; gx3 <= gv.x1; gx3 += gv.dx) { if (Math.abs(gx3 - spec.gate) < gv.aisle) continue; var gp = tp(gx3, gy3); T.props.push({ kind: 'grave', x: gp[0], y: gp[1], r: 8, lot: L }); } }
     (spec.props || []).forEach(function (q) { var p = tp(q[1], q[2]); T.props.push({ kind: q[0], x: p[0], y: p[1], r: q[3], lot: L }); });
   });
