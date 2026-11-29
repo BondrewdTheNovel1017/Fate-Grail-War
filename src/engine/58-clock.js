@@ -99,6 +99,7 @@ function witness(x, y, teams, k) {
   var day = isDay(), R = (day ? CIV.seeD : CIV.seeN) * (k > 1 ? 1.7 : 1), n = 0;
   G.civ.forEach(function (c) {
     if (!c.on || Math.abs(c.x - x) > R || Math.abs(c.y - y) > R || Math.hypot(c.x - x, c.y - y) > R) return;
+    if (inAlley(x, y) || !rectLos(c.x, c.y, x, y)) return; // only what a civilian can see (2.0 update 24)
     if (c.flee <= 0) { c.flee = 4 + rnd() * 2; c.fx = x; c.fy = y; }
     if (G.time - c.saw > CIV.cool) { c.saw = G.time; n++; }
   });

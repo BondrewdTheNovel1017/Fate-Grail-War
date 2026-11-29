@@ -203,12 +203,13 @@ document.addEventListener('click', function (e) {
   if ((el = t.closest('[data-map]'))) { CFG.map = el.dataset.map; saveCfg(); renderSetup(); return; }
   if ((el = t.closest('[data-draft]'))) { CFG.draft = el.dataset.draft; saveCfg(); renderSetup(); return; }
   if ((el = t.closest('[data-scope]'))) { CFG.draftScope = el.dataset.scope; saveCfg(); renderSetup(); return; }
-  if ((el = t.closest('[data-stance]'))) { var my = G && G.f[MEI]; if (NET.mirror && my && my.def.isMaster) { NET.so = el.dataset.stance; my.partner.stance = NET.so; renderStances(); return; } if (my && my.partner && my.def.isMaster) { my.partner.stance = el.dataset.stance; my.partner.anchor = null; FX.text(my.partner, ({ protect: 'PROTECTING', charge: 'CHARGE!', hold: 'HOLDING', passive: 'STANDING DOWN', retreat: 'RETREATING', spirit: 'SPIRIT FORM' })[el.dataset.stance]); renderStances(); } return; }
+  if ((el = t.closest('[data-stance]'))) { var my = G && G.f[MEI]; if (NET.mirror && my && my.def.isMaster) { NET.so = el.dataset.stance; my.partner.stance = NET.so; renderStances(); return; } if (my && my.partner && my.def.isMaster) { my.partner.stance = el.dataset.stance; my.partner.anchor = null; FX.text(my.partner, ({ protect: 'STAYING WITH YOU', charge: 'ACTING FREELY' })[el.dataset.stance]); renderStances(); } return; }
   var ch = t.closest('.chip');
   if (ch && ch.dataset.d) { CFG.diff = ch.dataset.d; saveCfg(); renderSetup(); }
   if (ch && ch.dataset.s) { CFG.speed = parseFloat(ch.dataset.s); saveCfg(); renderSetup(); }
 });
-var STANCES = [['protect', 'Protect me'], ['charge', 'Charge!'], ['hold', 'Hold here'], ['passive', "Don't attack"], ['retreat', 'Retreat'], ['spirit', 'Spirit form']];
+// two orders (2.0 update 24): stay with your master, or act freely; holding, retreating and spirit form are the servant's own judgement
+var STANCES = [['protect', 'Stay with me'], ['charge', 'Act freely']];
 function renderStances() {
   var my = G && G.f[MEI], el = $('#stances');
   if (!my || !my.def.isMaster || !my.partner) { el.innerHTML = ''; return; }

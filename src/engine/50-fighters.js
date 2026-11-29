@@ -39,6 +39,7 @@ function roe(f, e) {
   var ai = !!G.ai[f.idx];
   if (G.mode === 'war') { if (contractable(f, e)) return 'contract'; if (ai && inTruce(f, e)) return 'truce'; }
   if (ai && pactParley(e.team, f.team)) return 'parley';
+  if (ai && dayHold(f, e)) return 'daylight';
   if (ai && G.enRoute && G.enRoute[f.team] > G.time && !(G.aggr && G.aggr[e.team + '>' + f.team] !== undefined && G.time - G.aggr[e.team + '>' + f.team] < 10)) return 'enroute';
   return 'foe';
 }

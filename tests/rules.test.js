@@ -1520,3 +1520,24 @@ test('The Horror in the River: servants find the nearest bank, wherever the rive
   assert.ok(s.x < p[0] - R.w / 2 + 50 && s.x > p[0] - R.w / 2 - 400, 'on the near bank (' + Math.round(s.x - p[0]) + ')');
   assert.ok(!E.rectsIn(s.x - 5, s.y - 5, s.x + 5, s.y + 5).some((r) => s.x > r.x0 && s.x < r.x1 && s.y > r.y0 && s.y < r.y1), 'on open ground');
 });
+test('Alleys, witnesses who must see, and the daylight rule', () => {
+  const E = loadEngine();
+  E.setMap('nf'); const G = E.newWar(E.warTeams('cu', 'rin', 3), { nights: 3, map: 'nf' }); G.ai = G.f.map((f) => E.mkAI(f, E.DIFF.knight));
+  const A = E.MAP.alleys; assert.ok(A.length >= 10, 'the city has alleys (' + A.length + ')');
+  const roads = E.FUYUKI_DATA.roads.filter((r) => !r.hidden);
+  A.forEach((q) => { const cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2; assert.ok(!roads.some((r) => E.plLineD(cx, cy, r.line) < r.hw), 'an alley is not a road'); });
+  // a civilian only witnesses what it can see
+  G.clock.phase = 'day'; G.clock.n = 2; G.clock.t = 30; G.clock.len = 150;
+  const B = E.FUYUKI_DATA.bld.find((b) => b.r[2] - b.r[0] > 200 && b.r[3] - b.r[1] > 200 && b.roof === 'office'), r = B.r, cy = (r[1] + r[3]) / 2;
+  const civ = { on: true, x: r[0] - 40, y: cy, saw: -99, flee: 0 }; G.civ = [civ];
+  assert.strictEqual(E.witness(r[2] + 40, cy, [1], 1), 0, 'behind a building: unseen');
+  civ.saw = -99; assert.strictEqual(E.witness(r[0] - 200, cy, [1], 1), 1, 'in the open: seen');
+  // the daylight rule
+  const a = G.f.find((f) => f.team === 1 && !f.def.isMaster), b = G.f.find((f) => f.team === 2 && !f.def.isMaster);
+  a.x = r[0] - 200; a.y = cy; b.x = r[0] - 280; b.y = cy; a._uwT = b._uwT = 0;
+  assert.ok(E.dayHold(a, b), 'by day in public: no fight'); assert.strictEqual(E.roe(a, b), 'daylight');
+  G.aggr = { '2>1': G.time }; assert.ok(!E.dayHold(a, b), 'but it fights back when struck'); G.aggr = {};
+  G.civ = []; a._uwT = b._uwT = 0; assert.ok(!E.dayHold(a, b), 'and fights where no one can see');
+  G.clock.phase = 'night'; G.civ = [civ]; a._uwT = b._uwT = 0; assert.ok(!E.dayHold(a, b), 'nights are unchanged');
+  const q = A[0]; assert.ok(E.inAlley((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2));
+});

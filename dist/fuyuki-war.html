@@ -3875,6 +3875,7 @@ function roe(f, e) {
   var ai = !!G.ai[f.idx];
   if (G.mode === 'war') { if (contractable(f, e)) return 'contract'; if (ai && inTruce(f, e)) return 'truce'; }
   if (ai && pactParley(e.team, f.team)) return 'parley';
+  if (ai && dayHold(f, e)) return 'daylight';
   if (ai && G.enRoute && G.enRoute[f.team] > G.time && !(G.aggr && G.aggr[e.team + '>' + f.team] !== undefined && G.time - G.aggr[e.team + '>' + f.team] < 10)) return 'enroute';
   return 'foe';
 }
@@ -4190,6 +4191,7 @@ function witness(x, y, teams, k) {
   var day = isDay(), R = (day ? CIV.seeD : CIV.seeN) * (k > 1 ? 1.7 : 1), n = 0;
   G.civ.forEach(function (c) {
     if (!c.on || Math.abs(c.x - x) > R || Math.abs(c.y - y) > R || Math.hypot(c.x - x, c.y - y) > R) return;
+    if (inAlley(x, y) || !rectLos(c.x, c.y, x, y)) return; // only what a civilian can see (2.0 update 24)
     if (c.flee <= 0) { c.flee = 4 + rnd() * 2; c.fx = x; c.fy = y; }
     if (G.time - c.saw > CIV.cool) { c.saw = G.time; n++; }
   });
@@ -6854,6 +6856,46 @@ function tpWatchSees(f, e) {
   if (!G.plans) return false; var P = G.plans[f.team]; if (!P || P.kind !== 'watch' || P.stage !== 'act' || e.team !== P.tgt || !e.def.isMaster) return false;
   return Math.hypot(e.x - P.x, e.y - P.y) < 900 && !(e.partner && e.partner.st !== 'dead' && Math.hypot(e.partner.x - e.x, e.partner.y - e.y) < 500);
 }
+/* ---- Alleys, witnesses who must see, and the daylight rules (2.0 update 24, docs/map-overhaul.md §5).
+   Alleys are the narrow passages between the backs and sides of commercial buildings (shop rows, offices, warehouses,
+   flats): dark even by day, never walked by civilians. A civilian only witnesses what it can see: buildings and walls
+   block the view (rectLos), so a fight in an alley, a walled yard or indoors goes unseen, though its noise still carries.
+   By day an AI fighter never starts a fight in the open: it fights back when struck, and otherwise only engages when
+   both it and its target are out of every civilian's sight (`unwatched`). ---- */
+var DAYL = { aggr: 10, cache: 0.5, alleyMin: 40, alleyMax: 170, alleyLen: 150 };
+var ALLEY_ROOF = { office: 1, tower: 1, apt: 1, flat: 1, warehouse: 1, machiya: 1, garage: 1, station: 1, konbini: 1 };
+function nfAlleys(D) {
+  var B = D.bld.filter(function (b) { return !b.round && ALLEY_ROOF[b.roof]; }), out = [];
+  var roads = D.roads.filter(function (r) { return !r.hidden; });
+  var clearOfRoads = function (q) { var cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2; return !roads.some(function (r) { return plLineD(cx, cy, r.line) < r.hw + 30; }); };
+  for (var i = 0; i < B.length; i++) for (var j = 0; j < B.length; j++) {
+    if (i === j) continue; var a = B[i].r, b = B[j].r, q = null;
+    var gx = b[0] - a[2], oy = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+    if (gx >= DAYL.alleyMin && gx <= DAYL.alleyMax && oy >= DAYL.alleyLen) q = { x0: a[2], x1: b[0], y0: Math.max(a[1], b[1]), y1: Math.min(a[3], b[3]) };
+    var gy = b[1] - a[3], ox = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+    if (!q && gy >= DAYL.alleyMin && gy <= DAYL.alleyMax && ox >= DAYL.alleyLen) q = { x0: Math.max(a[0], b[0]), x1: Math.min(a[2], b[2]), y0: a[3], y1: b[1] };
+    if (q && clearOfRoads(q)) out.push(q);
+  }
+  return out;
+}
+if (MAPS.nf && typeof FUYUKI_DATA !== 'undefined') MAPS.nf.alleys = nfAlleys(FUYUKI_DATA);
+function inAlley(x, y) { var A = MAP.alleys; if (!A) return false; for (var i = 0; i < A.length; i++) { var q = A[i]; if (x > q.x0 - 10 && x < q.x1 + 10 && y > q.y0 - 10 && y < q.y1 + 10) return true; } return false; }
+// can civilian c see the point? (close enough and nothing built in between)
+function civSees(c, x, y, R) { return c.on && Math.abs(c.x - x) <= R && Math.abs(c.y - y) <= R && Math.hypot(c.x - x, c.y - y) <= R && rectLos(c.x, c.y, x, y); }
+// out of every civilian's sight: indoors, in an alley, or simply where no one is looking (cached briefly per fighter)
+function unwatched(f) {
+  if (!clockOn() || f.x > MAP.cityW) return true;
+  if (f._uwT > G.time) return f._uw;
+  var R = isDay() ? CIV.seeD : CIV.seeN, v = inAlley(f.x, f.y) || !(G.civ || []).some(function (c) { return civSees(c, f.x, f.y, R); });
+  f._uw = v; f._uwT = G.time + DAYL.cache; return v;
+}
+// the daylight rule for the AI: may f open a fight with e right now?
+function dayHold(f, e) {
+  if (!clockOn() || !isDay() || finalNight() || G.mode !== 'war') return false;
+  if (G.aggr && G.aggr[e.team + '>' + f.team] !== undefined && G.time - G.aggr[e.team + '>' + f.team] < DAYL.aggr) return false; // struck: fight back
+  if (G.event && (G.event.kind === 'school' || G.event.kind === 'festival')) { if (f.x > MAP.cityW && e.x > MAP.cityW) return false; }
+  return !(unwatched(f) && unwatched(e));
+}
 function simStep(dt) {
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
   G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.clock) tpTick(dt); if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt);
@@ -7419,12 +7461,13 @@ document.addEventListener('click', function (e) {
   if ((el = t.closest('[data-map]'))) { CFG.map = el.dataset.map; saveCfg(); renderSetup(); return; }
   if ((el = t.closest('[data-draft]'))) { CFG.draft = el.dataset.draft; saveCfg(); renderSetup(); return; }
   if ((el = t.closest('[data-scope]'))) { CFG.draftScope = el.dataset.scope; saveCfg(); renderSetup(); return; }
-  if ((el = t.closest('[data-stance]'))) { var my = G && G.f[MEI]; if (NET.mirror && my && my.def.isMaster) { NET.so = el.dataset.stance; my.partner.stance = NET.so; renderStances(); return; } if (my && my.partner && my.def.isMaster) { my.partner.stance = el.dataset.stance; my.partner.anchor = null; FX.text(my.partner, ({ protect: 'PROTECTING', charge: 'CHARGE!', hold: 'HOLDING', passive: 'STANDING DOWN', retreat: 'RETREATING', spirit: 'SPIRIT FORM' })[el.dataset.stance]); renderStances(); } return; }
+  if ((el = t.closest('[data-stance]'))) { var my = G && G.f[MEI]; if (NET.mirror && my && my.def.isMaster) { NET.so = el.dataset.stance; my.partner.stance = NET.so; renderStances(); return; } if (my && my.partner && my.def.isMaster) { my.partner.stance = el.dataset.stance; my.partner.anchor = null; FX.text(my.partner, ({ protect: 'STAYING WITH YOU', charge: 'ACTING FREELY' })[el.dataset.stance]); renderStances(); } return; }
   var ch = t.closest('.chip');
   if (ch && ch.dataset.d) { CFG.diff = ch.dataset.d; saveCfg(); renderSetup(); }
   if (ch && ch.dataset.s) { CFG.speed = parseFloat(ch.dataset.s); saveCfg(); renderSetup(); }
 });
-var STANCES = [['protect', 'Protect me'], ['charge', 'Charge!'], ['hold', 'Hold here'], ['passive', "Don't attack"], ['retreat', 'Retreat'], ['spirit', 'Spirit form']];
+// two orders (2.0 update 24): stay with your master, or act freely; holding, retreating and spirit form are the servant's own judgement
+var STANCES = [['protect', 'Stay with me'], ['charge', 'Act freely']];
 function renderStances() {
   var my = G && G.f[MEI], el = $('#stances');
   if (!my || !my.def.isMaster || !my.partner) { el.innerHTML = ''; return; }
@@ -8208,8 +8251,8 @@ var KM = { f: 'contract', p: 'pact', '7': 'seal_np', '8': 'seal_heal', '9': 'sea
 window.addEventListener('keydown', function (e) {
   if (!running) return; var k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].indexOf(k) >= 0) e.preventDefault();
-  if (/^[1-6]$/.test(k) && G.f[MEI].def.isMaster && G.f[MEI].partner && NET.mirror) { NET.so = STANCES.at(+k - 1)[0]; G.f[MEI].partner.stance = NET.so; renderStances(); return; }
-  if (/^[1-6]$/.test(k) && G.f[MEI].def.isMaster && G.f[MEI].partner) { G.f[MEI].partner.stance = STANCES.at(+k - 1)[0]; G.f[MEI].partner.anchor = null; FX.text(G.f[MEI].partner, STANCES.at(+k - 1)[1].toUpperCase()); renderStances(); return; }
+  if (/^[1-2]$/.test(k) && G.f[MEI].def.isMaster && G.f[MEI].partner && NET.mirror) { NET.so = STANCES.at(+k - 1)[0]; G.f[MEI].partner.stance = NET.so; renderStances(); return; }
+  if (/^[1-2]$/.test(k) && G.f[MEI].def.isMaster && G.f[MEI].partner) { G.f[MEI].partner.stance = STANCES.at(+k - 1)[0]; G.f[MEI].partner.anchor = null; FX.text(G.f[MEI].partner, STANCES.at(+k - 1)[1].toUpperCase()); renderStances(); return; }
   if (e.repeat) return; keys[k] = true;
   if (k === 'escape') { if (!netInMatch()) paused = true; $('#pz').classList.add('on'); return; }
   if (KM[k]) { btnDown(KM[k]); var el = document.querySelector('.b[data-b="' + KM[k] + '"]'); if (el) el.classList.add('down'); }
@@ -13170,6 +13213,30 @@ fighterXform = function (f) {
   // crouched: a little smaller, leaning into the walk
   X.sx *= 0.9; X.sy *= 0.9; X.ox += Math.cos(f.face) * 2; X.oy += Math.sin(f.face) * 2;
   return X;
+};
+/* ---- alleys and being seen (2.0 update 24): alleys lie in shadow at any hour; by day a small eye under your own
+   fighter says whether a civilian can see you (WATCHED) or not (UNSEEN, shown only with people about) ---- */
+var drawOverheadA0 = drawOverhead;
+drawOverhead = function (g) {
+  drawOverheadA0(g);
+  if (!G || !MAP.alleys || !MAP.alleys.length || G.mode !== 'war') return;
+  var vz = VIEW.zoom || 1, hx = VW / 2 / vz + 200, hy = VH / 2 / vz + 200, day = clockOn() && isDay();
+  MAP.alleys.forEach(function (q) {
+    if (q.x1 < VIEW.cx - hx || q.x0 > VIEW.cx + hx || q.y1 < VIEW.cy - hy || q.y0 > VIEW.cy + hy) return;
+    var hz = q.x1 - q.x0 > q.y1 - q.y0, gr = hz ? g.createLinearGradient(0, q.y0, 0, q.y1) : g.createLinearGradient(q.x0, 0, q.x1, 0), a = day ? 0.38 : 0.5;
+    gr.addColorStop(0, 'rgba(6,8,14,' + (a * 0.6) + ')'); gr.addColorStop(0.5, 'rgba(6,8,14,' + a + ')'); gr.addColorStop(1, 'rgba(6,8,14,' + (a * 0.6) + ')');
+    g.fillStyle = gr; g.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0);
+  });
+};
+var drawFighterFxA0 = drawFighterFx;
+drawFighterFx = function (g, f) {
+  drawFighterFxA0.apply(this, arguments);
+  if (!G || G.mode !== 'war' || f !== G.f[MEI] || f.st === 'dead' || !clockOn() || !isDay() || f.x > MAP.cityW) return;
+  var near = (G.civ || []).some(function (c) { return c.on && Math.abs(c.x - f.x) < CIV.seeD * 1.5 && Math.abs(c.y - f.y) < CIV.seeD * 1.5; }); if (!near) return;
+  var un = unwatched(f), y = f.y + 46;
+  g.save(); g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.globalAlpha = 0.85;
+  g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(f.x - 34, y - 9, 68, 15);
+  g.fillStyle = un ? '#9fd0ff' : '#ffc35a'; g.fillText(un ? '◌ UNSEEN' : '◉ WATCHED', f.x, y + 3); g.restore();
 };
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and
