@@ -41,6 +41,8 @@ function roe(f, e) {
   if (ai && pactParley(e.team, f.team)) return 'parley';
   if (ai && dayHold(f, e)) return 'daylight';
   if (ai && G.enRoute && G.enRoute[f.team] > G.time && !(G.aggr && G.aggr[e.team + '>' + f.team] !== undefined && G.time - G.aggr[e.team + '>' + f.team] < 10)) return 'enroute';
+  // nor does an AI open on guests walking up to the King's table (the last stretch before the safe approach)
+  if (ai && G.enRoute && G.enRoute[e.team] > G.time && banquetOn() && e.x < MAP.cityW && Math.hypot(e.x - EVT.banquet.x, e.y - EVT.banquet.y) < banqR() * 1.5 && !(G.aggr && G.aggr[e.team + '>' + f.team] !== undefined && G.time - G.aggr[e.team + '>' + f.team] < 10)) return 'enroute';
   return 'foe';
 }
 function enemiesOf(f) { var r = []; for (var i = 0; i < G.f.length; i++) { var e = G.f[i]; if (e.team !== f.team && roe(f, e) === 'foe') r.push(e); } return r; }

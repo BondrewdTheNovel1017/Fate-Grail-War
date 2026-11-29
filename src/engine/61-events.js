@@ -10,7 +10,7 @@ var EVT = {
   school: { x: 4050, y: 3020, r: 760, dur: 200, circles: [[3520, 3010], [4580, 2960], [4050, 3380]], need: 9, drainM: 0.5, drainS: 1.0, floor: 10, mobMax: 12, mobEvery: 7, mobHp: 24, contest: 95, wave0: 6, waveEvery: 32, waveBase: 2, waveGrow: 1, waveCap: 5, guard: 1.5, harvest: 0.08 },
   banquet: { x: 11000, y: 1150, r: 300, need: 20 }, // the castle courtyard
   summons: { x: 1450, y: 3220, r: 280, need: 20 },
-  horror: { hp: 1400, r: 110, path: [[6000, 4300], [6000, 2620]], spd: 70, slamEvery: 2.1, slamR: 125, slamDmg: 16, truceR: 1100 },
+  horror: { hp: 1400, r: 110, path: [[6000, 4300], [6000, 2620]], spd: 70, slamEvery: 2.1, slamR: 125, slamDmg: 16, tent: 200, truceR: 1100 },
   berserk: { dur: 90, dmg: 1.3, drain: 0.01, floor: 0.25 },
   grail: { at: 0, hold: 15, r0: 2000, r1: 550, shrink: 80, dmg: 3, dmgC: 5, heal: 2, poolEvery: 3.5 }
 };
@@ -127,7 +127,7 @@ function bountyClaim(f, by) {
 /* ---- the Horror in the River: a giant familiar rises in the Mion and climbs toward the Fuyuki Bridge.
    Every team near it is in truce. Bring it down before dawn, or the whole city sees it. ---- */
 function startHorror() {
-  var H = EVT.horror, cul = loreHost('gilles') || loreHost('medea'), m = { boss: true, x: H.path[0][0], y: H.path[0][1], r: H.r, hp: H.hp, max: H.hp, t: 0, leg: 1, slamT: 3, slams: [], dmgBy: {}, team: cul ? cul.team : undefined };
+  var H = EVT.horror, cul = loreHost('gilles') || loreHost('medea'), m = { boss: true, x: H.path[0][0], y: H.path[0][1], r: H.r, hp: H.hp * (MAP.places ? 0.65 : 1), max: H.hp * (MAP.places ? 0.65 : 1), t: 0, leg: 1, slamT: 3, slams: [], dmgBy: {}, team: cul ? cul.team : undefined };
   G.mobs = (G.mobs || []).filter(function (q) { return q.exec || q.keep; }).concat([m]); G.event = { kind: 'horror', boss: m, culprit: cul ? cul.team : -1, t: 0 }; fightNoise(m.x, m.y, 20000); FX.event('horror', G.event);
 }
 function horrorTick(E, dt) {
@@ -281,7 +281,7 @@ function mobsTick(E, dt) {
   G.mobs = G.mobs.filter(function (m) { return !m.dead || m.exec || m.keep; });
 }
 // fighters' blows and shots also strike familiars
-function hitMobsArc(f, a, mult) { if (!G.mobs || !G.mobs.length) return; G.mobs.forEach(function (m) { if (!m.dead && Math.hypot(m.x - f.x, m.y - f.y) - (m.r || 16) <= (a.reach || 60) + 20) mobHurt(m, a.dmg * (mult || 1) * f.def.dmg * (f.def.isMaster ? 2 : 1), f.team); }); }
+function hitMobsArc(f, a, mult) { if (!G.mobs || !G.mobs.length) return; G.mobs.forEach(function (m) { if (!m.dead && Math.hypot(m.x - f.x, m.y - f.y) - (m.r || 16) - (m.boss ? EVT.horror.tent : 0) <= (a.reach || 60) + 20) mobHurt(m, a.dmg * (mult || 1) * f.def.dmg * (f.def.isMaster ? 2 : 1), f.team); }); }
 function hitMobsAt(x, y, r, dmg, team) { if (!G.mobs || !G.mobs.length) return false; var hit = false; G.mobs.forEach(function (m) { if (!m.dead && Math.hypot(m.x - x, m.y - y) <= r + (m.r || 16)) { mobHurt(m, dmg, team); hit = true; } }); return hit; }
 function mobHurt(m, d, team) { if (m.team !== undefined && m.team === team) return; d = Math.max(4, d); m.hp -= d; if (m.boss && !(m.hurtFx > G.time)) { m.hurtFx = G.time + 0.2; FX.fx('horrorHurt', m.x, m.y); } if (m.scout) m.stunT = 0.9; if (team !== undefined) { m.dmgBy = m.dmgBy || {}; m.dmgBy[team] = (m.dmgBy[team] || 0) + d; } FX.spark(m.x, m.y, m.boss ? '#7a3a8a' : '#e8e2d0', 5); if (m.hp <= 0) { m.dead = true; FX.fx(m.boss ? 'bossDie' : 'mobDie', m.x, m.y, null); } }
 /* ---- truce: the sealed school (and a moment after), the horror in the river, the banquet table, the Church's summons ---- */
@@ -296,15 +296,17 @@ function truceZone(f) {
 }
 // the way in to the King's table: the castle's grounds and its hall (rooms), while the banquet runs
 var BANQ_SAFE = 30, BANQ_APPROACH = 1150;
+// the new map's castle grounds are 1.5x the old map's, so the safe approach reaches farther there
+function banqR() { return BANQ_APPROACH * (MAP.places ? 1.75 : 1); }
 function banquetOn() { return !!(G.tasks && G.tasks.some(function (k) { return k.kind === 'banquet'; })); }
 function banqApproach(f) {
   if (!banquetOn()) return false; var z = zoneOf(f);
   if (z === 'einzbern' || z === 'court') return true;
   var gx = EVT.banquet.gx !== undefined ? EVT.banquet.gx : EVT.banquet.x, gy = EVT.banquet.gy !== undefined ? EVT.banquet.gy : EVT.banquet.y;
-  return f.x < MAP.cityW && Math.hypot(f.x - gx, f.y - gy) < BANQ_APPROACH;
+  return f.x < MAP.cityW && Math.hypot(f.x - gx, f.y - gy) < banqR();
 }
 // teams not at the table keep away from the castle while the banquet runs (hunts and plans skip points there)
-function banqAvoid(p) { return banquetOn() && p.x < MAP.cityW && Math.hypot(p.x - EVT.banquet.x, p.y - EVT.banquet.y) < BANQ_APPROACH + 200; }
+function banqAvoid(p) { return banquetOn() && p.x < MAP.cityW && Math.hypot(p.x - EVT.banquet.x, p.y - EVT.banquet.y) < banqR() + 200; }
 function inTruce(a, b) { if (!eventsOn() || !a || !b || a.team === b.team || (G.oath && (G.oath[a.team] || G.oath[b.team]))) return false; var za = truceZone(a), zb = truceZone(b); if (za === 'banquet' || zb === 'banquet' || za === 'summons' || zb === 'summons' || za === 'approach' || zb === 'approach') return true; return !!za && za === zb; }
 // the King's table is a sanctuary while the banquet runs: no one at it can be hurt or hurt anyone, even from outside
 function banquetLeft() { var c = G.clock; return c && !c.final && c.phase === 'day' ? c.len - c.t : 0; }
@@ -337,7 +339,7 @@ function startBanquet() {
   var host = loreHost(KINGS); if (!host) { startSummons(); return; }
   // the wine is set out in the castle courtyard, up the stair by the castle's entrance
   var bx = EVT.banquet.x, by = EVT.banquet.y;
-  G.tasks.push({ kind: 'banquet', x: bx, y: by, r: EVT.banquet.r, name: 'The King’s Banquet', need: EVT.banquet.need, prog: {}, done: {}, host: host.team, hostF: host });
+  G.tasks.push({ kind: 'banquet', x: bx, y: by, r: EVT.banquet.r, name: 'The King’s Banquet', need: EVT.banquet.need * (MAP.places ? 0.6 : 1), prog: {}, done: {}, host: host.team, hostF: host });
   FX.event('banquet', { host: host.team, f: host });
 }
 function banquetSeated(k) { return G.f.filter(function (f) { return f.st !== 'dead' && !f.def.isMaster && f.spirit !== 2 && Math.hypot(f.x - k.x, f.y - k.y) < k.r; }).length; }

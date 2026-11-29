@@ -243,7 +243,7 @@ function aiWar(ai, dt) {
     if (ED.target === f.team && ED.agg.st !== 'dead' && f.hp > f.def.hp * 0.3) { f.lock = ED.agg; f.foe = ED.agg; if (f.spirit === 2) press(f, 'spirit'); if (dist(f, ED.agg) > 300) { moveTo(f, ED.agg.x, ED.agg.y, 1); return; } aiTick(ai, dt); return; }
     if (ED.team === f.team && m && m === ED.agg && st === 'charge') st = 'protect';
   }
-  var EH = G.event; if (EH && EH.kind === 'horror' && !EH.boss.dead && f.team !== EH.culprit && !f.isPlayerMate && f.hp > f.def.hp * 0.45 && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) < 3200 && !(near && nd < 300 && !inTruce(f, near))) { if (f.spirit === 2) press(f, 'spirit'); var bk = bankSpot(EH.boss, f), bx = bk.x, by = bk.y; if (Math.hypot(f.x - bx, f.y - by) > 60) moveTo(f, bx, by, 1); else { f.inp.mx = 0; f.inp.my = 0; } if (f.st === 'idle' && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) - EH.boss.r < (f.A.light.reach || 80) + 20) press(f, 'light'); return; }
+  var EH = G.event; if (EH && EH.kind === 'horror' && !EH.boss.dead && f.team !== EH.culprit && !f.isPlayerMate && f.hp > f.def.hp * 0.45 && Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) < 3200 * (MAP.travelK || 1) && !(near && nd < 300 && !inTruce(f, near))) { if (f.spirit === 2) press(f, 'spirit'); var bk = bankSpot(EH.boss, f), bx = bk.x, by = bk.y; if (Math.hypot(f.x - bx, f.y - by) > 60) moveTo(f, bx, by, 1); else { f.inp.mx = 0; f.inp.my = 0; } var bed = Math.hypot(f.x - EH.boss.x, f.y - EH.boss.y) - EH.boss.r; if (bed < (f.def.ranged ? 650 : (f.A.light.reach || 80) + EVT.horror.tent)) { f.face = Math.atan2(EH.boss.y - f.y, EH.boss.x - f.x); if (f.st === 'idle') press(f, 'light'); } return; } // strike the tentacles that reach the bank, or shoot from it
   var gps = grailPull(f); if (gps && !f.isPlayerMate && Math.hypot(f.x - gps.x, f.y - gps.y) > gps.r - 200 && !(near && nd < 300)) { if (f.spirit === 2) press(f, 'spirit'); moveTo(f, gps.x, gps.y, 1); return; }
   // Church Executors hunting this team: servants cut them down, a master alone runs to the servant
   var exn = G.mobs && G.mobs.length ? execNear(f, 380) : null;
@@ -256,6 +256,14 @@ function aiWar(ai, dt) {
   }
   if (G.mobs && G.mobs.length && f.spirit === 0 && f.st === 'idle' && G.mobs.some(function (m) { return Math.hypot(m.x - f.x, m.y - f.y) - (m.r || 16) < (f.A.light.reach || 80) + 20; })) { press(f, 'light'); }
   if (clockOn() && !finalNight() && !f.isPlayerMate && !f.bold && !(f.sealOrder > 0) && f.hp < f.def.hp * (G.clock.n <= 1 ? CAUTION[0] : CAUTION[1]) && f.def.id !== 'heracles' && f.orphanT <= 0) { st = 'retreat'; f.recover = true; }
+  // the King's Banquet: a servant whose master is going to the table goes too, in body (a spirit cannot drink), and takes a seat
+  var bqk = isDay() && !f.def.isMaster && !f.isPlayerMate && G.tasks && G.tasks.filter(function (k) { return k.kind === 'banquet' && !(k.done && k.done[f.team]); })[0];
+  if (bqk && m && m.st !== 'dead' && m.dayGoal && m.dayGoal.kind === 'banquet' && banquetLeft() > BANQ_LEAVE && !(near && nd < 300 && !inTruce(f, near) && !banqApproach(f))) {
+    var sa = f.team * 2.4 + 0.6, sx = bqk.x + Math.cos(sa) * bqk.r * 0.55, sy = bqk.y + Math.sin(sa) * bqk.r * 0.55;
+    if (f.spirit === 2 && (banqApproach(f) || Math.hypot(f.x - bqk.x, f.y - bqk.y) < 1200)) press(f, 'spirit');
+    if (Math.hypot(f.x - sx, f.y - sy) > 40) moveTo(f, sx, sy, 1); else { f.inp.mx = 0; f.inp.my = 0; f.face = Math.atan2(bqk.y - f.y, bqk.x - f.x); }
+    noOffense(f); return;
+  }
   if (isDay() && !f.isPlayerMate && !f.bold && !(f.sealOrder > 0) && !(near && nd < 380 && f.hp > f.def.hp * 0.4)) st = 'spirit';
   // an enemy servant closing on our master: drop everything and go to them (unless this servant is the one at death's door)
   if (clockOn() && m && m.st !== 'dead' && !f.isPlayerMate && st !== 'retreat' && !(f.sealOrder > 0)) {

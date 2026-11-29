@@ -132,7 +132,7 @@ function tasksTick(dt) {
     G.f.forEach(function (f) { if (f.st !== 'dead' && !f.inM && f.x < MAP.cityW && Math.hypot(f.x - k.x, f.y - k.y) < k.r && (f.def.isMaster || k.kind !== 'school')) teams[f.team] = 1; });
     for (var t in teams) {
       t = +t; if (!taskFor(t, k)) continue;
-      var contested = G.f.some(function (e) { return e.team !== t && e.st !== 'dead' && e.spirit !== 2 && !concealed(e) && Math.hypot(e.x - k.x, e.y - k.y) < DAYTASK.contest; });
+      var contested = (k.kind === 'banquet' || k.kind === 'summons') ? false : G.f.some(function (e) { return e.team !== t && e.st !== 'dead' && e.spirit !== 2 && !concealed(e) && Math.hypot(e.x - k.x, e.y - k.y) < DAYTASK.contest; });
       k.cont = k.cont || {}; k.cont[t] = contested; if (contested) continue;
       k.prog[t] = (k.prog[t] || 0) + dt;
       if (k.prog[t] >= k.need) { k.done[t] = true; finishTask(t, k); }
