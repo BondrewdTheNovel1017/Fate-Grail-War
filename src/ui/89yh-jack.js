@@ -253,3 +253,23 @@ MORE_PAIRS['jack>caerwyn'] = ['A girl pretending to be a king. How quaint.', 'An
 HESIT['jack>sakura'] = ['...You smell of something worse than me.', '...'];
 BANQ_SCRIPTS.unshift({ need: ['iskandar', 'jack'], lines: [['iskandar', 'And you, the one in the coat. Come, drink. What is your wish?'], ['jack', 'To learn whose face is under mine, King.'], ['iskandar', 'Ha! A man who does not know himself is a man with every road still open.'], ['jack', 'Or none at all.']] });
 TN_TIPS.jack = 'From Hell spreads round him and makes him a demon: walk out of the circle. With a full bar inside it he grabs: dodge the reach.';
+/* ---- at his ease, a gentleman with a cane: the knife goes into the coat when he is calm (the same rule that lowers others'
+   weapons) and a cane takes its place; held upright, from above it is only the silver knob and a sliver of shaft ---- */
+var drawWeaponJ0 = drawWeapon;
+drawWeapon = function (f) {
+  if (f.def.id !== 'jack' || f.st === 'dead') return drawWeaponJ0.apply(this, arguments);
+  var dt = Math.min(0.1, Math.max(0, performance.now() / 1000 - (f._jkT || performance.now() / 1000))); f._jkT = performance.now() / 1000;
+  var busy = lookBusy(f); if (busy) f._lkBusy = G.time;
+  var foe = f.foe && f.foe.st !== 'dead' && (G.mode !== 'war' || knowsExact(f, f.foe)) ? f.foe : null;
+  var calm = !busy && f.st === 'idle' && G.time - (f._lkBusy || -99) > LOOK.calm && !(foe && dist(f, foe) < LOOK.near) && !(G.mode !== 'war' && foe);
+  var was = f._jr || 0; f._jr = calm ? Math.min(1, was + dt * 2) : Math.max(0, was - dt * 9);
+  if ((was < 0.5) !== (f._jr < 0.5)) { var hp0 = locOf(f, 24, 9); puffAt(hp0.x, hp0.y, '30,26,34', 9, 0.4, 0, -8, 0.4); }
+  if (f._jr < 0.5) return drawWeaponJ0.apply(this, arguments);
+  var h = locOf(f, 23, 9), tip = locOf(f, 31, 11), a0 = ctx.globalAlpha;
+  ctx.save(); ctx.globalAlpha = a0;
+  ctx.strokeStyle = '#0b0a0e'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(tip.x, tip.y); ctx.stroke();
+  ctx.strokeStyle = '#2a2026'; ctx.lineWidth = 3; ctx.stroke();
+  var kg = ctx.createRadialGradient(h.x - 1.5, h.y - 1.5, 0.5, h.x, h.y, 5); kg.addColorStop(0, '#ffffff'); kg.addColorStop(0.5, '#c9d0d6'); kg.addColorStop(1, '#6e767e');
+  ctx.fillStyle = kg; ctx.strokeStyle = '#0b121a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(h.x, h.y, 4.6, 0, 6.283); ctx.fill(); ctx.stroke();
+  ctx.restore();
+};

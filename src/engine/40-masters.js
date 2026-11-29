@@ -86,8 +86,15 @@ MASTERS.ryuunosuke = MD({ id: 'ryuunosuke', name: 'Ryuunosuke Uryuu', type: 'Out
     heavy: { name: 'Lunging stab', kind: 'melee', dmg: 12, reach: 80, arc: 0.7, wind: 0.4, max: 0.9, act: 0.1, rec: 0.55, lunge: 110, cost: 20, stag: 0.6, power: 2, bleed: { dps: 2, t: 3 } },
     skill: { name: 'Fade into the Crowd', kind: 'fade', dur: 5, wind: 0.2, act: 0.05, rec: 0.2, cd: 16, cost: 10 },
     np: { name: 'Masterpiece', kind: 'grab', reach: 100, arc: 0.8, dmg: 14, vsServant: 0.4, execAt: 0.4, execMasters: true, behind: true, stag: 0.8, unblock: true, noParry: true, wind: 0.3, act: 0.08, rec: 0.6, cost: 0, cd: 22, aiUse: 'stalk' } });
+// Bazett Fraga McRemitz (Fate/hollow ataraxia), an Enforcer of the Mages' Association: a boxer in rune-carved gloves (76-masters2)
+MASTERS.bazett = MD({ id: 'bazett', name: 'Bazett Fraga McRemitz', type: 'Enforcer', col: '#b23a5a', wpn: 'fist', hp: 115, spd: 222, guard: 0.62, ranged: false, fightsServants: true, combo: 4,
+    brief: 'An Enforcer of the Mages\u2019 Association who fights with her fists in rune-carved gloves. Like Shirou and Kuzuki she stands in a servant\u2019s fight at full damage, and no master guards better. Ansuz throws a burst of rune fire that staggers; Fragarach answers the next blow aimed at her with one that lands first.',
+    light: { name: 'Rune jab', kind: 'melee', dmg: 5, reach: 76, arc: 0.8, wind: 0.15, act: 0.06, rec: 0.16, lunge: 40, cost: 7, stag: 0.3, power: 1 },
+    heavy: { name: 'Reinforced hook', kind: 'melee', dmg: 13, reach: 84, arc: 1.0, wind: 0.42, max: 0.9, act: 0.1, rec: 0.55, lunge: 70, cost: 20, stag: 0.8, power: 2, gb: true },
+    skill: { name: 'Ansuz', kind: 'melee', spell: true, dmg: 9, reach: 165, arc: 0.6, burn: { dps: 2, t: 2 }, stag: 0.9, power: 2, wind: 0.3, act: 0.08, rec: 0.4, cd: 9, cost: 14 },
+    np: { name: 'Fragarach', sub: 'Answerer', kind: 'counter', fragarach: true, dur: 1.0, wind: 0.05, act: 0.05, rec: 0.4, dmg: 0, strike: 24, dash: 450, cost: 0, cd: 28, aiUse: 'answer' } });
 MASTERS.illya.A = build(MASTERS.illya); MASTERS.sakura.A = build(MASTERS.sakura); MASTERS.tokiomi.A = build(MASTERS.tokiomi); MASTERS.kuzuki.A = build(MASTERS.kuzuki); MASTERS.caren.A = build(MASTERS.caren); MASTERS.ryuunosuke.A = build(MASTERS.ryuunosuke);
-var MASTER_ORDER = ['rin', 'kiritsugu', 'shirou', 'kayneth', 'kirei', 'waver', 'irisviel', 'kariya', 'illya', 'sakura', 'tokiomi', 'kuzuki', 'caren', 'ryuunosuke'];
+var MASTER_ORDER = ['rin', 'kiritsugu', 'shirou', 'kayneth', 'kirei', 'waver', 'irisviel', 'kariya', 'illya', 'sakura', 'tokiomi', 'kuzuki', 'caren', 'ryuunosuke', 'bazett'];
 /* Arena mode keeps the duel-length numbers: copies taken before the war scaling below */
 var SERV_DUEL = {}; Object.keys(SERV).forEach(function (k) { SERV_DUEL[k] = Object.assign({}, SERV[k]); });
 Object.keys(SERV).forEach(function (k) { SERV[k].hp = Math.round(SERV[k].hp * 2.0); });

@@ -1647,12 +1647,28 @@ test('Jack in the war: a face in the crowd by day, a borrowed servant on rival b
   r.x = j.x + 60; r.y = j.y; E.fhTick(E.STEP); assert.ok(!j.disg, 'up close the face does not fool');
   // a rival servant's face, at night
   E.skipDay(); while (G.clock.phase !== 'night') E.simStep(E.STEP);
-  r = rival(); const other = G.f.find((f) => f.team !== j.team && f.team !== r.team && !f.def.isMaster);
+  r = rival(); const other = G.f.find((f) => f.team !== j.team && f.team !== r.team && !f.def.isMaster); other.st = 'idle'; other.hp = other.def.hp; other.resc = null;
   G.board[j.team] = {}; E.boardSet(j.team, other, 1, E.BSRC.seen);
   j.x = 3000; j.y = 3000; r.x = 3600; r.y = 3000; j.cd = 0; j.spirit = 0; j.st = 'idle'; j.hp = j.def.hp;
   E.disguise(j, j.A.skill); assert.strictEqual(j.disg && j.disg.id, other.def.id, 'he wears a servant his side has seen');
   E.boardSet(r.team, j, 1, E.BSRC.seen); assert.ok(G.board[r.team][other.idx][2] === Math.round(G.time), 'the rival board records the face, not Jack');
   // the ambush blow
-  r.x = j.x + 80; r.y = j.y; const h0 = r.hp; E.hurt(j, r, Object.assign({}, j.A.light), 1);
+  r.x = j.x + 80; r.y = j.y; r.guarding = false; r.iframes = 0; r.st = 'idle'; r.wallT = 0; r.shieldT = 0; const h0 = r.hp; E.hurt(j, r, Object.assign({}, j.A.light), 1);
   assert.ok(!j.disg, 'striking unmasks him'); assert.ok(h0 - r.hp > j.A.light.dmg * j.def.dmg * 1.2, 'the first blow lands harder');
+});
+
+test('Bazett: Fragarach answers a blow or a Noble Phantasm in its window, dashing in and striking first; Ansuz staggers', () => {
+  const E = loadEngine(), M = E.MASTERS, S = E.SERV_DUEL;
+  let G = E.newGame(M.bazett, M.kuzuki, { map: 'arena' }); G.ai = [null, null];
+  let b = G.f[0], k = G.f[1]; b.x = 400; b.y = 400; k.x = 480; k.y = 400; b.foe = k; k.foe = b; k.face = Math.PI;
+  b.sigCd = 0; E.press(b, 'np'); E.simStep(E.STEP); E.simStep(E.STEP); assert.strictEqual(b.st, 'counter', 'the stance');
+  const kh = k.hp, bh = b.hp; E.press(k, 'light'); for (let i = 0; i < 40; i++) E.simStep(E.STEP);
+  assert.ok(b.hp === bh && k.hp < kh - 15, 'the blow is cancelled and answered');
+  G = E.newGame(M.bazett, S.caerwyn, { map: 'arena' }); G.ai = [null, null]; b = G.f[0]; const a = G.f[1];
+  b.x = 400; b.y = 400; a.x = 800; a.y = 400; a.face = Math.PI; b.foe = a; a.foe = b; a.mom = 100; E.press(a, 'np');
+  let on = false; for (let i = 0; i < 400 && !on; i++) { E.simStep(E.STEP); if (a.st === 'wind' && a.key === 'np' && a.t > a.curWind - 0.4) { b.sigCd = 0; E.press(b, 'np'); on = true; } }
+  const bh2 = b.hp; for (let i = 0; i < 90; i++) E.simStep(E.STEP);
+  assert.ok(b.hp === bh2 && b.x > 600 && a.st === 'stag', 'Excalibur is answered: she dashes in, strikes, and the caster reels');
+  G = E.newGame(M.bazett, M.kuzuki, { map: 'arena' }); G.ai = [null, null]; b = G.f[0]; k = G.f[1]; b.x = 400; b.y = 400; k.x = 520; k.y = 400; b.face = 0; b.foe = k; b.cd = 0;
+  E.press(b, 'skill'); for (let i = 0; i < 40; i++) E.simStep(E.STEP); assert.ok(k.hp < k.def.hp, 'Ansuz reaches ahead');
 });
