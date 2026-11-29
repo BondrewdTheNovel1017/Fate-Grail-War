@@ -1729,18 +1729,30 @@ var TW_SITE = {
     gravel: [{ x: 0, y: 115, w: 620, h: 210 }],
     trees: [[-500, -190, 26, 1], [-500, 150, 24, 1], [500, 170, 24, 1], [-230, 170, 20, 1], [240, -205, 22, 1], [-240, -205, 20, 1]]
   },
-  /* The Einzbern castle deep in the forest: the keep facing its forecourt, two wings reaching back round the walled courtyard
-     (the King's Banquet), all inside a curtain wall. The keep is the summoning spot. */
+  /* The Einzbern castle deep in the forest: not a box but a castle. The keep's front with its door between two round gate
+     towers, wings stepping back on either side to round corner towers, and behind them the great hall, whose flat roof is a
+     walled garden: the courtyard of the King's Banquet (`roofCourt`), reached by the grand stair in the stair hall. Round
+     towers at the hall's back corners, a gravel forecourt in front. The keep is the summoning spot. */
   einzbern: {
-    wall: 'stone', roofedGate: true, gate: 0, gateW: 110, entry: 120,
+    wall: 'stone', roofedGate: true, gate: 0, gateW: 110, entry: 196,
     bld: [
-      { x: 0, y: 5, w: 660, h: 230, roof: 'castle', door: true, name: 'keep', summon: true },
-      { x: -265, y: -245, w: 130, h: 270, roof: 'castle', name: 'west wing' },
-      { x: 265, y: -245, w: 130, h: 270, roof: 'castle', name: 'east wing' }
+      // the keep's front, its door between two round gate towers; wings stepping back to round corner towers
+      { x: 0, y: 90, w: 360, h: 200, roof: 'castle', door: true, name: 'keep', summon: true, spire: true },
+      { x: -222, y: 178, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
+      { x: 222, y: 178, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
+      { x: -310, y: 40, w: 260, h: 180, roof: 'castle', name: 'west wing' },
+      { x: 310, y: 40, w: 260, h: 180, roof: 'castle', name: 'east wing' },
+      { x: -490, y: 80, w: 100, h: 100, roof: 'castle', round: true, name: 'west tower' },
+      { x: 490, y: 80, w: 100, h: 100, roof: 'castle', round: true, name: 'east tower' },
+      // the great hall behind, its flat roof a walled garden: the courtyard of the King's Banquet, reached by the grand stair
+      { x: 0, y: -30, w: 200, h: 40, roof: 'castle', name: 'stair hall' },
+      { x: 0, y: -180, w: 560, h: 260, roof: 'terrace', name: 'great hall' },
+      { x: -325, y: -280, w: 90, h: 90, roof: 'castle', round: true, name: 'north-west tower' },
+      { x: 325, y: -280, w: 90, h: 90, roof: 'castle', round: true, name: 'north-east tower' }
     ],
-    court: [{ x: 0, y: -245, w: 390, h: 250 }],
-    gravel: [{ x: 0, y: 255, w: 520, h: 250 }],
-    trees: [[-480, 300, 26], [480, 300, 26], [-480, 120, 24], [480, 120, 24]]
+    roofCourt: [{ x: 0, y: -180, w: 480, h: 200 }],
+    gravel: [{ x: 0, y: 300, w: 680, h: 170 }],
+    trees: [[-500, 300, 26], [500, 300, 26], [-470, -180, 26], [470, -180, 26], [-420, -330, 22], [420, -330, 22], [-150, -350, 20], [150, -350, 20]]
   },
   /* Kotomine Church on the headland: the chapel with its bell tower at the front, facing the forecourt (open ground, built by
      twForecourt: stone paving, lawns and a statue, where Archer and Lancer fought), the priest's residence behind, cypresses
@@ -1789,29 +1801,37 @@ var TW_SITE = {
     ],
     trees: [[-170, -110, 20, 1], [40, -120, 18], [170, 110, 20], [-180, 120, 16]]
   },
-  /* The Tohsaka mansion: a Western-style house on the hill behind an iron fence and gate, a gravel drive to its porch, a glass
-     conservatory, a fountain on the front lawn and old trees. The workshop is in the basement (the summoning spot). */
-  tohsaka: {
-    wall: 'iron', gate: 0, gateW: 70, entry: 80,
+  /* The Tohsaka mansion: a symmetrical Western house behind an iron fence. Two wings come forward either side of the
+     central hall and its porch; a gravel turn with a fountain before the door, lawns either side, a conservatory at the
+     back. The workshop is below (the summoning spot). */
+    tohsaka: {
+    wall: 'iron', gate: 0, gateW: 76, entry: 170,
     bld: [
-      { x: 0, y: -45, w: 320, h: 170, roof: 'slate', door: true, name: 'mansion', summon: true },
-      { x: 0, y: 60, w: 90, h: 40, roof: 'slate', name: 'porch' },
-      { x: 205, y: -70, w: 70, h: 90, roof: 'glass', name: 'conservatory' }
+      // a symmetrical Western house: the central hall with the porch, two wings coming forward, a conservatory at the back
+      { x: 0, y: -45, w: 190, h: 150, roof: 'slate', door: true, name: 'mansion', summon: true },
+      { x: -150, y: -25, w: 110, h: 190, roof: 'slate', name: 'west wing' },
+      { x: 150, y: -25, w: 110, h: 190, roof: 'slate', name: 'east wing' },
+      { x: 0, y: 46, w: 76, h: 32, roof: 'slate', name: 'porch' },
+      { x: 150, y: -160, w: 96, h: 70, roof: 'glass', name: 'conservatory' }
     ],
-    gravel: [{ x: 0, y: 145, w: 170, h: 130 }],
-    props: [['fountain', -140, 150, 26]],
-    trees: [[200, 150, 24], [-220, -170, 28], [220, -178, 24], [-60, -186, 20], [60, -186, 20], [-215, 40, 22], [-215, 150, 20]]
+    gravel: [{ x: 0, y: 118, w: 170, h: 104 }],
+    lawn: [{ x: -165, y: 140, w: 140, h: 120 }, { x: 165, y: 140, w: 140, h: 120 }, { x: -110, y: -170, w: 200, h: 60 }],
+    props: [['fountain', 0, 118, 30]],
+    trees: [[-232, 186, 18], [232, 186, 18], [-232, 90, 18], [232, 90, 18], [-238, -150, 20], [-30, -185, 20], [232, -60, 20], [70, -185, 18]]
   },
-  /* The Matou house: a gloomy Western mansion with a tower, behind a high stone wall, its garden overgrown with dark trees.
+  /* The Matou house: a gloomy, asymmetric Western mansion behind a high stone wall, the gate off-centre, a gabled porch,
+     a back wing, and the round tower on its right as you face it from the gate; the garden overgrown with dark trees.
      The worm pit lies beneath (the summoning spot). */
   matou: {
-    wall: 'stone', gate: 0, gateW: 64, entry: 70,
+    wall: 'stone', gate: -40, gateW: 64, entry: 90,
     bld: [
-      { x: -20, y: -50, w: 330, h: 180, roof: 'gothic', door: true, name: 'mansion', summon: true },
-      { x: 185, y: -100, w: 70, h: 70, roof: 'gothic', name: 'tower' },
-      { x: -20, y: 55, w: 80, h: 30, roof: 'gothic', name: 'porch' }
+      // an asymmetric, gloomy house: the long main body, a gabled entrance, a back wing, and the round tower on its right
+      { x: -50, y: -40, w: 320, h: 170, roof: 'gothic', door: true, name: 'mansion', summon: true },
+      { x: -40, y: 62, w: 84, h: 34, roof: 'gothic', name: 'porch' },
+      { x: 158, y: 28, w: 96, h: 96, roof: 'gothic', round: true, name: 'tower' },
+      { x: -150, y: -155, w: 120, h: 60, roof: 'gothic', name: 'back wing' }
     ],
-    trees: [[-220, 120, 26, 0, 1], [-150, 172, 24, 0, 1], [150, 160, 28, 0, 1], [222, 100, 24, 0, 1], [-232, -165, 24, 0, 1], [232, -178, 22, 0, 1], [60, -188, 20, 0, 1], [-110, -190, 18, 0, 1], [222, 30, 20, 0, 1]]
+    trees: [[-220, 120, 26, 0, 1], [-150, 172, 24, 0, 1], [150, 160, 28, 0, 1], [225, 110, 22, 0, 1], [-244, -175, 14, 0, 1], [232, -178, 22, 0, 1], [60, -170, 20, 0, 1], [-244, -60, 14, 0, 1], [232, -60, 20, 0, 1], [100, 120, 18, 0, 1]]
   },
   /* The Emiya residence: an old samurai-style estate. An earthen wall capped with tile and a roofed wooden gate on the street;
      a gravel forecourt and a stone path to the entrance; the long single-storey main house with a veranda on the garden side
@@ -1960,13 +1980,15 @@ function buildTown(P, did, seed, shared) {
     }
     function tr(q) { var a = tp(q.x - q.w / 2, q.y - q.h / 2), b = tp(q.x + q.w / 2, q.y + q.h / 2); return { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) }; }
     spec.bld.forEach(function (q) {
-      var B = tr(q); B.roof = q.roof; B.name = q.name; B.rc = q.rc; B.rs = q.rs; B.lot = L; B.face = L.face; B.site = s.id;
+      var B = tr(q); B.roof = q.roof; B.name = q.name; B.rc = q.rc; B.rs = q.rs; B.round = !!q.round; B.spire = !!q.spire; B.lot = L; B.face = L.face; B.site = s.id;
       T.bld.push(B); L.b.push(B); if (q.door) L.main = B; if (q.summon) T.feats.push({ kind: 'summon', x: (B.x0 + B.x1) / 2, y: (B.y0 + B.y1) / 2, site: s.id });
     });
     (spec.decks || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'deck'; D2.lot = L; T.feats.push(D2); });
     (spec.gravel || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'gravel'; D2.lot = L; T.feats.push(D2); });
     (spec.paved || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'paved'; D2.lot = L; T.feats.push(D2); });
     (spec.court || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'court'; D2.lot = L; T.feats.push(D2); });
+    (spec.lawn || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'lawn'; D2.lot = L; T.feats.push(D2); });
+    (spec.roofCourt || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'court'; D2.roof = true; D2.lot = L; T.feats.push(D2); });
     (spec.yard || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'schoolyard'; D2.lot = L; T.feats.push(D2); });
     var gw = spec.gateW || 60, g0 = tp(spec.gate - gw / 2, hh), g1 = tp(spec.gate + gw / 2, hh), gc = tp(spec.gate, hh);
     var P2 = tr({ x: spec.gate, y: (spec.entry + hh) / 2, w: 40, h: hh - spec.entry }); P2.lot = L; P2.stone = true; T.paths.push(P2); L.path = P2; L.door = P2;
