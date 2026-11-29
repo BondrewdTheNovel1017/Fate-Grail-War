@@ -1324,12 +1324,14 @@ test('the old town is built to the rules: every building in a lot facing its roa
   assert.ok(E.townCheck(E.PLAN, T).some((m) => /^road|^lot/.test(m)), 'a stray building is caught');
 });
 
-test('the districts built so far keep the town rules together: old town, western hill, Miyama South', () => {
+test('the whole city keeps the town rules: every district built together, no lots overlapping across borders, canon homes with their summoning spots', () => {
   const E = loadEngine();
   E.planCheck(E.PLAN);
-  const C = E.buildCity(E.PLAN, ['oldtown', 'hill', 'south'], 7);
-  ['oldtown', 'hill', 'south'].forEach((id) => { const bad = E.townCheck(E.PLAN, C[id]); assert.deepStrictEqual(bad, [], id + ': ' + bad.join('\n')); });
-  const all = [].concat(C.oldtown.lots, C.hill.lots, C.south.lots);
+  const IDS = ['oldtown', 'hill', 'south', 'church', 'outskirts', 'core', 'harbour', 'enzou', 'forest'];
+  const C = E.buildCity(E.PLAN, IDS, 7);
+  IDS.forEach((id) => { const bad = E.townCheck(E.PLAN, C[id]); assert.deepStrictEqual(bad, [], id + ': ' + bad.join('\n')); });
+  const all = [].concat.apply([], IDS.map((id) => C[id].lots));
   all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(!(a.x0 < b.x1 - 1 && a.x1 > b.x0 + 1 && a.y0 < b.y1 - 1 && a.y1 > b.y0 + 1), 'lots of two districts overlap')));
-  assert.ok(C.hill.feats.some((f) => f.kind === 'summon' && f.site === 'tohsaka') && C.hill.feats.some((f) => f.kind === 'summon' && f.site === 'matou'), 'both manors have a summoning spot');
+  const summons = [].concat.apply([], IDS.map((id) => C[id].feats.filter((f) => f.kind === 'summon').map((f) => f.site)));
+  ['emiya', 'tohsaka', 'matou', 'church', 'temple', 'einzbern', 'uryuu', 'mackenzie'].forEach((id) => assert.ok(summons.includes(id), id + ' has its summoning spot'));
 });

@@ -42,6 +42,9 @@ var PLAN = {
     { id: 'acad_rd', name: 'Academy Lane', c: 'ln', ends: ['site', 0], pts: [[7650, 5950], [8800, 5950]] },
     { id: 'south_st', name: 'Kaigan Street', c: 'st', curve: true, pts: [[8800, 6300], [9900, 6300], [10800, 6350], [11400, 6800]] },
     { id: 'harbour_rd', name: 'Harbour Road', c: 'st', curve: true, ends: ['site', 'site'], pts: [[7700, 7640], [8800, 7680], [10200, 7860], [11400, 7780], [12050, 7350], [12300, 6800]] },
+    { id: 'minato_st', name: 'Minato Street', c: 'st', curve: true, pts: [[10900, 5260], [10880, 5800], [10820, 6345]] },
+    { id: 'hama_ln', name: 'Hama Lane', c: 'ln', curve: true, pts: [[9900, 5770], [10400, 5790], [10882, 5780]] },
+    { id: 'soko_ln', name: 'Soko Lane', c: 'ln', pts: [[10300, 6322], [10300, 7100], [10300, 7875]] },
     { id: 'dock_ln', name: 'Dock Lane', c: 'ln', pts: [[11400, 6800], [11800, 7500]] },
     // Miyama old town: bending lanes and T-junctions, no grid
     { id: 'ot_1', name: 'Kita Lane', c: 'ln', curve: true, pts: [[3370, 3820], [4200, 3860], [5100, 3780], [6000, 3800]] },
@@ -83,10 +86,11 @@ var PLAN = {
     { name: 'Ravine park', d: 'hill', x: 5380, y: 2500, r: 300 },
     { name: 'Shrine grounds', d: 'oldtown', x: 4010, y: 5200, r: 300, rect: [600, 540] },
     { name: 'Midori park', d: 'south', x: 5450, y: 6900, r: 300 },
-    { name: 'Station plaza', d: 'core', x: 8250, y: 3850, r: 300 },
-    { name: 'Container yard', d: 'harbour', x: 12500, y: 7750, r: 320 },
+    { name: 'Station plaza', d: 'core', x: 8250, y: 3850, r: 300, paved: true },
+    { name: 'Container yard', d: 'harbour', x: 12500, y: 7750, r: 320, paved: true },
     { name: 'Cemetery lawn', d: 'church', x: 600, y: 6950, r: 300 },
-    { name: 'Rice fields', d: 'outskirts', x: 2200, y: 5000, r: 360 }
+    { name: 'Rice fields', d: 'outskirts', x: 2200, y: 5000, r: 360, clearing: true, paddy: true },
+    { name: "Waver's clearing", d: 'forest', x: 11780, y: 1350, r: 220, clearing: true }
   ],
   // homes and plots: lots that must keep the frontage rules. kind: canon | unique | estate | safe
   sites: [
@@ -95,13 +99,15 @@ var PLAN = {
     { id: 'matou', name: 'Matou', kind: 'canon', d: 'hill', x: 6350, y: 2290, w: 520, h: 420 },
     { id: 'emiya', name: 'Emiya', kind: 'canon', grand: true, d: 'oldtown', x: 4830, y: 5060, w: 640, h: 440 },
     { id: 'mackenzie', name: 'Mackenzie', kind: 'canon', d: 'south', x: 6340, y: 7000, w: 360, h: 300 },
-    { id: 'church', name: 'Kotomine Church', kind: 'canon', d: 'church', x: 1250, y: 6960, w: 600, h: 480 },
+    { id: 'church', name: 'Kotomine Church', kind: 'canon', grand: true, d: 'church', x: 1250, y: 7040, w: 640, h: 640 },
     { id: 'hyatt', name: 'Hyatt hotel', kind: 'canon', d: 'core', x: 9300, y: 2830, w: 700, h: 500 },
     { id: 'einzbern', name: 'Einzbern Castle', kind: 'canon', d: 'forest', x: 12950, y: 2150, w: 1100, h: 780 },
     { id: 'uryuu', name: 'Uryuu storehouse', kind: 'unique', d: 'south', x: 3820, y: 7590, w: 420, h: 320 },
     { id: 'estA', name: 'Estate A', kind: 'estate', d: 'harbour', x: 9350, y: 6030, w: 420, h: 320 },
     { id: 'estB', name: 'Estate B', kind: 'estate', d: 'harbour', x: 11100, y: 7510, w: 420, h: 320 },
     { id: 'estC', name: 'Estate C', kind: 'estate', d: 'outskirts', x: 2510, y: 4300, w: 420, h: 320 },
+    { id: 'academy', name: 'Homurahara Academy', kind: 'place', d: 'harbour', x: 8150, y: 6470, w: 1060, h: 860 },
+    { id: 'station', name: 'Fuyuki Station', kind: 'place', d: 'core', x: 9300, y: 4030, w: 640, h: 520 },
     { id: 'safe1', name: 'Safehouse 1', kind: 'safe', d: 'harbour', x: 8300, y: 4700, w: 300, h: 220 },
     { id: 'safe2', name: 'Safehouse 2', kind: 'safe', d: 'harbour', x: 8300, y: 7400, w: 300, h: 220 },
     { id: 'safe3', name: 'Safehouse 3', kind: 'safe', d: 'outskirts', x: 1150, y: 5300, w: 300, h: 220 },
@@ -110,11 +116,11 @@ var PLAN = {
   ],
   // places events use (no lot rules yet: step 2 gives each one its buildings)
   pois: [
-    { name: 'Homurahara Academy', x: 8150, y: 6450 }, { name: 'Shopping arcade', x: 5650, y: 4110 }, { name: 'Miyama Station', x: 6400, y: 5100 },
-    { name: 'River (Horror)', x: 7220, y: 4250 }, { name: 'Fuyuki Station', x: 9300, y: 3980 }, { name: 'Center Building', x: 10250, y: 1300 },
+    { name: 'Shopping arcade', x: 5650, y: 4110 }, { name: 'Miyama Station', x: 6400, y: 5100 },
+    { name: 'River (Horror)', x: 7220, y: 4250 }, { name: 'Center Building', x: 10250, y: 1300 },
     { name: 'Verde mall', x: 10400, y: 2700 }, { name: 'Semina Apartments', x: 8250, y: 2450 }, { name: 'Civic Hall and park', x: 10400, y: 4800 },
     { name: 'Docks and warehouses', x: 12000, y: 6900 }, { name: 'Cemetery', x: 550, y: 6150 }, { name: 'Church summons', x: 1900, y: 7300 },
-    { name: "Waver's clearing", x: 11780, y: 1350 }, { name: 'Einzbern courtyard', x: 13400, y: 1700 }, { name: 'Great Cavern', x: 1100, y: 2300 }, { name: 'Seaside park', x: 4800, y: 7930 }, { name: 'Riverside warehouses', x: 7700, y: 7150 }
+    { name: 'Einzbern courtyard', x: 13400, y: 1700 }, { name: 'Great Cavern', x: 1100, y: 2300 }, { name: 'Seaside park', x: 4800, y: 7930 }, { name: 'Riverside warehouses', x: 7700, y: 7150 }
   ]
 };
 /* ---------- geometry ---------- */
@@ -207,7 +213,7 @@ function planCheck(P) {
   });
   // 5. no base dwarfs its street: a home is at most PL_RULES.homeX (an estate estX, a safehouse safeX) times the district's usual lot
   P.sites.forEach(function (s) {
-    var d = P.districts.filter(function (q) { return q.id === s.d; })[0]; if (!d || d.free) return;
+    var d = P.districts.filter(function (q) { return q.id === s.d; })[0]; if (!d || d.free || s.kind === 'place') return;
     var k = s.kind === 'safe' ? R.safeX : s.kind === 'estate' ? R.estX : s.grand ? R.grandX : R.homeX, ratio = (s.w * s.h) / (d.lot[0] * d.lot[1]);
     if (ratio > k) no('scale', s.name + ' is ' + ratio.toFixed(1) + ' times a usual ' + d.name + ' lot (max ' + k + ')');
   });
@@ -228,14 +234,14 @@ function planCheck(P) {
   });
   P.districts.forEach(function (d) { if (!d.free && !(P.open || []).some(function (o) { return o.d === d.id; })) no('open', d.name + ' has no open ground to fight in'); });
   // 8. spacing: rival homes apart, safehouses away from homes
-  var homes = P.sites.filter(function (s) { return s.kind !== 'safe'; }), safes = P.sites.filter(function (s) { return s.kind === 'safe'; });
+  var homes = P.sites.filter(function (s) { return s.kind !== 'safe' && s.kind !== 'place'; }), safes = P.sites.filter(function (s) { return s.kind === 'safe'; });
   homes.forEach(function (a, i) { homes.slice(i + 1).forEach(function (b) { var dd = Math.hypot(a.x - b.x, a.y - b.y); if (dd < R.rivalMin) no('spacing', a.name + ' and ' + b.name + ' are ' + Math.round(dd) + ' apart (min ' + R.rivalMin + ')'); }); });
   safes.forEach(function (a) { homes.forEach(function (b) { var dd = Math.hypot(a.x - b.x, a.y - b.y); if (dd < R.safeMin) no('spacing', a.name + ' is ' + Math.round(dd) + ' from ' + b.name + ' (min ' + R.safeMin + ')'); }); });
   // dedupe (a lot can break a rule at many sample points)
   return bad.filter(function (m, i) { return bad.indexOf(m) === i; });
 }
 function planStats(P) {
-  var homes = P.sites.filter(function (s) { return s.kind !== 'safe'; }), ds = [];
+  var homes = P.sites.filter(function (s) { return s.kind !== 'safe' && s.kind !== 'place'; }), ds = [];
   homes.forEach(function (a) { var m = 1e9; homes.forEach(function (b) { if (a !== b) m = Math.min(m, Math.hypot(a.x - b.x, a.y - b.y)); }); ds.push(m); });
   return { closest: Math.round(Math.min.apply(null, ds)), avgNearest: Math.round(ds.reduce(function (s, v) { return s + v; }, 0) / ds.length), roads: P.roads.length };
 }
