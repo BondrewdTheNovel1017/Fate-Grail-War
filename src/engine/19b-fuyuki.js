@@ -69,7 +69,7 @@ MAPS.nf = (function () {
     if (CW + 50 - cur > 4) rect(cur, by, CW + 50, by + NF.band, 'void', { nb: true });
   }
   // the interiors: the old city's rooms and everything inside them, moved east
-  var rooms = old.rooms.map(function (r) { var q = {}; for (var k in r) q[k] = r[k]; q.x0 += dx; q.x1 += dx; q.parts = r.parts.map(function (p) { return { kind: p.kind, x0: p.x0 + dx, y0: p.y0, x1: p.x1 + dx, y1: p.y1 }; }); q.gaps = (r.gaps || []).map(function (g) { return { x: g.x + dx, y: g.y, v: g.v }; }); return q; });
+  var rooms = old.rooms.map(function (r) { var q = {}; for (var k in r) q[k] = r[k]; q.x0 += dx; q.x1 += dx; q.parts = r.parts.map(function (p) { var c = {}; for (var pk in p) c[pk] = p[pk]; c.x0 += dx; c.x1 += dx; return c; }); q.gaps = (r.gaps || []).map(function (g) { return { x: g.x + dx, y: g.y, v: g.v }; }); return q; });
   old.b.forEach(function (q) { if (q.x < old.cityW) return; var c = {}; for (var k in q) c[k] = q[k]; c.x += dx; b.push(c); });
   old.o.forEach(function (p) { if (p.x < old.cityW) return; o.push({ x: p.x + dx, y: p.y, r: p.r, k: p.k }); });
   var shiftP = function (p) { return { x: p.x + dx, y: p.y, nx: p.nx, ny: p.ny }; };
@@ -101,6 +101,15 @@ MAPS.nf = (function () {
     var hb = siteMain('emiya'), face = hb ? ((sh.r[1] + sh.r[3]) / 2 < (hb.r[1] + hb.r[3]) / 2 ? 's' : 'n') : 's', d = frontDoor(sh, face);
     doors.push({ id: 'shed', room: 'shed', out: d, in: shiftP(od.in) });
     var md = doors.filter(function (q) { return q.id === 'emiya'; })[0]; if (md) walks.push([[d.x + d.nx * 70, d.y + d.ny * 70], [md.out.x + md.out.nx * 70, md.out.y + md.out.ny * 70]]);
+  })();
+  // the Emiya dojo has its own door facing the house across the yard, and the main house a back door from the engawa
+  (function () {
+    var dj = D.bld.filter(function (B) { return B.site === 'emiya' && /dojo/.test(B.name || ''); })[0], hb = siteMain('emiya'), od = OLDDOOR.dojo, oy = OLDDOOR.emiya_yard; if (!hb) return;
+    var hc = [(hb.r[0] + hb.r[2]) / 2, (hb.r[1] + hb.r[3]) / 2], md = doors.filter(function (q) { return q.id === 'emiya'; })[0];
+    if (dj && od) { var dc = [(dj.r[0] + dj.r[2]) / 2, (dj.r[1] + dj.r[3]) / 2], dxh = hc[0] - dc[0], dyh = hc[1] - dc[1], f = Math.abs(dyh) > Math.abs(dxh) ? (dyh < 0 ? 'n' : 's') : (dxh < 0 ? 'w' : 'e'), d = frontDoor(dj, f);
+      doors.push({ id: 'dojo', room: 'dojo', out: d, in: shiftP(od.in) }); }
+    if (oy && md) { var back = { n: 's', s: 'n', w: 'e', e: 'w' }[faceOf(lots.findIndex(function (L) { return L.site === 'emiya'; }))], mh = D.bld.filter(function (B) { return B.site === 'emiya' && /main house/.test(B.name || ''); })[0] || hb, d2 = frontDoor(mh, back);
+      doors.push({ id: 'emiya_yard', room: 'emiya', out: d2, in: shiftP(oy.in) }); }
   })();
   // the academy's front doors on the schoolyard
   (function () { var main = D.bld.filter(function (B) { return B.site === 'academy' && /main/.test(B.name || ''); })[0], od = OLDDOOR.school; if (!main || !od) return; var d = frontDoor(main, faceOf(lots.findIndex(function (L) { return L.site === 'academy'; }))); doors.push({ id: 'school', room: 'school', out: d, in: shiftP(od.in) }); walkFrom(d, 'academy'); })();

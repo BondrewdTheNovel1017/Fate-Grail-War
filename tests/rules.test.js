@@ -1412,3 +1412,13 @@ test('new Fuyuki in the game: homes, doors and rooms reachable, no one starts in
   run(E, 60);
   G.f.forEach((f) => { if (f.st !== 'dead') assert.ok(!blocked(f.x, f.y, 2), f.id + ' not inside a wall'); });
 });
+
+test('interiors, second pass: the Emiya house, its dojo and back door, the castle hall and the church are rebuilt', () => {
+  const E = loadEngine(), C = E.MAPS.city, N = E.MAPS.nf;
+  ['emiya', 'dojo', 'shed', 'einzbern', 'church'].forEach((id) => { const r = C.rooms.find((q) => q.id === id); assert.ok(r && r.v2, id + ' is a rebuilt room'); });
+  [C, N].forEach((M) => ['emiya', 'emiya_yard', 'dojo', 'shed', 'court'].forEach((id) => assert.ok(M.doors.some((d) => d.id === id), M.id + ' has door ' + id)));
+  const em = C.rooms.find((q) => q.id === 'emiya');
+  ['genkan', 'engawa', 'tatami', 'zabuton', 'futon'].forEach((k) => assert.ok(em.parts.some((p) => p.kind === k), 'Emiya ' + k));
+  assert.ok(C.b.some((b) => b.k === 'chabudai' && b.x > em.x0 && b.x < em.x1), 'the low table in the living room');
+  const ca = C.rooms.find((q) => q.id === 'einzbern'); assert.ok(ca.parts.some((p) => p.kind === 'grandstair') && ca.parts.some((p) => p.kind === 'checker'), 'the grand stair on the marble');
+});
