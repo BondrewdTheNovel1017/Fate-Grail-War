@@ -5,7 +5,7 @@
    cliffs and sea rocks round the Church headland, a pebble shore and a jetty at the temple lake.
    Free shapes (bands, shores) are ground only; walls are lines the engine can turn into rectangles in step 4.
    groundCheck lists every broken rule; the tests require none. ---- */
-var GR = { walk: 30, xw: 26, low: 50, wall: 16, prom: 60, stepGap: 650, stepW: 60, beach: 260, cliff: 150, quayApron: 40, bollard: 150, shore: 40, sample: 25 };
+var GR = { walk: 30, xw: 26, low: 50, wall: 16, prom: 60, stepGap: 650, stepW: 60, beach: 260, cliff: 150, quayApron: 220, bollard: 150, shore: 40, sample: 25 };
 // the ground each kind of district stands on
 var GR_MAT = { business: 'concrete', harbour: 'urban', oldtown: 'earth', suburb: 'lawn', manors: 'lawn', fields: 'field', headland: 'grass', forest: 'moss' };
 // which road classes get sidewalks, by district kind (Japanese lanes have none: walls come to the road)
@@ -116,7 +116,8 @@ function buildGround(P, city) {
   Gd.seaPoly = C.concat([[0, 5500], [0, 8800], [14200, 8800], [14200, 8200]]);
   var cnear = function (list) { return list.filter(function (v) { var x = v.x0 !== undefined ? (v.x0 + v.x1) / 2 : v.x, y = v.y0 !== undefined ? (v.y0 + v.y1) / 2 : v.y; return plLineD(x, y, C) < 700; }); };
   var cB = cnear(TH.bld), cL = cnear(TH.lots), cF = cnear(TH.fences), cG = cnear(TH.gardens), cP = cnear(TH.paths), cFe = cnear(TH.feats).filter(function (q) { return q.x0 !== undefined; });
-  function coastClear(x, y, pad) { return clearAt(x, y, pad, [cB, cL, cF, cG, cP, cFe]) && !roads.some(function (r) { return plLineD(x, y, r.line) < r.hw + pad; }); }
+  var cPk = TH.feats.filter(function (q) { return q.kind === 'park'; });
+  function coastClear(x, y, pad) { return clearAt(x, y, pad, [cB, cL, cF, cG, cP, cFe]) && !roads.some(function (r) { return plLineD(x, y, r.line) < r.hw + pad; }) && !cPk.some(function (pk) { return plInPoly(x, y, pk.poly) || plPolyEdgeD(x, y, pk.poly) < pad; }); }
   var runs = [], cur = null, rnd = twRng(911);
   for (var s2 = 0; s2 <= ctot; s2 += GR.sample) {
     // the normal from points either side, so corners turn smoothly instead of folding the band
@@ -191,5 +192,6 @@ function groundCheck(P, city, Gd) {
   ['quay', 'beach', 'seawall', 'cliff'].forEach(function (k) { if (!Gd.coast.some(function (R) { return R.kind === k && R.pts.length > 4; })) no('coast', 'the coast has no ' + k); });
   var beach = Gd.coast.filter(function (R) { return R.kind === 'beach'; }).reduce(function (m, R) { return Math.max(m, R.pts.reduce(function (a, p) { return Math.max(a, p.d); }, 0)); }, 0);
   if (beach < 120) no('coast', 'the beach is only ' + beach + ' deep');
+  openCheck(P, city).forEach(function (m) { bad.push(m); });
   return bad.filter(function (m, i) { return bad.indexOf(m) === i; });
 }

@@ -41,11 +41,11 @@ var PLAN = {
     // Shinto south and harbour
     { id: 'acad_rd', name: 'Academy Lane', c: 'ln', ends: ['site', 0], pts: [[7650, 5950], [8800, 5950]] },
     { id: 'south_st', name: 'Kaigan Street', c: 'st', curve: true, pts: [[8800, 6300], [9900, 6300], [10800, 6350], [11400, 6800]] },
-    { id: 'harbour_rd', name: 'Harbour Road', c: 'st', curve: true, ends: ['site', 'site'], pts: [[7700, 7640], [8800, 7680], [10200, 7860], [11400, 7780], [12050, 7350], [12300, 6800]] },
+    { id: 'harbour_rd', name: 'Harbour Road', c: 'st', curve: true, ends: ['site', 'site'], pts: [[7700, 7640], [8800, 7680], [10200, 7860], [11400, 7780], [11640, 7680]] },
     { id: 'minato_st', name: 'Minato Street', c: 'st', curve: true, pts: [[10900, 5260], [10880, 5800], [10820, 6345]] },
     { id: 'hama_ln', name: 'Hama Lane', c: 'ln', curve: true, pts: [[9900, 5770], [10400, 5790], [10882, 5780]] },
     { id: 'soko_ln', name: 'Soko Lane', c: 'ln', pts: [[10300, 6322], [10300, 7100], [10300, 7875]] },
-    { id: 'dock_ln', name: 'Dock Lane', c: 'ln', pts: [[11400, 6800], [11800, 7500]] },
+    { id: 'dock_ln', name: 'Dock Lane', c: 'ln', curve: true, pts: [[11400, 6800], [11500, 7250], [11545, 7700]] },
     // Miyama old town: bending lanes and T-junctions, no grid
     { id: 'ot_1', name: 'Kita Lane', c: 'ln', curve: true, pts: [[3370, 3820], [4200, 3860], [5100, 3780], [6000, 3800]] },
     { id: 'ot_2', name: 'Naka Lane', c: 'ln', curve: true, pts: [[3470, 4300], [4300, 4420], [5200, 4360], [6000, 4460]] },
@@ -85,10 +85,11 @@ var PLAN = {
   open: [
     { name: 'Ravine park', d: 'hill', x: 5380, y: 2500, r: 300 },
     { name: 'Shrine grounds', d: 'oldtown', x: 4010, y: 5200, r: 300, rect: [600, 540] },
-    { name: 'Midori park', d: 'south', x: 5450, y: 6900, r: 300 },
-    { name: 'Station plaza', d: 'core', x: 8250, y: 3850, r: 300, paved: true },
-    { name: 'Container yard', d: 'harbour', x: 12500, y: 7750, r: 320, paved: true },
-    { name: 'Cemetery lawn', d: 'church', x: 600, y: 6950, r: 300 },
+    { name: 'Midori park', d: 'south', x: 5420, y: 6890, r: 360 },
+    { name: 'Station plaza', d: 'core', x: 8250, y: 3850, r: 280, rect: [560, 500], paved: true, plaza: true },
+    { name: 'Container terminal', d: 'harbour', x: 12290, y: 7720, r: 320, rect: [1140, 880], paved: true, terminal: true },
+    { name: 'Church forecourt', d: 'church', x: 1250, y: 6960, r: 220, rect: [760, 480], forecourt: true },
+    { name: 'Cemetery', d: 'church', x: 560, y: 7020, r: 260 },
     { name: 'Rice fields', d: 'outskirts', x: 2200, y: 5000, r: 360, clearing: true, paddy: true },
     { name: "Waver's clearing", d: 'forest', x: 11780, y: 1350, r: 220, clearing: true }
   ],
@@ -99,7 +100,7 @@ var PLAN = {
     { id: 'matou', name: 'Matou', kind: 'canon', d: 'hill', x: 6350, y: 2290, w: 520, h: 420 },
     { id: 'emiya', name: 'Emiya', kind: 'canon', grand: true, d: 'oldtown', x: 4830, y: 5060, w: 640, h: 440 },
     { id: 'mackenzie', name: 'Mackenzie', kind: 'canon', d: 'south', x: 6340, y: 7000, w: 360, h: 300 },
-    { id: 'church', name: 'Kotomine Church', kind: 'canon', grand: true, d: 'church', x: 1250, y: 7040, w: 640, h: 640 },
+    { id: 'church', name: 'Kotomine Church', kind: 'canon', grand: true, d: 'church', x: 1250, y: 7530, w: 640, h: 640, via: 'Church forecourt' },
     { id: 'hyatt', name: 'Hyatt hotel', kind: 'canon', d: 'core', x: 9300, y: 2830, w: 700, h: 500 },
     { id: 'einzbern', name: 'Einzbern Castle', kind: 'canon', d: 'forest', x: 12950, y: 2150, w: 1100, h: 780 },
     { id: 'uryuu', name: 'Uryuu storehouse', kind: 'unique', d: 'south', x: 3820, y: 7590, w: 420, h: 320 },
@@ -208,6 +209,10 @@ function planCheck(P) {
       if (m < R.setMin) no('setback', s.name + ' lot is ' + Math.round(m) + ' from ' + r.name + ' (min ' + R.setMin + ')');
       if (m < near) { near = m; nr = r; }
     });
+    if (s.via) { var vo = (P.open || []).filter(function (o) { return o.name === s.via; })[0], vr = { x0: s.x - s.w / 2, x1: s.x + s.w / 2, y0: s.y - s.h / 2, y1: s.y + s.h / 2 };
+      // a lot entered through its own forecourt: the forecourt must touch the lot and reach a road
+      if (!vo || plOpenGap(vo, vr) > 30) no('frontage', s.name + ' does not touch its forecourt ' + s.via);
+      else { var vg = 1e9; P.roads.forEach(function (r) { if (!r.hidden) vg = Math.min(vg, plOpenRoadGap(vo, r)); }); if (vg > R.setMax) no('frontage', s.via + ' has no road within ' + R.setMax); else near = Math.min(near, vg); } }
     if (near > R.setMax) no('frontage', s.name + ' has no road within ' + R.setMax + ' (nearest ' + Math.round(near) + ')');
     s.front = nr && nr.id; s.frontD = Math.round(near);
   });
@@ -229,7 +234,7 @@ function planCheck(P) {
     var d = P.districts.filter(function (q) { return q.id === o.d; })[0];
     if (!d || !plInPoly(o.x, o.y, d.poly) || plPolyEdgeD(o.x, o.y, d.poly) < o.r * 0.6) no('open', o.name + ' is not inside ' + (d ? d.name : o.d));
     P.roads.forEach(function (r) { if (r.hidden || r.c === 'path') return; if (plOpenRoadGap(o, r) < (o.rect ? 20 : 0)) no('open', r.name + ' cuts through ' + o.name); });
-    P.sites.forEach(function (s) { if (plOpenGap(o, { x0: s.x - s.w / 2, x1: s.x + s.w / 2, y0: s.y - s.h / 2, y1: s.y + s.h / 2 }) < (o.rect ? 20 : 0)) no('open', s.name + ' lot sits in ' + o.name); });
+    P.sites.forEach(function (s) { if (s.via === o.name) return; if (plOpenGap(o, { x0: s.x - s.w / 2, x1: s.x + s.w / 2, y0: s.y - s.h / 2, y1: s.y + s.h / 2 }) < (o.rect ? 20 : 0)) no('open', s.name + ' lot sits in ' + o.name); });
     if (plLineD(o.x, o.y, P.riverLine) < o.r + rw) no('open', o.name + ' is in the river');
   });
   P.districts.forEach(function (d) { if (!d.free && !(P.open || []).some(function (o) { return o.d === d.id; })) no('open', d.name + ' has no open ground to fight in'); });

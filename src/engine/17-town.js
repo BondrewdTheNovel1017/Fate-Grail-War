@@ -61,17 +61,17 @@ var TW_SITE = {
     gravel: [{ x: 0, y: 255, w: 520, h: 250 }],
     trees: [[-480, 300, 26], [480, 300, 26], [-480, 120, 24], [480, 120, 24]]
   },
-  /* Kotomine Church: the chapel with its bell tower facing the gate, the priest's residence beside it, cypresses along the
-     stone wall. The summoning was done in the chapel (the spot). */
+  /* Kotomine Church on the headland: the chapel with its bell tower at the front, facing the forecourt (open ground, built by
+     twForecourt: stone paving, lawns and a statue, where Archer and Lancer fought), the priest's residence behind, cypresses
+     along the stone wall. The graves are in the cemetery beside it. The summoning was done in the chapel (the spot). */
   church: {
-    wall: 'stone', gate: -60, gateW: 70, entry: 260,
+    wall: 'stone', gate: 0, gateW: 96, entry: 290,
     bld: [
-      { x: -60, y: 60, w: 220, h: 300, roof: 'chapel', door: true, name: 'church', summon: true },
-      { x: -60, y: 235, w: 70, h: 50, roof: 'chapel', name: 'bell tower' },
-      { x: 200, y: 120, w: 140, h: 160, roof: 'slate', name: 'residence' }
+      { x: 0, y: 90, w: 240, h: 300, roof: 'chapel', door: true, name: 'church', summon: true },
+      { x: 0, y: 265, w: 70, h: 50, roof: 'chapel', name: 'bell tower' },
+      { x: 220, y: -150, w: 150, h: 170, roof: 'slate', name: 'residence' }
     ],
-    graves: { x0: -280, x1: 280, y0: -290, y1: -130, dx: 44, dy: 52, aisle: 26 },
-    trees: [[-290, -40, 20, 1], [-290, 60, 20, 1], [-290, 160, 20, 1], [290, -40, 20, 1], [290, 270, 20, 1], [-290, 270, 18, 1], [200, 260, 18]]
+    trees: [[-275, -250, 20, 1], [-275, -130, 20, 1], [-275, -10, 20, 1], [-275, 110, 20, 1], [-275, 230, 20, 1], [275, 20, 20, 1], [275, 140, 20, 1], [275, 260, 18, 1], [-150, -110, 24], [-200, 60, 22], [190, 60, 22]]
   },
   /* Homurahara Academy: the three-storey main building by the gate, a wing, the gym, and the schoolyard behind (open ground). */
   academy: {
@@ -157,7 +157,7 @@ var TW_SITE = {
 function buildTown(P, did, seed, shared) {
   if (!P.sites[0].front) planCheck(P);
   var d = P.districts.filter(function (q) { return q.id === did; })[0], K = TW_KIND[d.kind], r = twRng(seed || 7);
-  var T = { did: did, lots: [], bld: [], paths: [], fences: [], trees: [], props: [], poles: [], gardens: [], feats: [] };
+  var T = { did: did, lots: [], bld: [], paths: [], fences: [], trees: [], props: [], poles: [], gardens: [], feats: [], trails: [], parks: [] };
   // shops claim the street fronts first (arcade, avenues, streets), then the lanes fill with houses
   var ORD = { arcade: 0, av: 1, st: 2, ln: 3 };
   var roads = P.roads.filter(function (q) { return !q.hidden && ORD[q.c] !== undefined; }).sort(function (a, b) { return ORD[a.c] - ORD[b.c]; });
@@ -180,6 +180,7 @@ function buildTown(P, did, seed, shared) {
     }
     if (P.sites.some(function (s) { return twOverlap(R, { x0: s.x - s.w / 2, x1: s.x + s.w / 2, y0: s.y - s.h / 2, y1: s.y + s.h / 2 }, 20); })) return false;
     if (!keepOpen && (P.open || []).some(function (o) { return plOpenGap(o, R) < 10; })) return false;
+    if (shared && shared.parks && shared.parks.some(function (pk) { return twRectPts(R, 30).some(function (p) { return plInPoly(p[0], p[1], pk.poly); }) || plInPoly(pk.x, pk.y, [[R.x0, R.y0], [R.x1, R.y0], [R.x1, R.y1], [R.x0, R.y1]]); })) return false;
     return true;
   }
   function anyLot(R, pad) { return T.lots.some(function (L) { return twOverlap(R, L, pad); }) || !!(shared && shared.lots.some(function (L) { return twOverlap(R, L, pad); })); }
@@ -331,29 +332,9 @@ function buildTown(P, did, seed, shared) {
     for (var u = 70; u < depth - 20; u += 72) [-1, 1].forEach(function (sg) { if (u > haiU - 20 && u < haiU + 100) return; var q = sp(u, sg * (half - 34)); T.trees.push({ x: q[0], y: q[1], r: 24 + r() * 8, grove: true, feature: o.name }); });
     var gt = sp(honU + 20, 132); T.trees.push({ x: gt[0], y: gt[1], r: 40, grove: true, sacred: true, feature: o.name });
   });
-  // parks (open ground that is not a shrine): a footpath across the lawn toward the nearest road, benches beside it, trees round the edge
-  (P.open || []).filter(function (o) { return o.d === did && !o.rect && !o.clearing; }).forEach(function (o) {
-    var best = null; blockers.forEach(function (rd) { var dd = plLineD(o.x, o.y, rd.line) - rd.hw; if (!best || dd < best.d) best = { d: dd, rd: rd }; });
-    var q0 = best.rd.line.reduce(function (m, p) { var dd = Math.hypot(p[0] - o.x, p[1] - o.y); return !m || dd < m.d ? { d: dd, p: p } : m; }, null).p;
-    var hz = Math.abs(q0[0] - o.x) > Math.abs(q0[1] - o.y), sg = hz ? Math.sign(q0[0] - o.x) : Math.sign(q0[1] - o.y), reach = o.r;
-    for (var ext = o.r; ext < best.d + o.r + 40; ext += 10) { var px = hz ? o.x + sg * ext : o.x, py = hz ? o.y : o.y + sg * ext; if (blockers.some(function (rd) { return plLineD(px, py, rd.line) < rd.hw + 2; })) { reach = ext; break; } if (T.lots.some(function (L) { return twOverlap({ x0: px - 20, x1: px + 20, y0: py - 20, y1: py + 20 }, L, 0); })) { reach = ext - 10; break; } reach = ext; }
-    var pa = hz ? { x0: Math.min(o.x - sg * o.r, o.x + sg * reach), x1: Math.max(o.x - sg * o.r, o.x + sg * reach), y0: o.y - 18, y1: o.y + 18 } : { x0: o.x - 18, x1: o.x + 18, y0: Math.min(o.y - sg * o.r, o.y + sg * reach), y1: Math.max(o.y - sg * o.r, o.y + sg * reach) };
-    pa.stone = true; pa.feature = o.name; if (!o.paved) T.paths.push(pa);
-    if (o.paved) {
-      if (/Container/.test(o.name)) {
-        for (var ca = 0; ca < 6.283; ca += 0.42) { var cx3 = o.x + Math.cos(ca) * (o.r + 50), cy3 = o.y + Math.sin(ca) * (o.r + 50), hz3 = Math.abs(Math.sin(ca)) > 0.7, CR = hz3 ? { x0: cx3 - 60, x1: cx3 + 60, y0: cy3 - 24, y1: cy3 + 24 } : { x0: cx3 - 24, x1: cx3 + 24, y0: cy3 - 60, y1: cy3 + 60 };
-          if (!landOK(CR, 30, true) || T.lots.some(function (L) { return twOverlap(CR, L, 8); }) || T.props.some(function (p2) { return p2.kind === 'container' && twOverlap(CR, p2, 6); })) continue;
-          CR.kind = 'container'; CR.col = Math.floor(r() * 4); CR.feature = o.name; T.props.push(CR); }
-      } else T.props.push({ kind: 'fountain', x: o.x, y: o.y, r: 40, feature: o.name });
-      return;
-    }
-    [-1, 1].forEach(function (k) { var bx = hz ? o.x + k * o.r * 0.45 : o.x + 40, by = hz ? o.y + 40 : o.y + k * o.r * 0.45; T.props.push({ kind: 'bench', x: bx, y: by, r: 10, horiz: hz, feature: o.name }); });
-    for (var ga = 0; ga < 6.283; ga += 0.3) {
-      var gr = 22 + r() * 12, gd = o.r + gr + 6 + r() * 40, gx = o.x + Math.cos(ga) * gd, gy = o.y + Math.sin(ga) * gd, GR = { x0: gx - gr, x1: gx + gr, y0: gy - gr, y1: gy + gr };
-      if (!landOK(GR, 30, true) || anyLot(GR, 6) || T.paths.some(function (pp) { return twOverlap(GR, pp, 8); }) || T.trees.some(function (t2) { return Math.hypot(t2.x - gx, t2.y - gy) < t2.r + gr + 4; })) continue;
-      T.trees.push({ x: gx, y: gy, r: gr, grove: true, feature: o.name });
-    }
-  });
+  // open ground with a shape of its own: natural parks, the station plaza, the container terminal, the church forecourt
+  twOpen(P, T, o_ctx());
+  function o_ctx() { return { did: did, d: d, K: K, r: r, blockers: blockers, nearBlk: nearBlk, railL: railL, shared: shared, landOK: landOK }; }
   // 5. poles along every lane and street, in the verge, a pole every TW.poleGap, wires between neighbours
   if (!K.forest) roads.forEach(function (rd) {
     if (rd.c === 'arcade') return;
@@ -417,11 +398,13 @@ function buildTown(P, did, seed, shared) {
     if (T.gardens.some(function (o) { return twOverlap({ x0: cx2, x1: cx2, y0: cy2, y1: cy2 }, o, tr2 + 6); }) || T.bld.some(function (b) { return twOverlap({ x0: cx2, x1: cx2, y0: cy2, y1: cy2 }, b, tr2 + 8); }) || T.trees.some(function (t) { return Math.hypot(t.x - cx2, t.y - cy2) < t.r + tr2 + 4; })) continue;
     T.trees.push({ x: cx2, y: cy2, r: tr2, grove: true });
   }
+  // nothing else grows inside a park, on its paths or in a plaza (woods and yard trees were placed before or without it)
+  twParkFilter(T, shared ? shared : { parks: T.parks || [] });
   if (shared) T.lots.forEach(function (L) { shared.lots.push(L); });
   return T;
 }
 // the whole city: districts built in order, sharing their lots so border lanes fill on both sides without overlaps
-function buildCity(P, ids, seed) { var sh = { lots: [] }, out = {}; ids.forEach(function (id, i) { out[id] = buildTown(P, id, (seed || 7) + i * 101, sh); }); return out; }
+function buildCity(P, ids, seed) { var sh = { lots: [], parks: [], trails: [] }, out = {}; ids.forEach(function (id, i) { out[id] = buildTown(P, id, (seed || 7) + i * 101, sh); }); return out; }
 /* ---------- the town's rules ---------- */
 function townCheck(P, T) {
   var bad = [], d = P.districts.filter(function (q) { return q.id === T.did; })[0], blockers = P.roads.filter(function (q) { return !q.hidden; });

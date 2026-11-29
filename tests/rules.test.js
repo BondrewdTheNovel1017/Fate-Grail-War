@@ -1352,3 +1352,23 @@ test('the ground layer: sidewalks, crosswalks, the river walled with a promenade
   const T = C.south; T.bld.push({ x0: 4700, x1: 4800, y0: 8180, y1: 8240, roof: 'kawara' });
   assert.ok(E.groundCheck(E.PLAN, C, Gd).some((m) => /^coast/.test(m)), 'a building on the beach is caught');
 });
+
+test('open ground has shapes of its own: natural parks with paths and lawns, a laid-out container terminal, the church forecourt', () => {
+  const E = loadEngine();
+  E.planCheck(E.PLAN);
+  const IDS = ['oldtown', 'hill', 'south', 'church', 'outskirts', 'core', 'harbour', 'enzou', 'forest'];
+  const C = E.buildCity(E.PLAN, IDS, 7), all = (k) => [].concat.apply([], IDS.map((id) => C[id][k] || []));
+  assert.deepStrictEqual(E.openCheck(E.PLAN, C), []);
+  const parks = all('feats').filter((q) => q.kind === 'park');
+  assert.ok(parks.length >= 5, 'every park and clearing has an outline');
+  ['ravine', 'play', 'cemetery', 'paddy', 'clearing'].forEach((st) => assert.ok(parks.some((p) => p.style === st), st + ' park built'));
+  assert.ok(all('gardens').filter((g) => g.paddy && g.feature === 'Rice fields').length >= 12, 'the rice fields are paddies');
+  assert.ok(all('props').filter((p) => p.kind === 'container' && p.stack).length >= 30 && all('feats').filter((q) => q.kind === 'crane').length >= 2, 'the terminal has container blocks and cranes');
+  assert.ok(all('props').some((p) => p.kind === 'statue') && all('feats').filter((q) => q.kind === 'lawn').length >= 4, 'the church forecourt has lawns and a statue');
+  // a container dropped in the open yard, and a tree in a park's lawn, are caught
+  const yard = all('feats').find((q) => q.kind === 'yard');
+  C.harbour.props.push({ kind: 'container', x0: yard.x0 + 30, x1: yard.x0 + 140, y0: yard.y0 + 30, y1: yard.y0 + 74 });
+  const mid = parks.find((p) => p.style === 'play'); C.south.trees.push({ x: mid.x, y: mid.y, r: 20, feature: mid.name });
+  const bad = E.openCheck(E.PLAN, C);
+  assert.ok(bad.some((m) => /open yard/.test(m)) && bad.some((m) => /open lawn/.test(m)), bad.join('\n'));
+});
