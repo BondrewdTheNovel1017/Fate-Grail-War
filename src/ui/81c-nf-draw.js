@@ -93,6 +93,7 @@ function nfItems(D) {
   // 9 ground features in lots: gravel, courts, paved, schoolyards, the cave; trails, footbridges; paths; decks, patios, pools, ponds
   D.feats.forEach(function (q) {
     var bb = [q.x0, q.y0, q.x1, q.y1];
+    if (q.kind === 'earth') add(8.9, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#a8916c'); g.globalAlpha = 0.18; for (var k = 0; k < 40; k++) { var hx = Math.sin((q.x0 + k * 37) * 12.99) * 43758.5; hx -= Math.floor(hx); var hy = Math.sin((q.y0 + k * 53) * 78.23) * 43758.5; hy -= Math.floor(hy); nfCirc(g, q.x0 + hx * (q.x1 - q.x0), q.y0 + hy * (q.y1 - q.y0), 6 + (k % 4) * 3, '#7a6448'); } g.globalAlpha = 1; });
     if (q.kind === 'gravel') add(9, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#cfc7b4'); });
     if (q.kind === 'paved') add(9, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#a8a49c'); });
     if (q.kind === 'court' && !q.roof) add(9, bb, function (g) { nfCourt(g, q); });
@@ -107,7 +108,7 @@ function nfItems(D) {
   D.feats.forEach(function (q) { if (q.kind !== 'park' || !q.bridges) return; q.bridges.forEach(function (b) { add(9.2, [b.x - 60, b.y - 60, b.x + 60, b.y + 60], function (g) { var nx = -b.ty, ny = b.tx, hl = b.len / 2, hw = b.w / 2, pt = function (a, c) { return [b.x + b.tx * a + nx * c, b.y + b.ty * a + ny * c]; }; nfPath(g, [pt(-hl, -hw), pt(hl, -hw), pt(hl, hw), pt(-hl, hw)], true); g.fillStyle = '#9a7448'; g.fill(); g.strokeStyle = '#5a4028'; g.lineWidth = 1; g.stroke(); [-hw, hw].forEach(function (c) { nfStroke(g, [pt(-hl, c), pt(hl, c)], '#6a4a2a', 5, 'butt'); }); }); }); });
   D.paths.forEach(function (p) { add(9.2, p.r, function (g) { nfRect(g, p.r[0], p.r[1], p.r[2], p.r[3], p.pad ? '#a29d92' : p.stone ? '#e2dac6' : '#b8ae98'); }); });
   // 10 walls and fences
-  D.fences.forEach(function (z) { if (z.roof) return; var fc = NF_FENCE[z.kind] || ['#888', 2], r = z.r; add(10, [r[0] - 10, r[1] - 10, r[2] + 10, r[3] + 10], function (g) { g.lineCap = 'square'; nfLine(g, r[0], r[1], r[2], r[3], fc[0], fc[1] * 4); g.lineCap = 'round'; }); });
+  D.fences.forEach(function (z) { if (z.roof) return; var fc = NF_FENCE[z.kind] || ['#888', 2], r = z.r; add(10, [r[0] - 16, r[1] - 16, r[2] + 16, r[3] + 16], function (g) { g.lineCap = 'square'; if (z.kind === 'tsuiji') { nfLine(g, r[0] + 5, r[1] + 5, r[2] + 5, r[3] + 5, 'rgba(0,0,0,.3)', 30); nfLine(g, r[0], r[1], r[2], r[3], '#e6ddc8', 30); nfLine(g, r[0], r[1], r[2], r[3], '#4a5462', 24); g.setLineDash([2, 5]); nfLine(g, r[0], r[1], r[2], r[3], '#5e6a7a', 18); g.setLineDash([]); nfLine(g, r[0], r[1], r[2], r[3], '#343c48', 4); } else nfLine(g, r[0], r[1], r[2], r[3], fc[0], fc[1] * 4); g.lineCap = 'round'; }); });
   // 11 buildings
   D.bld.forEach(function (B, i) { add(11, [B.r[0] - 10, B.r[1] - 10, B.r[2] + 12, B.r[3] + 12], function (g) { nfBuilding(g, B, i); }); });
   // 12 the roof garden and its walls

@@ -161,27 +161,36 @@ var TW_SITE = {
      and a west wing; a Western-style annex for guests joined by a covered corridor; the dojo, joined by its own covered
      walkway; the old storehouse in the far corner, where Shirou practises and where his servant is summoned; and a wide
      open yard between them where the night fights happen. Written with the gate to the south (lot 640 x 440). */
-  // laid out like the old map's Emiya residence (owner, Nov 29): the long main house just inside the roofed gate, a wide
-  // back yard behind its veranda with the pond in the middle, the dojo in the far corner on the right and the storehouse
-  // on the left; pines by the front wall, a persimmon by the storehouse
-  // written as seen from the lane (the lot faces north, so the spec's x runs east to west)
+  // the Emiya residence from the owner's reference (Nov 29), written as seen from Ura Lane (the lot faces north, so the
+  // spec's x runs east to west): a tile-capped wall with the roofed gate right of centre; the main house behind a
+  // front yard of shrubs, its entrance porch facing the gate; a two-storey wing on its left and a cluster of older
+  // wings beyond, the front-left corner a dense grove; a wing reaching back on the right along a corridor; behind the
+  // house an open yard of bare earth with the dojo at the back and the storehouse in the back-left corner. No pond.
   emiya: {
-    wall: 'tsuiji', roofedGate: true, gate: 60, gateW: 96, entry: 150,
+    wall: 'tsuiji', roofedGate: true, gate: 50, gateW: 96, entry: 195,
     bld: [
-      { x: 88, y: 58, w: 380, h: 124, roof: 'kawara', door: true, name: 'main house' },
-      { x: 60, y: 135, w: 70, h: 30, roof: 'kawara', name: 'entrance' },
-      { x: -280, y: -95, w: 200, h: 160, roof: 'dojo', name: 'dojo' },
-      { x: 305, y: -145, w: 150, h: 100, roof: 'kura', name: 'storehouse', summon: true }
+      { x: 50, y: 75, w: 330, h: 160, roof: 'kawara', door: true, name: 'main house' },
+      { x: 20, y: 175, w: 80, h: 40, roof: 'kawara', rs: 'gable', name: 'entrance' },
+      { x: -185, y: 70, w: 138, h: 150, roof: 'kawara', rs: 'gable', name: 'west wing' },
+      { x: -330, y: -20, w: 140, h: 100, roof: 'kawara', rs: 'gable', name: 'annex' },
+      { x: -330, y: 100, w: 130, h: 70, roof: 'kawara', rs: 'gable', name: 'side wing' },
+      { x: 227, y: 20, w: 22, h: 20, roof: 'corridor', name: 'corridor' },
+      { x: 300, y: -60, w: 120, h: 130, roof: 'kawara', name: 'back wing' },
+      { x: -60, y: -212, w: 230, h: 90, roof: 'dojo', name: 'dojo' },
+      { x: -320, y: -210, w: 110, h: 80, roof: 'kura', name: 'storehouse', summon: true }
     ],
-    decks: [{ x: 88, y: -13, w: 360, h: 20 }],
-    ponds: [{ x: 25, y: -115, w: 160, h: 80 }],
-    gravel: [{ x: 60, y: 185, w: 150, h: 70 }],
-    trees: [[370, 168, 20, 1], [-365, 160, 21, 1], [175, -100, 22, 0, 0, 1], [-90, -185, 17], [110, -190, 15, 1], [-395, 40, 15]],
-    // stepping stones from the veranda to the storehouse and the dojo, the woodpile by the storehouse, a washing line
-    props: [['lantern', 320, 168, 9], ['lantern', -160, 168, 9], ['lantern', -65, -55, 8],
-      ['step', 150, -36, 12], ['step', 180, -56, 11], ['step', 212, -74, 12], ['step', 244, -88, 11],
-      ['step', -10, -36, 12], ['step', -48, -50, 11], ['step', -88, -60, 12], ['step', -128, -68, 11], ['step', -164, -74, 12],
-      ['woodpile', 205, -178, 24], ['clothesline', -95, -140, 60]]
+    decks: [{ x: 50, y: -14, w: 300, h: 18 }],
+    earth: [{ x: -20, y: -95, w: 470, h: 150 }, { x: 200, y: -200, w: 170, h: 100 }],
+    gravel: [{ x: 50, y: 227, w: 150, h: 64 }],
+    // the dense grove in the front-left corner
+    trees: [[-393, 178, 20, 1], [-355, 178, 20, 1], [-323, 178, 20, 1], [-281, 178, 20, 1], [-249, 178, 20, 1], [-208, 178, 20, 1], [-174, 178, 20, 1], [-141, 178, 20, 1], [-370, 202, 20, 1], [-341, 200, 20, 1], [-302, 205, 20, 1], [-266, 202, 23, 1], [-228, 202, 23, 1], [-196, 201, 20, 1], [-162, 200, 23, 1], [-393, 233, 18, 1], [-354, 237, 18, 1], [-320, 234, 18, 1], [-280, 237, 18, 1], [-246, 235, 18, 1], [-211, 235, 18, 1], [-174, 235, 18, 1], [-141, 233, 18, 1],
+      [395, -200, 18], [395, -125, 17], [390, 60, 20], [385, 150, 22, 1], [330, 215, 20, 1], [100, -235, 16], [150, -205, 18], [-220, -130, 18, 0, 0, 1]],
+    // stepping stones from the veranda to the dojo and the storehouse, the woodpile, a washing line, lanterns, shrubs
+    props: [['lantern', 150, 230, 9], ['lantern', -60, 225, 9], ['lantern', 120, -55, 8],
+      ['step', 10, -45, 12], ['step', -15, -75, 11], ['step', -40, -105, 12], ['step', -60, -135, 11],
+      ['step', -120, -42, 12], ['step', -150, -68, 11], ['step', -178, -92, 12],
+      ['woodpile', -220, -222, 22], ['clothesline', 150, -120, 60],
+      ['bush', 160, 185, 14], ['bush', 190, 215, 12], ['bush', -70, 178, 12], ['bush', 120, 205, 10], ['bush', -30, 240, 10]]
   }
 };
 function buildTown(P, did, seed, shared) {
@@ -320,6 +329,7 @@ function buildTown(P, did, seed, shared) {
     (spec.paved || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'paved'; D2.lot = L; T.feats.push(D2); });
     (spec.court || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'court'; D2.lot = L; T.feats.push(D2); });
     (spec.lawn || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'lawn'; D2.lot = L; T.feats.push(D2); });
+    (spec.earth || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'earth'; D2.lot = L; T.feats.push(D2); });
     (spec.ponds || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'pond'; D2.lot = L; T.feats.push(D2); });
     (spec.roofCourt || []).forEach(function (q) {
       var D2 = tr(q); D2.kind = 'court'; D2.roof = true; D2.lot = L; T.feats.push(D2);

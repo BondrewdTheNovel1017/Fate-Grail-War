@@ -1393,8 +1393,11 @@ test('new Fuyuki in the game: homes, doors and rooms reachable, no one starts in
   assert.strictEqual(M.data.S, 1.5, 'the city is baked at its play scale');
   const em = M.data.bld.filter((b) => b.site === 'emiya'), by = (n) => em.find((b) => b.name === n);
   assert.ok(by('dojo') && by('storehouse') && by('main house'), 'Emiya: house, dojo, storehouse');
-  assert.ok(by('dojo').r[0] > by('storehouse').r[2] && by('main house').r[1] < by('dojo').r[1], 'Emiya as on the old map: dojo east, storehouse west, the house in front');
-  assert.ok(M.data.feats.some((q) => q.kind === 'pond' && q.x0 > by('storehouse').r[2] && q.x1 < by('dojo').r[0]), 'the pond between them');
+  // the owner's reference: the dojo at the back behind the house, the storehouse in the back corner, no pond
+  assert.ok(by('dojo').r[1] > by('main house').r[3], 'Emiya: the dojo behind the main house (south of it)');
+  assert.ok(by('storehouse').r[1] > by('main house').r[3], 'the storehouse at the back');
+  assert.ok(!M.data.feats.some((q) => q.kind === 'pond' && q.x0 > 6000 && q.x1 < 8200 && q.y0 > 7000 && q.y1 < 8200), 'no pond at the Emiya house');
+  assert.ok(M.data.feats.some((q) => q.kind === 'earth'), 'the bare-earth yard');
   E.setMap('nf');
   const blocked = (x, y, pad) => E.rectsIn(x - pad, y - pad, x + pad, y + pad).some((r) => x > r.x0 - pad && x < r.x1 + pad && y > r.y0 - pad && y < r.y1 + pad);
   const ks = Object.keys(M.homes);

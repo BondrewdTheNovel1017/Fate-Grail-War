@@ -97,6 +97,7 @@ Gd.decks.forEach((d) => [-1, 1].forEach((k) => o.push('<path d="' + pl(offL(d.pt
 // turning circles where a lane ends at nothing in particular
 P.roads.filter((r) => !r.hidden && r.c === 'ln' && r.ends).forEach((r) => [0, 1].forEach((k) => { if (r.ends[k] !== 'site') return; const e = r.line[k ? r.line.length - 1 : 0]; if (P.sites.some((s) => Math.abs(e[0] - s.x) < s.w / 2 + 120 && Math.abs(e[1] - s.y) < s.h / 2 + 120) || (P.open || []).some((g) => g.rect && Math.abs(e[0] - g.x) < g.rect[0] / 2 + 140 && Math.abs(e[1] - g.y) < g.rect[1] / 2 + 140)) return; o.push('<circle cx="' + fx(e[0]) + '" cy="' + fy(e[1]) + '" r="' + fs_(E.PL_W[r.c] / 2 + 60) + '" fill="#8d8a80"/><circle cx="' + fx(e[0]) + '" cy="' + fy(e[1]) + '" r="' + fs_(E.PL_W[r.c] / 2 + 30) + '" fill="' + RC[r.c] + '"/>'); }));
 // gravel grounds and decks, then paths
+ALL.feats.filter((q) => q.kind === 'earth').forEach((q) => o.push(rc(q, '#a8916c')));
 ALL.feats.filter((q) => q.kind === 'gravel').forEach((q) => o.push(rc(q, '#cfc7b4')));
 const courtDraw = (q) => { o.push(rc(q, '#6e8e58')); const cx = (q.x0 + q.x1) / 2, cy = (q.y0 + q.y1) / 2; o.push(rc({ x0: cx - 14, x1: cx + 14, y0: q.y0, y1: q.y1 }, '#d8cfb8')); o.push(rc({ x0: q.x0, x1: q.x1, y0: cy - 14, y1: cy + 14 }, '#d8cfb8')); o.push('<circle cx="' + fx(cx) + '" cy="' + fy(cy) + '" r="' + fs_(40) + '" fill="#d8cfb8"/>'); };
 ALL.feats.filter((q) => q.kind === 'court' && !q.roof).forEach(courtDraw);
