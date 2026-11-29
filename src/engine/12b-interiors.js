@@ -212,4 +212,16 @@ var IN2 = { ix: 12400 };
   [[300, 360], [1300, 360], [300, 700], [1300, 700]].forEach(function (z) { T(TE, z[0], z[1], 22, 'wpost'); });
   for (var zr = 0; zr < 3; zr++) for (var zc = 0; zc < 6; zc++) { var zx = 525 + zc * 110, zy = 430 + zr * 130; P(TE, 'zabuton', zx - 26, zy - 26, zx + 26, zy + 26); }
   M.doors.push({ id: 'temple', room: 'temple', out: { x: 1500, y: 790, nx: 0, ny: 1 }, in: { x: TE.x0 + 800, y: TE.y1 - 50, nx: 0, ny: 1 } });
+
+  /* ---------- safehouses (est0-est3) ----------
+     The rooms a master without a family seat takes (or flees to): a lived-in front room (rug, sofa, a low table, a lamp,
+     a plant) and the back room turned into a workshop round the circle (shelves, a desk, a crate of supplies). Same
+     furniture places as before, so the waypoints and the circle stay put. */
+  for (var ei = 0; ei < 4; ei++) {
+    var eo = rect0('est' + ei); if (!eo) continue; clear('est' + ei);
+    var ER = room('est' + ei, 'Safehouse', eo.x, eo.y, 1000, 750, ei % 2 ? 'stone' : 'wood');
+    wallV(ER, 560, 24, 726, [[260, 400]]);
+    P(ER, 'rug', 60, 60, 520, 690, ei % 2 ? { dark: 1 } : null); B(ER, 280, 200, 220, 90, 'coffeetable'); B(ER, 160, 520, 160, 70, 'sofa', ei % 2 ? { dark: true } : null);
+    B(ER, 900, 140, 120, 160, 'shelf'); B(ER, 880, 600, 90, 90, 'crate'); P(ER, 'books', 620, 560, 700, 640); P(ER, 'circle', 710, 300, 850, 440);
+  }
 })();

@@ -104,6 +104,7 @@ function setMap(id) {
   if (MAP.rects) MAP.b.forEach(function (b) { if (!b.walk) RECTS.push({ x0: b.x - b.w / 2, y0: b.y - b.h / 2, x1: b.x + b.w / 2, y1: b.y + b.h / 2, nb: !!b.nb, b: b }); });
   else MAP.b.forEach(function (b) { PILLARS = PILLARS.concat(blockCircles(b)); });
   buildGrid(); buildRectGrid(); if (MAP.roads && !MAP.nav) buildNav(MAP);
+  usePlaces(MAP); // the war's event places follow the map (19c-places)
 }
 /* ---- rectangle colliders (city buildings, walls and water) ---- */
 var RECTS = [], RGRID = null;

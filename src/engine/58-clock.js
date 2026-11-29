@@ -69,15 +69,16 @@ function rumored(team) { return clockOn() && !G.clock.final && (G.expo[team] || 
 function huntPoint(f) {
   var E = G.event;
   if (E && E.kind === 'challenge' && (E.host === f || E.goers[f.idx])) return { x: E.x, y: E.y };
-  if (E && E.kind === 'horror' && !f.def.isMaster && f.team !== E.culprit && f.hp > f.def.hp * 0.5) return { x: E.boss.x, y: 2430 };
+  if (E && E.kind === 'horror' && !f.def.isMaster && f.team !== E.culprit && f.hp > f.def.hp * 0.5) return { x: E.boss.x, y: E.boss.y };
   // on the first night teams scout: only a fight close by draws them in
   var nk = G.clock.n <= 1 && !finalNight() ? NIGHT1_EAR : 1, nz = null, nd = 1e9; (G.noise || []).forEach(function (q) { var d = Math.hypot(q.x - f.x, q.y - f.y); if (G.time - q.t < 15 && d < q.r * nk && d < nd && d > 150) { nd = d; nz = q; } });
-  if (nz) { f.hunt = { x: nz.x, y: nz.y }; f.huntT = G.time + 20; return f.hunt; }
+  var tk = MAP.travelK || 1; // a bigger city takes longer to cross: keep a heading longer (MAPS.nf)
+  if (nz) { f.hunt = { x: nz.x, y: nz.y }; f.huntT = G.time + 20 * tk; return f.hunt; }
   if (f.hunt && G.time < f.huntT && dist(f, f.hunt) > 220) return f.hunt;
   var c = BUSY.map(function (p) { return { x: p[0], y: p[1] }; });
   (G.homes || []).forEach(function (h) { if (h.team !== f.team) c.push({ x: h.x, y: h.y }); });
   var best = null, bd = 1e9; for (var i = 0; i < 3; i++) { var q = c[Math.floor(rnd() * c.length)], d = dist(f, q); if (d > 300 && d < bd) { bd = d; best = q; } }
-  f.hunt = best || c[0]; f.huntT = G.time + 40; return f.hunt;
+  f.hunt = best || c[0]; f.huntT = G.time + 40 * tk; return f.hunt;
 }
 /* ---- exposure ---- */
 function expose(team, v) {
@@ -105,7 +106,7 @@ function witnessHit(att, def, a) { if (!clockOn() || !att || att.inM || def.inM)
 // at dusk the day's sightings are on everyone's lips: a team the town saw misbehave is marked on every map for a while
 function duskSightings() { for (var t in G.expo) if (G.expo[t] >= EXPO.rumor) { G.reveal[t] = Math.max(G.reveal[t] || 0, G.time + EXPO.duskMark); FX.church('dusk', +t); } }
 function fightNoise(x, y, r) {
-  if (!clockOn()) return; G.noise = G.noise || [];
+  if (!clockOn()) return; G.noise = G.noise || []; r *= MAP.noiseK || 1; // a bigger city carries the sound of a fight further (MAPS.nf)
   for (var i = 0; i < G.noise.length; i++) { var q = G.noise[i]; if (G.time - q.t < 3 && Math.abs(q.x - x) < 400 && Math.abs(q.y - y) < 400) { q.r = Math.max(q.r, r); return; } }
   G.noise.push({ x: x, y: y, t: G.time, r: r }); if (G.noise.length > 24) G.noise.shift();
 }

@@ -178,12 +178,14 @@ function startSchool() {
   var cx = R ? (R.x0 + R.x1) / 2 : S.x, cy = R ? (R.y0 + R.y1) / 2 : S.y;
   // the seal's circles stand in the three classrooms
   var circ = R ? [[R.x0 + 324, R.y0 + 420], [R.x0 + 924, R.y0 + 420], [R.x0 + 1524, R.y0 + 420]] : S.circles;
-  var E = { kind: 'school', x: Math.round(cx), y: Math.round(cy), r: R ? Math.round(Math.hypot(R.x1 - R.x0, R.y1 - R.y0) / 2) : S.r, dur: S.dur, t: 0, culprit: culprit, door: { x: 4050, y: 2840 }, circles: circ.map(function (p) { return { x: p[0], y: p[1], r: 75, prog: {}, up: true, by: -1 }; }), allowed: {}, broken: {}, mobT: 2, students: [] };
+  var E = { kind: 'school', x: Math.round(cx), y: Math.round(cy), r: R ? Math.round(Math.hypot(R.x1 - R.x0, R.y1 - R.y0) / 2) : S.r, dur: S.dur, t: 0, culprit: culprit, door: schoolOut(), circles: circ.map(function (p) { return { x: p[0], y: p[1], r: 75, prog: {}, up: true, by: -1 }; }), allowed: {}, broken: {}, mobT: 2, students: [] };
   G.f.forEach(function (f) { if (f.st !== 'dead' && (zoneOf(f) === 'school' || f.team === culprit)) E.allowed[f.idx] = true; });
   for (var i = 0; i < 26; i++) { var cr = i % 3, sx = R ? R.x0 + 60 + cr * 600 + rnd() * 480 : E.x, sy = R ? R.y0 + 180 + rnd() * 520 : E.y; E.students.push({ x: sx, y: sy, down: 0, id: i }); }
   G.mobs = (G.mobs || []).filter(function (m) { return m.exec || m.keep; }); G.event = E; FX.event('school', E);
 }
 function inSchool(f) { var E = G.event; return !!(E && E.kind === 'school' && zoneOf(f) === 'school'); }
+// just outside the academy's front doors: where the sealed field puts back anyone who tries to enter
+function schoolOut() { var d = (MAP.doors || []).filter(function (q) { return q.id === 'school'; })[0]; return d ? { x: Math.round(d.out.x + d.out.nx * 90), y: Math.round(d.out.y + d.out.ny * 90) } : { x: 4050, y: 2930 }; }
 function schoolRoom() { return (MAP.rooms || []).filter(function (r) { return r.id === 'school'; })[0]; }
 // the blood seal keeps out servants who were not inside when it rose (masters may come and go)
 function schoolBars(f, d) { var E = G.event; if (!E || E.kind !== 'school' || d.room !== 'school' || E.allowed[f.idx]) return false; if (!(f.barT > G.time)) { f.barT = G.time + 3; FX.text(f, 'THE BLOOD SEAL BARS THE WAY'); } f.doorT = 0.5; return true; }
@@ -203,7 +205,7 @@ function schoolTick(E, dt) {
   // nobody who was outside when it rose can enter, master or servant, even in spirit form; those inside are trapped until it breaks
   G.f.forEach(function (f) {
     if (f.st === 'dead' || E.allowed[f.idx] || zoneOf(f) !== 'school') return;
-    { f.x = E.door.x; f.y = E.door.y + 90; f.kx = f.ky = 0; if (!(f.barT > G.time)) { f.barT = G.time + 4; FX.text(f, 'THE FIELD HOLDS YOU OUT'); } }
+    { f.x = E.door.x; f.y = E.door.y; f.kx = f.ky = 0; if (!(f.barT > G.time)) { f.barT = G.time + 4; FX.text(f, 'THE FIELD HOLDS YOU OUT'); } }
   });
   // the drain: never kills, but it wears everyone down
   G.f.forEach(function (f) { if (f.st === 'dead' || f.team === E.culprit || !inSchool(f) || f.spirit === 2) return; var k = f.def.isMaster ? EVT.school.drainM : EVT.school.drainS; if (f.hp > EVT.school.floor) f.hp = Math.max(EVT.school.floor, f.hp - k * dt); });

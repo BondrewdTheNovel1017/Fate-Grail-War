@@ -861,6 +861,7 @@ function setMap(id) {
   if (MAP.rects) MAP.b.forEach(function (b) { if (!b.walk) RECTS.push({ x0: b.x - b.w / 2, y0: b.y - b.h / 2, x1: b.x + b.w / 2, y1: b.y + b.h / 2, nb: !!b.nb, b: b }); });
   else MAP.b.forEach(function (b) { PILLARS = PILLARS.concat(blockCircles(b)); });
   buildGrid(); buildRectGrid(); if (MAP.roads && !MAP.nav) buildNav(MAP);
+  usePlaces(MAP); // the war's event places follow the map (19c-places)
 }
 /* ---- rectangle colliders (city buildings, walls and water) ---- */
 var RECTS = [], RGRID = null;
@@ -1425,6 +1426,18 @@ var IN2 = { ix: 12400 };
   [[300, 360], [1300, 360], [300, 700], [1300, 700]].forEach(function (z) { T(TE, z[0], z[1], 22, 'wpost'); });
   for (var zr = 0; zr < 3; zr++) for (var zc = 0; zc < 6; zc++) { var zx = 525 + zc * 110, zy = 430 + zr * 130; P(TE, 'zabuton', zx - 26, zy - 26, zx + 26, zy + 26); }
   M.doors.push({ id: 'temple', room: 'temple', out: { x: 1500, y: 790, nx: 0, ny: 1 }, in: { x: TE.x0 + 800, y: TE.y1 - 50, nx: 0, ny: 1 } });
+
+  /* ---------- safehouses (est0-est3) ----------
+     The rooms a master without a family seat takes (or flees to): a lived-in front room (rug, sofa, a low table, a lamp,
+     a plant) and the back room turned into a workshop round the circle (shelves, a desk, a crate of supplies). Same
+     furniture places as before, so the waypoints and the circle stay put. */
+  for (var ei = 0; ei < 4; ei++) {
+    var eo = rect0('est' + ei); if (!eo) continue; clear('est' + ei);
+    var ER = room('est' + ei, 'Safehouse', eo.x, eo.y, 1000, 750, ei % 2 ? 'stone' : 'wood');
+    wallV(ER, 560, 24, 726, [[260, 400]]);
+    P(ER, 'rug', 60, 60, 520, 690, ei % 2 ? { dark: 1 } : null); B(ER, 280, 200, 220, 90, 'coffeetable'); B(ER, 160, 520, 160, 70, 'sofa', ei % 2 ? { dark: true } : null);
+    B(ER, 900, 140, 120, 160, 'shelf'); B(ER, 880, 600, 90, 90, 'crate'); P(ER, 'books', 620, 560, 700, 640); P(ER, 'circle', 710, 300, 850, 440);
+  }
 })();
 /* ---- city navigation, doors, zones and homes ----
    AI routes along a road graph (intersections, junctions, door approaches and interior waypoints) with A*.
@@ -3308,6 +3321,46 @@ MAPS.nf = (function () {
     spawns: spawnIds.filter(function (id) { return homes[id]; }).map(function (id) { return [homes[id].x, homes[id].y]; })
   };
 })();
+/* ---- the war's event places, per map (2.0 update 21, step 4b) ----
+   Events, day tasks, civilians and the Grail read their places from globals (EVT.challenge, EVT.school, EVT.banquet,
+   EVT.summons, EVT.horror.path, EVT2.festival, GRAIL_SITES, LEY, BUSY, SCHOOL) written for the old city. setMap calls
+   usePlaces(MAP): a map with `places` writes its own into those globals, any other map restores the old city's (kept
+   from the first call). MAPS.nf.places is worked out from the baked city: the docks' container yard, the academy, the
+   castle's roof garden, the Church forecourt, the river, the shopping arcade, the temple court, the parks. */
+var PLACES0 = null;
+function placesSnap() {
+  return { challenge: [EVT.challenge.x, EVT.challenge.y, EVT.challenge.r], school: [EVT.school.x, EVT.school.y, EVT.school.r], banquet: [EVT.banquet.x, EVT.banquet.y, EVT.banquet.r],
+    summons: [EVT.summons.x, EVT.summons.y, EVT.summons.r], horror: EVT.horror.path.map(function (p) { return p.slice(); }), festival: [EVT2.festival.x, EVT2.festival.y, EVT2.festival.r],
+    grail: GRAIL_SITES.map(function (q) { return { x: q.x, y: q.y, name: q.name }; }), ley: LEY.map(function (q) { return { x: q.x, y: q.y, name: q.name }; }), busy: BUSY.map(function (p) { return p.slice(); }), schoolTask: [SCHOOL.x, SCHOOL.y] };
+}
+function usePlaces(m) {
+  if (typeof EVT === 'undefined' || typeof EVT2 === 'undefined') return;
+  if (!PLACES0) PLACES0 = placesSnap();
+  var P = (m && m.places) || PLACES0, set = function (o, a) { o.x = a[0]; o.y = a[1]; if (a[2]) o.r = a[2]; }, fill = function (arr, src) { arr.length = 0; src.forEach(function (q) { arr.push(Array.isArray(q) ? q.slice() : { x: q.x, y: q.y, name: q.name }); }); };
+  set(EVT.challenge, P.challenge); set(EVT.school, P.school); set(EVT.banquet, P.banquet); set(EVT.summons, P.summons); set(EVT2.festival, P.festival);
+  fill(EVT.horror.path, P.horror); fill(GRAIL_SITES, P.grail); fill(LEY, P.ley); fill(BUSY, P.busy); SCHOOL.x = P.schoolTask[0]; SCHOOL.y = P.schoolTask[1];
+}
+function nfPlaces(M) {
+  var D = M.data, S = D.S || 1, open = function (n) { return D.open.filter(function (o) { return o.name === n; })[0]; }, site = function (id) { return D.sites.filter(function (s) { return s.id === id; })[0]; };
+  var lotOf = function (id) { return D.lots.filter(function (L) { return L.site === id; })[0]; };
+  // a point in a site's own frame (spec offsets, gate to +y) turned to face its front road
+  var atSite = function (id, x, y) { var s = site(id), L = lotOf(id), f = L ? L.face : 's', X = f === 's' ? x : f === 'n' ? -x : f === 'w' ? -y : y, Y = f === 's' ? y : f === 'n' ? -y : f === 'w' ? x : -x; return [Math.round(s.x + X * S), Math.round(s.y + Y * S)]; };
+  var yard = D.feats.filter(function (q) { return q.kind === 'yard'; })[0], court = D.feats.filter(function (q) { return q.kind === 'court' && q.roof; })[0];
+  var arcade = D.roads.filter(function (r) { return r.c === 'arcade'; })[0], mid = function (line, f) { return line[Math.min(line.length - 1, Math.floor(line.length * f))]; };
+  var RL = D.river.line, horror = [0.36, 0.48, 0.6].map(function (f) { var p = mid(RL, f); return [p[0], p[1]]; });
+  var arc = arcade ? mid(arcade.line, 0.5) : [D.w / 2, D.h / 2], cf = open('Church forecourt'), mp = open('Midori park'), rp = open('Ravine park'), sp = open('Station plaza'), sg = open('Shrine grounds');
+  var temple = atSite('temple', 0, 180), academy = atSite('academy', -80, 230);
+  var grail = [{ x: temple[0], y: temple[1], name: 'Ryuudou Temple' }, { x: Math.round(cf.x), y: Math.round(cf.y), name: 'the Kotomine Church forecourt' }, { x: Math.round(mp.x), y: Math.round(mp.y), name: 'Midori Park' }];
+  return {
+    challenge: [Math.round((yard.x0 + yard.x1) / 2), Math.round((yard.y0 + yard.y1) / 2), 720],
+    school: [academy[0], academy[1], 900], schoolTask: academy,
+    banquet: [Math.round((court.x0 + court.x1) / 2), Math.round((court.y0 + court.y1) / 2), 230],
+    summons: [Math.round(cf.x), Math.round(cf.y), 360],
+    horror: horror, festival: [arc[0], arc[1], 900], grail: grail, ley: grail,
+    busy: [arc, [sp.x, sp.y], academy, [mp.x, mp.y], [rp.x, rp.y], [sg.x, sg.y], mid(RL, 0.5), [(yard.x0 + yard.x1) / 2, (yard.y0 + yard.y1) / 2]].map(function (p) { return [Math.round(p[0]), Math.round(p[1])]; })
+  };
+}
+if (MAPS.nf) { MAPS.nf.places = nfPlaces(MAPS.nf); MAPS.nf.noiseK = 1.6; MAPS.nf.travelK = 1.7; }
 function rnd() { G.seed = (G.seed * 1664525 + 1013904223) >>> 0; return G.seed / 4294967296; }
 function gauss() { return (rnd() + rnd() + rnd() - 1.5) / 0.5; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -4080,15 +4133,16 @@ function rumored(team) { return clockOn() && !G.clock.final && (G.expo[team] || 
 function huntPoint(f) {
   var E = G.event;
   if (E && E.kind === 'challenge' && (E.host === f || E.goers[f.idx])) return { x: E.x, y: E.y };
-  if (E && E.kind === 'horror' && !f.def.isMaster && f.team !== E.culprit && f.hp > f.def.hp * 0.5) return { x: E.boss.x, y: 2430 };
+  if (E && E.kind === 'horror' && !f.def.isMaster && f.team !== E.culprit && f.hp > f.def.hp * 0.5) return { x: E.boss.x, y: E.boss.y };
   // on the first night teams scout: only a fight close by draws them in
   var nk = G.clock.n <= 1 && !finalNight() ? NIGHT1_EAR : 1, nz = null, nd = 1e9; (G.noise || []).forEach(function (q) { var d = Math.hypot(q.x - f.x, q.y - f.y); if (G.time - q.t < 15 && d < q.r * nk && d < nd && d > 150) { nd = d; nz = q; } });
-  if (nz) { f.hunt = { x: nz.x, y: nz.y }; f.huntT = G.time + 20; return f.hunt; }
+  var tk = MAP.travelK || 1; // a bigger city takes longer to cross: keep a heading longer (MAPS.nf)
+  if (nz) { f.hunt = { x: nz.x, y: nz.y }; f.huntT = G.time + 20 * tk; return f.hunt; }
   if (f.hunt && G.time < f.huntT && dist(f, f.hunt) > 220) return f.hunt;
   var c = BUSY.map(function (p) { return { x: p[0], y: p[1] }; });
   (G.homes || []).forEach(function (h) { if (h.team !== f.team) c.push({ x: h.x, y: h.y }); });
   var best = null, bd = 1e9; for (var i = 0; i < 3; i++) { var q = c[Math.floor(rnd() * c.length)], d = dist(f, q); if (d > 300 && d < bd) { bd = d; best = q; } }
-  f.hunt = best || c[0]; f.huntT = G.time + 40; return f.hunt;
+  f.hunt = best || c[0]; f.huntT = G.time + 40 * tk; return f.hunt;
 }
 /* ---- exposure ---- */
 function expose(team, v) {
@@ -4116,7 +4170,7 @@ function witnessHit(att, def, a) { if (!clockOn() || !att || att.inM || def.inM)
 // at dusk the day's sightings are on everyone's lips: a team the town saw misbehave is marked on every map for a while
 function duskSightings() { for (var t in G.expo) if (G.expo[t] >= EXPO.rumor) { G.reveal[t] = Math.max(G.reveal[t] || 0, G.time + EXPO.duskMark); FX.church('dusk', +t); } }
 function fightNoise(x, y, r) {
-  if (!clockOn()) return; G.noise = G.noise || [];
+  if (!clockOn()) return; G.noise = G.noise || []; r *= MAP.noiseK || 1; // a bigger city carries the sound of a fight further (MAPS.nf)
   for (var i = 0; i < G.noise.length; i++) { var q = G.noise[i]; if (G.time - q.t < 3 && Math.abs(q.x - x) < 400 && Math.abs(q.y - y) < 400) { q.r = Math.max(q.r, r); return; } }
   G.noise.push({ x: x, y: y, t: G.time, r: r }); if (G.noise.length > 24) G.noise.shift();
 }
@@ -5051,12 +5105,14 @@ function startSchool() {
   var cx = R ? (R.x0 + R.x1) / 2 : S.x, cy = R ? (R.y0 + R.y1) / 2 : S.y;
   // the seal's circles stand in the three classrooms
   var circ = R ? [[R.x0 + 324, R.y0 + 420], [R.x0 + 924, R.y0 + 420], [R.x0 + 1524, R.y0 + 420]] : S.circles;
-  var E = { kind: 'school', x: Math.round(cx), y: Math.round(cy), r: R ? Math.round(Math.hypot(R.x1 - R.x0, R.y1 - R.y0) / 2) : S.r, dur: S.dur, t: 0, culprit: culprit, door: { x: 4050, y: 2840 }, circles: circ.map(function (p) { return { x: p[0], y: p[1], r: 75, prog: {}, up: true, by: -1 }; }), allowed: {}, broken: {}, mobT: 2, students: [] };
+  var E = { kind: 'school', x: Math.round(cx), y: Math.round(cy), r: R ? Math.round(Math.hypot(R.x1 - R.x0, R.y1 - R.y0) / 2) : S.r, dur: S.dur, t: 0, culprit: culprit, door: schoolOut(), circles: circ.map(function (p) { return { x: p[0], y: p[1], r: 75, prog: {}, up: true, by: -1 }; }), allowed: {}, broken: {}, mobT: 2, students: [] };
   G.f.forEach(function (f) { if (f.st !== 'dead' && (zoneOf(f) === 'school' || f.team === culprit)) E.allowed[f.idx] = true; });
   for (var i = 0; i < 26; i++) { var cr = i % 3, sx = R ? R.x0 + 60 + cr * 600 + rnd() * 480 : E.x, sy = R ? R.y0 + 180 + rnd() * 520 : E.y; E.students.push({ x: sx, y: sy, down: 0, id: i }); }
   G.mobs = (G.mobs || []).filter(function (m) { return m.exec || m.keep; }); G.event = E; FX.event('school', E);
 }
 function inSchool(f) { var E = G.event; return !!(E && E.kind === 'school' && zoneOf(f) === 'school'); }
+// just outside the academy's front doors: where the sealed field puts back anyone who tries to enter
+function schoolOut() { var d = (MAP.doors || []).filter(function (q) { return q.id === 'school'; })[0]; return d ? { x: Math.round(d.out.x + d.out.nx * 90), y: Math.round(d.out.y + d.out.ny * 90) } : { x: 4050, y: 2930 }; }
 function schoolRoom() { return (MAP.rooms || []).filter(function (r) { return r.id === 'school'; })[0]; }
 // the blood seal keeps out servants who were not inside when it rose (masters may come and go)
 function schoolBars(f, d) { var E = G.event; if (!E || E.kind !== 'school' || d.room !== 'school' || E.allowed[f.idx]) return false; if (!(f.barT > G.time)) { f.barT = G.time + 3; FX.text(f, 'THE BLOOD SEAL BARS THE WAY'); } f.doorT = 0.5; return true; }
@@ -5076,7 +5132,7 @@ function schoolTick(E, dt) {
   // nobody who was outside when it rose can enter, master or servant, even in spirit form; those inside are trapped until it breaks
   G.f.forEach(function (f) {
     if (f.st === 'dead' || E.allowed[f.idx] || zoneOf(f) !== 'school') return;
-    { f.x = E.door.x; f.y = E.door.y + 90; f.kx = f.ky = 0; if (!(f.barT > G.time)) { f.barT = G.time + 4; FX.text(f, 'THE FIELD HOLDS YOU OUT'); } }
+    { f.x = E.door.x; f.y = E.door.y; f.kx = f.ky = 0; if (!(f.barT > G.time)) { f.barT = G.time + 4; FX.text(f, 'THE FIELD HOLDS YOU OUT'); } }
   });
   // the drain: never kills, but it wears everyone down
   G.f.forEach(function (f) { if (f.st === 'dead' || f.team === E.culprit || !inSchool(f) || f.spirit === 2) return; var k = f.def.isMaster ? EVT.school.drainM : EVT.school.drainS; if (f.hp > EVT.school.floor) f.hp = Math.max(EVT.school.floor, f.hp - k * dt); });
@@ -7141,8 +7197,8 @@ function renderSetup() {
   $('#draftC').innerHTML = DRAFTS.map(function (d) { return '<button type="button" class="chip" data-draft="' + d[0] + '" aria-pressed="' + ((CFG.draft || 'standard') === d[0]) + '">' + d[1] + '</button>'; }).join('');
   var lore = CFG.draft === 'fourth' || CFG.draft === 'fifth'; $('#scopeO').hidden = !lore;
   $('#evC').innerHTML = [['random', 'Random: any event'], ['fourth', 'Fourth War events'], ['fifth', 'Fifth War events']].map(function (d) { return '<button type="button" class="chip" data-ev="' + d[0] + '" aria-pressed="' + ((CFG.events || 'random') === d[0]) + '">' + d[1] + '</button>'; }).join('');
-  // the map: the new Fuyuki is offered in the preview build while it is being moved in (2.0 update 21, step 4)
-  if ($('#mapO')) { $('#mapO').hidden = typeof DEVON === 'undefined' || !DEVON || !MAPS.nf; $('#mapC').innerHTML = [['city', 'Classic Fuyuki'], ['nf', 'New Fuyuki (in progress)']].map(function (d) { return '<button type="button" class="chip" data-map="' + d[0] + '" aria-pressed="' + ((CFG.map || 'city') === d[0]) + '">' + d[1] + '</button>'; }).join(''); }
+  // the map: the preview build offers the new Fuyuki (its default) and the classic city (2.0 update 21, step 4)
+  if ($('#mapO')) { $('#mapO').hidden = typeof DEVON === 'undefined' || !DEVON || !MAPS.nf; $('#mapC').innerHTML = [['nf', 'New Fuyuki'], ['city', 'Classic Fuyuki']].map(function (d) { return '<button type="button" class="chip" data-map="' + d[0] + '" aria-pressed="' + ((CFG.map || 'nf') === d[0]) + '">' + d[1] + '</button>'; }).join(''); }
   $('#scopeC').innerHTML = [['others', 'Rivals only (keep my pick)'], ['all', 'Everyone, me included']].map(function (d) { return '<button type="button" class="chip" data-scope="' + d[0] + '" aria-pressed="' + ((CFG.draftScope || 'others') === d[0]) + '">' + d[1] + '</button>'; }).join('');
   document.querySelectorAll('#nightsC').forEach(function (el) { el.innerHTML = [[3, '3 nights (about 25 min)'], [5, '5 nights (about 40 min)']].map(function (n) { return '<button type="button" class="chip" data-nights="' + n[0] + '" aria-pressed="' + ((CFG.nights || 3) === n[0]) + '">' + n[1] + '</button>'; }).join(''); });
   $('#diff').innerHTML = Object.keys(DIFF).map(function (k) { return '<button type="button" class="chip" data-d="' + k + '" aria-pressed="' + (CFG.diff === k) + '">' + DIFF[k].name + ' &middot; ' + DIFF[k].desc + '</button>'; }).join('');
@@ -7881,7 +7937,7 @@ function buildHud() {
 function startMatch() {
   MEI = 0; NET.mirror = false; NET.hosting = false; NET.game = null;
   var teams = warTeams(CFG.servant, CFG.master, CFG.teams, null, CFG.draft, CFG.draftScope), spawn = [0].concat(shuffled([1, 2, 3, 4, 5, 6]));
-  newWar(teams, { playAs: CFG.playAs, spawnOrder: spawn, nights: CFG.nights || 3, events: CFG.events || 'random', map: (CFG.map === 'nf' && typeof DEVON !== 'undefined' && DEVON && MAPS.nf) ? 'nf' : undefined });
+  newWar(teams, { playAs: CFG.playAs, spawnOrder: spawn, nights: CFG.nights || 3, events: CFG.events || 'random', map: ((CFG.map || 'nf') === 'nf' && typeof DEVON !== 'undefined' && DEVON && MAPS.nf) ? 'nf' : undefined });
   for (var k2 = 1; k2 < G.f.length; k2++) G.ai[k2] = mkAI(G.f[k2], DIFF[CFG.diff]);
   enterGame(teams.length);
 }
@@ -9097,6 +9153,8 @@ function drawNF(g, m) {
   g.fillStyle = '#050608'; g.fillRect(vr.x0, vr.y0, vr.x1 - vr.x0, vr.y1 - vr.y0);
   if (vr.x0 < m.cityW) for (var cx = Math.max(0, Math.floor(vr.x0 / S)); cx <= Math.floor(Math.min(vr.x1, m.cityW) / S); cx++) for (var cy = Math.max(0, Math.floor(vr.y0 / S)); cy <= Math.floor(vr.y1 / S); cy++) g.drawImage(nfChunk(cx, cy, sc), cx * S, cy * S, S, S);
   m.rooms.forEach(function (rm) { if (vis(vr, rm.x0, rm.y0, rm.x1, rm.y1)) drawRoom(g, rm, t); });
+  // the King's table in the roof garden while the Banquet runs: wine and golden cups
+  if (G && m === MAP && G.tasks && G.tasks.some(function (q) { return q.kind === 'banquet'; })) { var bx = EVT.banquet.x, by = EVT.banquet.y; g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(bx - 124, by - 36, 260, 84); g.fillStyle = '#5a3a22'; g.fillRect(bx - 130, by - 42, 260, 84); g.fillStyle = '#e8dfc8'; g.fillRect(bx - 122, by - 34, 244, 68); for (var cu = 0; cu < 8; cu++) { g.fillStyle = '#e0b04a'; g.beginPath(); g.arc(bx - 100 + cu * 28.5, by + (cu % 2 ? 14 : -14), 7, 0, 6.283); g.fill(); g.fillStyle = '#7a1424'; g.beginPath(); g.arc(bx - 100 + cu * 28.5, by + (cu % 2 ? 14 : -14), 4, 0, 6.283); g.fill(); } g.fillStyle = '#3a1a10'; g.beginPath(); g.ellipse(bx, by, 18, 26, 0, 0, 6.283); g.fill(); }
   if (G && m === MAP) { drawCircles(g, vr, t); drawFields(g, vr, t); drawTasks(g, vr, t); drawEventsGround(g, vr, t); drawEvents2Ground(g, vr, t); }
   if (m.labels) { g.save(); g.textAlign = 'center'; g.font = '700 58px "Barlow Condensed", sans-serif'; g.fillStyle = 'rgba(233,228,211,.10)'; m.labels.forEach(function (lb) { if (vis(vr, lb[1] - 600, lb[2] - 70, lb[1] + 600, lb[2] + 20)) g.fillText(lb[0].toUpperCase(), lb[1], lb[2]); }); g.restore(); }
 }
@@ -13470,7 +13528,7 @@ var DEV_EVENTS = [
 ];
 var DEV_PLACES = [
   ['home', 'My home'], ['rival', 'Nearest rival home'], ['church', 'Fuyuki Church'], ['docks', 'The docks'], ['river', 'The river (Horror path)'],
-  ['school', 'Homurahara Academy'], ['temple', 'Ryuudou Temple'], ['civic', 'Civic Hall']
+  ['school', 'Homurahara Academy'], ['temple', 'Ryuudou Temple'], ['civic', 'Third Grail site (Civic Hall or Midori Park)']
 ];
 function devOnline() { if (typeof netInMatch === 'function' && netInMatch()) { devSay('The dev menu is off in online matches.'); return true; } return false; }
 function devMe() { return G && G.f ? G.f[MEI] : null; }
@@ -13518,7 +13576,7 @@ function devGoTo(where) {
   else if (where === 'church') { var sk = (G.tasks || []).filter(function (t) { return t.kind === 'summons'; })[0]; p = sk ? openSpot(sk.x, sk.y + 120, 0, 120) : openSpot(MAP.haven.x, MAP.haven.y + 260, 0, 120); }
   else if (where === 'docks') p = openSpot(EVT.challenge.x, EVT.challenge.y, 0, 200);
   else if (where === 'river') p = openSpot(EVT.horror.path[0][0] - 500, EVT.horror.path[0][1], 0, 150);
-  else if (where === 'school') p = openSpot(EVT.school.x, EVT.school.y + 500, 0, 200);
+  else if (where === 'school') p = openSpot(EVT.school.x, EVT.school.y + (MAP.places ? 0 : 500), 0, 300);
   else if (where === 'temple') p = openSpot(GRAIL_SITES[0].x, GRAIL_SITES[0].y, 0, 220);
   else if (where === 'civic') p = openSpot(GRAIL_SITES[2].x, GRAIL_SITES[2].y, 0, 220);
   if (!p) { devSay('Nowhere to go for that.'); return; }
@@ -13615,7 +13673,7 @@ $('#snd').addEventListener('click', function () { AUD.on = !AUD.on; try { localS
 syncSnd();
 renderSetup(); renderNet(); shellBoot();
 requestAnimationFrame(frame);
-window.__duel = { nfRender: nfRender, nfData: function () { return MAPS.nf && MAPS.nf.data; }, get MAP() { return MAP; }, get G() { return G; }, get me() { return G && G.f[MEI]; }, get DOWN() { return DOWN; }, get talk() { return typeof DOWNRUN !== 'undefined' && DOWNRUN ? DOWNRUN.lines.map(function (l) { return l[1]; }) : null; }, mapShot: function (sc, x0, y0, w, h, id) { var m = MAPS[id || 'city'], c = document.createElement('canvas'); x0 = x0 || 0; y0 = y0 || 0; w = w || (m.cityW || m.w); h = h || m.h; c.width = Math.round(w * sc); c.height = Math.round(h * sc); var g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x0, -y0); var vr0 = VIEWR; VIEWR = { x0: x0, y0: y0, x1: x0 + w, y1: y0 + h }; var M0 = MAP; MAP = m; try { drawFloor(g, m); m.b.forEach(function (b, i) { drawBlock(g, b, i, m); }); (m.o || []).forEach(function (p) { drawObs(g, p); }); if (m.theme === 'city' && typeof drawOverhead === 'function') try { drawOverhead(g); } catch (e) {} } finally { VIEWR = vr0; MAP = M0; } return c.toDataURL('image/png'); }, thumb: thumb, ids: ORDER, net: { resolve: function () { netHostResolve(); }, self: function () { return netSelfPeer(); }, guests: function () { return netGuests().map(function (p) { return [p.peer, JSON.stringify(p.presence.req)]; }); } }, get G() { return G; }, get NET() { return NET; }, get MEI() { return MEI; }, get INTRO() { return INTRO; }, skipIntro: skipIntro, CFG: CFG, cam: cam, FX: FX, ev: { hurt: hurt, civStruck: civStruck, startSchool: startSchool, grantPerk: grantPerk, sendExecutors: sendExecutors, formPact: formPact, gilBetrayTick: gilBetrayTick, startHorror: startHorror, startBerserk: startBerserk, startFalseDeath: devFalseDeath, startBanquet: startBanquet, startGrail: startGrail, startChallenge: startChallenge, startDemolition: startDemolition, startShadow: startShadow, startFestival: startFestival, cavernSite: cavernSite, ruleBreak: ruleBreak }, netApplyInputs: netApplyInputs, simStep: simStep, STEP: STEP, startMatch: startMatch,
+window.__duel = { nfRender: nfRender, devEvent: function (k) { if (typeof devEvent === 'function') devEvent(k); }, nfData: function () { return MAPS.nf && MAPS.nf.data; }, get MAP() { return MAP; }, get G() { return G; }, get me() { return G && G.f[MEI]; }, get DOWN() { return DOWN; }, get talk() { return typeof DOWNRUN !== 'undefined' && DOWNRUN ? DOWNRUN.lines.map(function (l) { return l[1]; }) : null; }, mapShot: function (sc, x0, y0, w, h, id) { var m = MAPS[id || 'city'], c = document.createElement('canvas'); x0 = x0 || 0; y0 = y0 || 0; w = w || (m.cityW || m.w); h = h || m.h; c.width = Math.round(w * sc); c.height = Math.round(h * sc); var g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x0, -y0); var vr0 = VIEWR; VIEWR = { x0: x0, y0: y0, x1: x0 + w, y1: y0 + h }; var M0 = MAP; MAP = m; try { drawFloor(g, m); m.b.forEach(function (b, i) { drawBlock(g, b, i, m); }); (m.o || []).forEach(function (p) { drawObs(g, p); }); if (m.theme === 'city' && typeof drawOverhead === 'function') try { drawOverhead(g); } catch (e) {} } finally { VIEWR = vr0; MAP = M0; } return c.toDataURL('image/png'); }, thumb: thumb, ids: ORDER, net: { resolve: function () { netHostResolve(); }, self: function () { return netSelfPeer(); }, guests: function () { return netGuests().map(function (p) { return [p.peer, JSON.stringify(p.presence.req)]; }); } }, get G() { return G; }, get NET() { return NET; }, get MEI() { return MEI; }, get INTRO() { return INTRO; }, skipIntro: skipIntro, CFG: CFG, cam: cam, FX: FX, ev: { hurt: hurt, civStruck: civStruck, startSchool: startSchool, grantPerk: grantPerk, sendExecutors: sendExecutors, formPact: formPact, gilBetrayTick: gilBetrayTick, startHorror: startHorror, startBerserk: startBerserk, startFalseDeath: devFalseDeath, startBanquet: startBanquet, startGrail: startGrail, startChallenge: startChallenge, startDemolition: startDemolition, startShadow: startShadow, startFestival: startFestival, cavernSite: cavernSite, ruleBreak: ruleBreak }, netApplyInputs: netApplyInputs, simStep: simStep, STEP: STEP, startMatch: startMatch,
   // the effects lab: one fighter performs an action against a still target on the Training Hall (for screenshots)
   fxLab: function (id, key, foeId, d) { var D = function (k) { return MASTERS[k] || SERV_DUEL[k]; }; MEI = 0; NET.mirror = false; newGame([D(id), D(foeId || 'leonidas')], { map: 'arena', mode: 'duel' }); G.ai = [null, null]; enterGame(0); band.t = 0; INTRO = null; var f = G.f[0], o = G.f[1]; f.x = 640; f.y = 560; o.x = 640 + (d || 230); o.y = 560; f.face = 0; o.face = Math.PI; f.foe = o; o.foe = f; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; f.mp = 999; cam.x = f.x + (d || 230) / 2; cam.y = f.y; if (key) { var sk = { fin: 'f', open: 'o', mid: 'm' }[key]; if (sk) { f.strNext = sk; startAct(f, 'heavy'); f.strNext = null; } else startAct(f, key); } return { f: f.def.id, act: f.act && f.act.name }; },
   fxAct: function (key) { var f = G.f[0]; f.st = 'idle'; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; startAct(f, key); }, audioTest: audioTest, sounds: Object.keys(SND) };

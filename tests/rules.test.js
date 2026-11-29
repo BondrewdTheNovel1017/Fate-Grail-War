@@ -1430,3 +1430,16 @@ test('church: the pews keep off the red runner, both blocks mirrored about the a
   pews.forEach((b) => assert.ok(b.x + b.w / 2 <= run.x0 || b.x - b.w / 2 >= run.x1, 'pew at ' + b.x + ' clear of the runner'));
   const mid = (run.x0 + run.x1) / 2; assert.ok(pews.every((b) => pews.some((c) => Math.abs((c.x - mid) + (b.x - mid)) < 1 && c.y === b.y)), 'mirrored');
 });
+
+test('event places follow the map: the new Fuyuki has its own docks, banquet, Grail sites; the old city gets its own back', () => {
+  const E = loadEngine(), N = E.MAPS.nf;
+  aiWar(E, E.warTeams('arthur', 'shirou', 4), { map: 'nf' });
+  const P = N.places;
+  assert.strictEqual(E.EVT.challenge.x, P.challenge[0]); assert.strictEqual(E.GRAIL_SITES[2].name, 'Midori Park');
+  const blocked = (x, y, pad) => E.rectsIn(x - pad, y - pad, x + pad, y + pad).some((r) => !r.nb && x > r.x0 - pad && x < r.x1 + pad && y > r.y0 - pad && y < r.y1 + pad);
+  ['challenge', 'summons', 'festival', 'banquet', 'school'].forEach((k) => assert.ok(!blocked(P[k][0], P[k][1], 30), k + ' place is open ground'));
+  P.grail.forEach((q) => assert.ok(!blocked(q.x, q.y, 30), q.name + ' is open ground'));
+  P.horror.forEach((q) => assert.ok(q[0] > 0 && q[0] < N.cityW, 'the Horror walks the river'));
+  const G2 = aiWar(E, E.warTeams('arthur', 'shirou', 3), {});
+  assert.strictEqual(E.MAP.id, 'city'); assert.strictEqual(E.EVT.challenge.x, 9300); assert.strictEqual(E.GRAIL_SITES[0].x, 1500);
+});

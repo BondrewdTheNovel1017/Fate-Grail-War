@@ -10,7 +10,7 @@ var DEV_EVENTS = [
 ];
 var DEV_PLACES = [
   ['home', 'My home'], ['rival', 'Nearest rival home'], ['church', 'Fuyuki Church'], ['docks', 'The docks'], ['river', 'The river (Horror path)'],
-  ['school', 'Homurahara Academy'], ['temple', 'Ryuudou Temple'], ['civic', 'Civic Hall']
+  ['school', 'Homurahara Academy'], ['temple', 'Ryuudou Temple'], ['civic', 'Third Grail site (Civic Hall or Midori Park)']
 ];
 function devOnline() { if (typeof netInMatch === 'function' && netInMatch()) { devSay('The dev menu is off in online matches.'); return true; } return false; }
 function devMe() { return G && G.f ? G.f[MEI] : null; }
@@ -58,7 +58,7 @@ function devGoTo(where) {
   else if (where === 'church') { var sk = (G.tasks || []).filter(function (t) { return t.kind === 'summons'; })[0]; p = sk ? openSpot(sk.x, sk.y + 120, 0, 120) : openSpot(MAP.haven.x, MAP.haven.y + 260, 0, 120); }
   else if (where === 'docks') p = openSpot(EVT.challenge.x, EVT.challenge.y, 0, 200);
   else if (where === 'river') p = openSpot(EVT.horror.path[0][0] - 500, EVT.horror.path[0][1], 0, 150);
-  else if (where === 'school') p = openSpot(EVT.school.x, EVT.school.y + 500, 0, 200);
+  else if (where === 'school') p = openSpot(EVT.school.x, EVT.school.y + (MAP.places ? 0 : 500), 0, 300);
   else if (where === 'temple') p = openSpot(GRAIL_SITES[0].x, GRAIL_SITES[0].y, 0, 220);
   else if (where === 'civic') p = openSpot(GRAIL_SITES[2].x, GRAIL_SITES[2].y, 0, 220);
   if (!p) { devSay('Nowhere to go for that.'); return; }

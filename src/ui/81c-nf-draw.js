@@ -249,6 +249,8 @@ function drawNF(g, m) {
   g.fillStyle = '#050608'; g.fillRect(vr.x0, vr.y0, vr.x1 - vr.x0, vr.y1 - vr.y0);
   if (vr.x0 < m.cityW) for (var cx = Math.max(0, Math.floor(vr.x0 / S)); cx <= Math.floor(Math.min(vr.x1, m.cityW) / S); cx++) for (var cy = Math.max(0, Math.floor(vr.y0 / S)); cy <= Math.floor(vr.y1 / S); cy++) g.drawImage(nfChunk(cx, cy, sc), cx * S, cy * S, S, S);
   m.rooms.forEach(function (rm) { if (vis(vr, rm.x0, rm.y0, rm.x1, rm.y1)) drawRoom(g, rm, t); });
+  // the King's table in the roof garden while the Banquet runs: wine and golden cups
+  if (G && m === MAP && G.tasks && G.tasks.some(function (q) { return q.kind === 'banquet'; })) { var bx = EVT.banquet.x, by = EVT.banquet.y; g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(bx - 124, by - 36, 260, 84); g.fillStyle = '#5a3a22'; g.fillRect(bx - 130, by - 42, 260, 84); g.fillStyle = '#e8dfc8'; g.fillRect(bx - 122, by - 34, 244, 68); for (var cu = 0; cu < 8; cu++) { g.fillStyle = '#e0b04a'; g.beginPath(); g.arc(bx - 100 + cu * 28.5, by + (cu % 2 ? 14 : -14), 7, 0, 6.283); g.fill(); g.fillStyle = '#7a1424'; g.beginPath(); g.arc(bx - 100 + cu * 28.5, by + (cu % 2 ? 14 : -14), 4, 0, 6.283); g.fill(); } g.fillStyle = '#3a1a10'; g.beginPath(); g.ellipse(bx, by, 18, 26, 0, 0, 6.283); g.fill(); }
   if (G && m === MAP) { drawCircles(g, vr, t); drawFields(g, vr, t); drawTasks(g, vr, t); drawEventsGround(g, vr, t); drawEvents2Ground(g, vr, t); }
   if (m.labels) { g.save(); g.textAlign = 'center'; g.font = '700 58px "Barlow Condensed", sans-serif'; g.fillStyle = 'rgba(233,228,211,.10)'; m.labels.forEach(function (lb) { if (vis(vr, lb[1] - 600, lb[2] - 70, lb[1] + 600, lb[2] + 20)) g.fillText(lb[0].toUpperCase(), lb[1], lb[2]); }); g.restore(); }
 }
