@@ -1390,6 +1390,11 @@ test('open ground has shapes of its own: natural parks with paths and lawns, a l
 test('new Fuyuki in the game: homes, doors and rooms reachable, no one starts in a wall, a war runs', () => {
   const E = loadEngine(), M = E.MAPS.nf;
   assert.ok(M && M.data === E.FUYUKI_DATA, 'the baked city is the map data');
+  assert.strictEqual(M.data.S, 1.5, 'the city is baked at its play scale');
+  const em = M.data.bld.filter((b) => b.site === 'emiya'), by = (n) => em.find((b) => b.name === n);
+  assert.ok(by('dojo') && by('storehouse') && by('main house'), 'Emiya: house, dojo, storehouse');
+  assert.ok(by('dojo').r[0] > by('storehouse').r[2] && by('main house').r[1] < by('dojo').r[1], 'Emiya as on the old map: dojo east, storehouse west, the house in front');
+  assert.ok(M.data.feats.some((q) => q.kind === 'pond' && q.x0 > by('storehouse').r[2] && q.x1 < by('dojo').r[0]), 'the pond between them');
   E.setMap('nf');
   const blocked = (x, y, pad) => E.rectsIn(x - pad, y - pad, x + pad, y + pad).some((r) => x > r.x0 - pad && x < r.x1 + pad && y > r.y0 - pad && y < r.y1 + pad);
   const ks = Object.keys(M.homes);

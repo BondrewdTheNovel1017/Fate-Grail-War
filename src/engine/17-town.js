@@ -161,21 +161,27 @@ var TW_SITE = {
      and a west wing; a Western-style annex for guests joined by a covered corridor; the dojo, joined by its own covered
      walkway; the old storehouse in the far corner, where Shirou practises and where his servant is summoned; and a wide
      open yard between them where the night fights happen. Written with the gate to the south (lot 640 x 440). */
+  // laid out like the old map's Emiya residence (owner, Nov 29): the long main house just inside the roofed gate, a wide
+  // back yard behind its veranda with the pond in the middle, the dojo in the far corner on the right and the storehouse
+  // on the left; pines by the front wall, a persimmon by the storehouse
+  // written as seen from the lane (the lot faces north, so the spec's x runs east to west)
   emiya: {
-    wall: 'tsuiji', roofedGate: true, gate: -125, gateW: 64, entry: 160,
+    wall: 'tsuiji', roofedGate: true, gate: 60, gateW: 96, entry: 150,
     bld: [
-      { x: -110, y: 70, w: 380, h: 120, roof: 'kawara', door: true, name: 'main house' },
-      { x: -125, y: 145, w: 56, h: 30, roof: 'kawara', name: 'entrance' },
-      { x: -250, y: -40, w: 100, h: 100, roof: 'kawara', name: 'west wing' },
-      { x: 115, y: 81, w: 70, h: 22, roof: 'corridor', name: 'corridor' },
-      { x: 220, y: 95, w: 140, h: 110, roof: 'western', name: 'annex' },
-      { x: 215, y: -10, w: 20, h: 100, roof: 'corridor', name: 'walkway' },
-      { x: 225, y: -125, w: 150, h: 130, roof: 'dojo', name: 'dojo' },
-      { x: -260, y: -165, w: 80, h: 70, roof: 'kura', name: 'storehouse', summon: true }
+      { x: 88, y: 58, w: 380, h: 124, roof: 'kawara', door: true, name: 'main house' },
+      { x: 60, y: 135, w: 70, h: 30, roof: 'kawara', name: 'entrance' },
+      { x: -280, y: -95, w: 200, h: 160, roof: 'dojo', name: 'dojo' },
+      { x: 305, y: -145, w: 150, h: 100, roof: 'kura', name: 'storehouse', summon: true }
     ],
-    decks: [{ x: -60, y: 0, w: 280, h: 20 }],
-    gravel: [{ x: -125, y: 190, w: 150, h: 56 }],
-    trees: [[-150, -170, 24, 1], [-40, -186, 22, 1], [70, -180, 24], [-160, -120, 18], [60, 180, 22, 1], [-255, 180, 20], [110, 190, 16]]
+    decks: [{ x: 88, y: -13, w: 360, h: 20 }],
+    ponds: [{ x: 25, y: -115, w: 160, h: 80 }],
+    gravel: [{ x: 60, y: 185, w: 150, h: 70 }],
+    trees: [[370, 168, 20, 1], [-365, 160, 21, 1], [175, -100, 22, 0, 0, 1], [-90, -185, 17], [110, -190, 15, 1], [-395, 40, 15]],
+    // stepping stones from the veranda to the storehouse and the dojo, the woodpile by the storehouse, a washing line
+    props: [['lantern', 320, 168, 9], ['lantern', -160, 168, 9], ['lantern', -65, -55, 8],
+      ['step', 150, -36, 12], ['step', 180, -56, 11], ['step', 212, -74, 12], ['step', 244, -88, 11],
+      ['step', -10, -36, 12], ['step', -48, -50, 11], ['step', -88, -60, 12], ['step', -128, -68, 11], ['step', -164, -74, 12],
+      ['woodpile', 205, -178, 24], ['clothesline', -95, -140, 60]]
   }
 };
 function buildTown(P, did, seed, shared) {
@@ -314,6 +320,7 @@ function buildTown(P, did, seed, shared) {
     (spec.paved || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'paved'; D2.lot = L; T.feats.push(D2); });
     (spec.court || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'court'; D2.lot = L; T.feats.push(D2); });
     (spec.lawn || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'lawn'; D2.lot = L; T.feats.push(D2); });
+    (spec.ponds || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'pond'; D2.lot = L; T.feats.push(D2); });
     (spec.roofCourt || []).forEach(function (q) {
       var D2 = tr(q); D2.kind = 'court'; D2.roof = true; D2.lot = L; T.feats.push(D2);
       if (!q.walls) return;
@@ -330,7 +337,7 @@ function buildTown(P, did, seed, shared) {
     var c = [tp(-hw, -hh), tp(hw, -hh), tp(hw, hh), tp(-hw, hh)];
     if (spec.wall !== 'none') [[c[0], c[1]], [c[1], c[2]], [c[3], c[0]], [c[3], g0], [g1, c[2]]].forEach(function (q) { T.fences.push({ x0: Math.min(q[0][0], q[1][0]), y0: Math.min(q[0][1], q[1][1]), x1: Math.max(q[0][0], q[1][0]), y1: Math.max(q[0][1], q[1][1]), kind: spec.wall, lot: L }); });
     T.feats.push({ kind: 'gate', x: gc[0], y: gc[1], horiz: L.face === 'n' || L.face === 's', w: gw, roofed: !!spec.roofedGate, site: s.id });
-    (spec.trees || []).forEach(function (q) { var p = tp(q[0], q[1]); T.trees.push({ x: p[0], y: p[1], r: q[2], lot: L, pine: !!q[3], dark: !!q[4] }); });
+    (spec.trees || []).forEach(function (q) { var p = tp(q[0], q[1]); T.trees.push({ x: p[0], y: p[1], r: q[2], lot: L, pine: !!q[3], dark: !!q[4], fruit: !!q[5] }); });
     if (spec.graves) { var gv = spec.graves; for (var gy3 = gv.y0; gy3 <= gv.y1; gy3 += gv.dy) for (var gx3 = gv.x0; gx3 <= gv.x1; gx3 += gv.dx) { if (Math.abs(gx3 - spec.gate) < gv.aisle) continue; var gp = tp(gx3, gy3); T.props.push({ kind: 'grave', x: gp[0], y: gp[1], r: 8, lot: L }); } }
     (spec.props || []).forEach(function (q) { var p = tp(q[1], q[2]); T.props.push({ kind: q[0], x: p[0], y: p[1], r: q[3], lot: L }); });
   });

@@ -19,6 +19,7 @@ function nfPolyRects(poly, band, y0, y1) {
 function nfOffset(line, k) { return line.map(function (p, i) { var q = line[Math.min(i + 1, line.length - 1)], r = line[Math.max(i - 1, 0)], dx = q[0] - r[0], dy = q[1] - r[1], L = Math.hypot(dx, dy) || 1; return [p[0] - dy / L * k, p[1] + dx / L * k]; }); }
 MAPS.nf = (function () {
   var D = typeof FUYUKI_DATA !== 'undefined' ? FUYUKI_DATA : null; if (!D) return null;
+  NF.IX = Math.max(14400, Math.round(D.w + 400)); NF.S = D.S || 1;
   var old = MAPS.city, dx = NF.IX - old.cityW - 400, CW = D.w, b = [], o = [];
   function rect(x0, y0, x1, y1, k, extra) { var q = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: Math.max(2, x1 - x0), h: Math.max(2, y1 - y0), k: k, hide: true }; if (extra) for (var key in extra) q[key] = extra[key]; b.push(q); return q; }
   // buildings (the castle's garden block is only a rim: its roof garden is open ground walled on the roof)
@@ -35,7 +36,7 @@ MAPS.nf = (function () {
   });
   // props that stand in the way
   var SOLID = { container: 1, craneLeg: 1, car: 1, vending: 1, log: 1, planter: 1, grave: 1, offering: 1, swings: 1, slide: 1, bike: 0 };
-  var ROUND = { lantern: 1, komainu: 1, statue: 1, fountain: 1, boulder: 1, stump: 1, light: 1, climber: 1 };
+  var ROUND = { woodpile: 1, lantern: 1, komainu: 1, statue: 1, fountain: 1, boulder: 1, stump: 1, light: 1, climber: 1 };
   D.props.forEach(function (p) {
     if (SOLID[p.kind] && p.x0 !== undefined) rect(p.x0, p.y0, p.x1, p.y1, 'nfp');
     else if (p.kind === 'grave') rect(p.x - 10, p.y - 6, p.x + 10, p.y + 6, 'nfp');
@@ -48,7 +49,7 @@ MAPS.nf = (function () {
   var rw = D.river.w / 2, wet = rw - 50, L = nfOffset(D.river.line, -wet), R2 = nfOffset(D.river.line, wet), rpoly = L.concat(R2.slice().reverse());
   var decks = D.ground.decks.filter(function (d) { return !d.rail; }).map(function (d) { var ys = d.pts.map(function (p) { return p[1]; }); return [Math.min.apply(null, ys) - d.hw - (d.walk ? 30 : 0), Math.max.apply(null, ys) + d.hw + (d.walk ? 30 : 0)]; });
   nfPolyRects(rpoly, NF.band, 0, D.h + 200).forEach(function (q) { if (decks.some(function (y) { return q[3] > y[0] && q[1] < y[1]; })) return; rect(q[0], q[1], q[2], q[3], 'water', { nb: true }); });
-  nfPolyRects(D.ground.sea, NF.band, 5400, D.h + 260).forEach(function (q) { rect(Math.max(-200, q[0]), q[1], Math.min(CW + 200, q[2]), q[3], 'water', { nb: true }); });
+  nfPolyRects(D.ground.sea, NF.band, 5400 * NF.S, D.h + 260).forEach(function (q) { rect(Math.max(-200, q[0]), q[1], Math.min(CW + 200, q[2]), q[3], 'water', { nb: true }); });
   var lk = D.lake, lp = []; for (var a = 0; a < 6.283; a += 0.2) lp.push([lk.x + Math.cos(a) * lk.rx, lk.y + Math.sin(a) * lk.ry]);
   nfPolyRects(lp, 40, lk.y - lk.ry, lk.y + lk.ry).forEach(function (q) { rect(q[0], q[1], q[2], q[3], 'water', { nb: true }); });
   D.feats.forEach(function (q) {
@@ -119,7 +120,7 @@ MAPS.nf = (function () {
   var lines = D.roads.map(function (r) { return { id: r.id, name: r.name, c: r.c, hw: r.hw, line: r.line, hidden: r.hidden }; });
   var spawnIds = ['emiya', 'tohsaka', 'einzbern', 'church', 'hyatt', 'mackenzie', 'matou'];
   return {
-    id: 'nf', name: 'Fuyuki (new)', place: 'Miyama and Shinto across the Mion River', blurb: 'The new war map.', theme: 'nf', w: NF.IX + 8000, h: D.h + 200, cityW: CW + 100, rects: true,
+    id: 'nf', name: 'Fuyuki (new)', place: 'Miyama and Shinto across the Mion River', blurb: 'The new war map.', theme: 'nf', walkJoin: 1100, w: NF.IX + 8000, h: D.h + 200, cityW: CW + 100, rects: true,
     data: D, lines: lines, roads: [], zones: [], walks: walks, spots: spots, estates: estates, o: o, b: b, labels: labels, doors: doors, rooms: rooms, homes: homes, plots: plots, plotInfo: plotInfo,
     haven: homes.church ? { x: homes.church.x, y: homes.church.y, name: 'Kotomine Church' } : null, river: null,
     spawns: spawnIds.filter(function (id) { return homes[id]; }).map(function (id) { return [homes[id].x, homes[id].y]; })

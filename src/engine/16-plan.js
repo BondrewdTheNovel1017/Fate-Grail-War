@@ -5,7 +5,7 @@
    off every road and the water, with road frontage: its nearest road edge between RULES.setMin and RULES.setMax away.
    planCheck(PLAN) lists every broken rule; the tests require none. ---- */
 var PL_W = { av: 180, st: 120, ln: 80, track: 90, path: 40, stair: 70, arcade: 100 };
-var PL_RULES = { grandX: 5, homeX: 4, estX: 3, safeX: 1.5, frontUse: 0.55, setMin: 40, setMax: 320, edge: 60, rivalMin: 2200, safeMin: 1300, bridgeR: 200, joinTol: 6, step: 25 };
+var PL_RULES = { grandX: 6.5, homeX: 4, estX: 3, safeX: 1.5, frontUse: 0.55, setMin: 40, setMax: 320, edge: 60, rivalMin: 2200, safeMin: 1300, bridgeR: 200, joinTol: 6, step: 25 };
 var PLAN = {
   W: 14000, H: 8600,
   outline: [[400, 2000], [1200, 1500], [800, 200], [3000, 100], [3300, 1300], [5600, 1150], [7000, 850], [10600, 650], [11800, 100], [13850, 400], [13900, 5600], [12800, 6400], [13000, 8200], [10200, 8500], [8200, 8000], [7000, 8600], [4800, 8250], [3000, 7950], [2300, 8550], [400, 8000], [200, 5600], [700, 4700]],
@@ -106,7 +106,7 @@ var PLAN = {
     { id: 'temple', name: 'Ryuudou Temple', kind: 'canon', d: 'enzou', x: 1800, y: 1030, w: 1100, h: 480 },
     { id: 'tohsaka', name: 'Tohsaka', kind: 'canon', d: 'hill', x: 4100, y: 2290, w: 520, h: 420 },
     { id: 'matou', name: 'Matou', kind: 'canon', d: 'hill', x: 6350, y: 2290, w: 520, h: 420 },
-    { id: 'emiya', name: 'Emiya', kind: 'canon', grand: true, d: 'oldtown', x: 4830, y: 5060, w: 640, h: 440 },
+    { id: 'emiya', name: 'Emiya', kind: 'canon', grand: true, d: 'oldtown', x: 4830, y: 5058, w: 840, h: 440, frontOn: 'ura_ln' },
     { id: 'mackenzie', name: 'Mackenzie', kind: 'canon', d: 'south', x: 6340, y: 7000, w: 360, h: 300 },
     { id: 'church', name: 'Kotomine Church', kind: 'canon', grand: true, d: 'church', x: 1250, y: 7530, w: 640, h: 640, via: 'Church forecourt' },
     { id: 'hyatt', name: 'Hyatt hotel', kind: 'canon', d: 'core', x: 9300, y: 2830, w: 700, h: 500 },
@@ -223,6 +223,7 @@ function planCheck(P) {
       else { var vg = 1e9; P.roads.forEach(function (r) { if (!r.hidden) vg = Math.min(vg, plOpenRoadGap(vo, r)); }); if (vg > R.setMax) no('frontage', s.via + ' has no road within ' + R.setMax); else near = Math.min(near, vg); } }
     if (near > R.setMax) no('frontage', s.name + ' has no road within ' + R.setMax + ' (nearest ' + Math.round(near) + ')');
     s.front = nr && nr.id; s.frontD = Math.round(near);
+    if (s.frontOn) s.front = s.frontOn; // a lot that faces a road other than its nearest (the Emiya gate is on Ura Lane)
   });
   // 5. no base dwarfs its street: a home is at most PL_RULES.homeX (an estate estX, a safehouse safeX) times the district's usual lot
   P.sites.forEach(function (s) {

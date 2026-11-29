@@ -77,14 +77,14 @@ function nfItems(D) {
   D.lots.forEach(function (L) { var m = lotMat(L), col = (m === 'concrete' || (m === 'urban' && L.shop)) ? '#9e9a92' : L.shop ? '#8a8478' : L.site ? '#7d8a5c' : m === 'earth' ? '#6c8050' : '#6f8456'; add(6, L.r, function (g) { nfRect(g, L.r[0], L.r[1], L.r[2], L.r[3], col); }); });
   // 8 roads: verges, bridge decks, sidewalks and kerbs, asphalt by class (lanes under streets under avenues), markings
   var RORD = { path: 0, stair: 0, track: 1, ln: 2, arcade: 3, st: 4, av: 5 }, roads = D.roads.filter(function (r) { return !r.hidden; }), W = { av: 180, st: 120, ln: 80, track: 90, path: 40, stair: 70, arcade: 100 };
-  roads.forEach(function (r) { if (r.c === 'path' || r.c === 'stair' || r.c === 'track') return; add(8.0, nfBB(r.line, W[r.c] / 2 + 20), function (g) { nfStroke(g, r.line, '#7c7a70', W[r.c] + 24); }); });
+  roads.forEach(function (r) { if (r.c === 'path' || r.c === 'stair' || r.c === 'track') return; add(8.0, nfBB(r.line, (2 * r.hw) / 2 + 20), function (g) { nfStroke(g, r.line, '#7c7a70', (2 * r.hw) + 24); }); });
   D.ground.decks.forEach(function (d) { var w = 2 * d.hw + (d.walk ? 60 : 0) + 24; add(8.1, nfBB(d.pts, w), function (g) { nfStroke(g, d.pts.map(function (p) { return [p[0] + 14, p[1] + 14]; }), 'rgba(0,0,0,.33)', w, 'butt'); nfStroke(g, d.pts, d.rail ? '#4e545c' : '#8e8a82', w, 'butt'); }); });
   D.ground.walks.forEach(function (w) { add(8.2, nfBB(w.pts, w.hw + 40), function (g) { nfStroke(g, w.pts, '#b6b2a8', 2 * w.hw + 60, 'butt'); nfStroke(g, w.pts, '#5e5c56', 2 * w.hw + 8, 'butt'); }); });
-  roads.slice().sort(function (a, b) { return RORD[a.c] - RORD[b.c]; }).forEach(function (r, i) { add(8.3 + RORD[r.c] * 0.01, nfBB(r.line, W[r.c]), function (g) { nfStroke(g, r.line, NF_RC[r.c], W[r.c], r.c === 'arcade' ? 'butt' : 'round'); if (r.c === 'stair') nfStroke(g, r.line, '#8a7a5a', W[r.c] - 10, 'butt', [4, 12]); }); });
-  D.roads.filter(function (r) { return r.hidden; }).forEach(function (r) { add(9, nfBB(r.line, 40), function (g) { nfStroke(g, r.line, 'rgba(110,98,72,.8)', W[r.c]); }); });
-  roads.forEach(function (r) { if (r.c === 'av' || r.c === 'st') add(8.4, nfBB(r.line, 10), function (g) { nfStroke(g, r.line, 'rgba(216,208,176,.7)', 2, 'butt', [16, 16]); }); if (r.c === 'av') add(8.4, nfBB(r.line, 100), function (g) { [-1, 1].forEach(function (k) { nfStroke(g, nfOff(r.line, k * (90 - 10)), 'rgba(232,228,216,.7)', 3, 'butt'); }); }); });
+  roads.slice().sort(function (a, b) { return RORD[a.c] - RORD[b.c]; }).forEach(function (r, i) { add(8.3 + RORD[r.c] * 0.01, nfBB(r.line, (2 * r.hw)), function (g) { nfStroke(g, r.line, NF_RC[r.c], (2 * r.hw), r.c === 'arcade' ? 'butt' : 'round'); if (r.c === 'stair') nfStroke(g, r.line, '#8a7a5a', (2 * r.hw) - 10, 'butt', [4, 12]); }); });
+  D.roads.filter(function (r) { return r.hidden; }).forEach(function (r) { add(9, nfBB(r.line, 40), function (g) { nfStroke(g, r.line, 'rgba(110,98,72,.8)', (2 * r.hw)); }); });
+  roads.forEach(function (r) { if (r.c === 'av' || r.c === 'st') add(8.4, nfBB(r.line, 10), function (g) { nfStroke(g, r.line, 'rgba(216,208,176,.7)', 2, 'butt', [16, 16]); }); if (r.c === 'av') add(8.4, nfBB(r.line, 100), function (g) { [-1, 1].forEach(function (k) { nfStroke(g, nfOff(r.line, k * (r.hw - 10)), 'rgba(232,228,216,.7)', 3, 'butt'); }); }); });
   // turning circles where a lane ends at nothing in particular
-  roads.forEach(function (r) { if (r.c !== 'ln' || !r.ends) return; [0, 1].forEach(function (k) { if (r.ends[k] !== 'site') return; var e = r.line[k ? r.line.length - 1 : 0]; if (D.sites.some(function (s) { return Math.abs(e[0] - s.x) < s.w / 2 + 120 && Math.abs(e[1] - s.y) < s.h / 2 + 120; }) || D.open.some(function (o) { return o.rect && Math.abs(e[0] - o.x) < o.rect[0] / 2 + 140 && Math.abs(e[1] - o.y) < o.rect[1] / 2 + 140; })) return; add(8.35, [e[0] - 110, e[1] - 110, e[0] + 110, e[1] + 110], function (g) { nfCirc(g, e[0], e[1], 100, '#7c7a70'); nfCirc(g, e[0], e[1], 70, NF_RC.ln); }); }); });
+  roads.forEach(function (r) { if (r.c !== 'ln' || !r.ends) return; [0, 1].forEach(function (k) { if (r.ends[k] !== 'site') return; var e = r.line[k ? r.line.length - 1 : 0]; if (D.sites.some(function (s) { return Math.abs(e[0] - s.x) < s.w / 2 + 120 && Math.abs(e[1] - s.y) < s.h / 2 + 120; }) || D.open.some(function (o) { return o.rect && Math.abs(e[0] - o.x) < o.rect[0] / 2 + 140 && Math.abs(e[1] - o.y) < o.rect[1] / 2 + 140; })) return; add(8.35, [e[0] - r.hw * 2.6, e[1] - r.hw * 2.6, e[0] + r.hw * 2.6, e[1] + r.hw * 2.6], function (g) { nfCirc(g, e[0], e[1], r.hw * 2.5, '#7c7a70'); nfCirc(g, e[0], e[1], r.hw * 1.75, NF_RC.ln); }); }); });
   D.ground.xwalks.forEach(function (z) { add(8.5, [z.x - 80, z.y - 80, z.x + 80, z.y + 80], function (g) { var nx = -z.ty, ny = z.tx; for (var k = -z.w / 2 + 6; k <= z.w / 2 - 4; k += 16) nfLine(g, z.x + nx * k - z.tx * z.d / 2, z.y + ny * k - z.ty * z.d / 2, z.x + nx * k + z.tx * z.d / 2, z.y + ny * k + z.ty * z.d / 2, '#ece8dc', 9); }); });
   D.ground.stops.forEach(function (z) { add(8.5, [Math.min(z.x0, z.x1) - 6, Math.min(z.y0, z.y1) - 6, Math.max(z.x0, z.x1) + 6, Math.max(z.y0, z.y1) + 6], function (g) { nfLine(g, z.x0, z.y0, z.x1, z.y1, '#ece8dc', 6); }); });
   D.ground.decks.forEach(function (d) { add(8.6, nfBB(d.pts, d.hw + 60), function (g) { [-1, 1].forEach(function (k) { nfStroke(g, nfOff(d.pts, k * (d.hw + (d.walk ? 30 : 0) + (d.rail ? 4 : 6))), d.rail ? '#5a6068' : '#cfcabe', d.rail ? 8 : 10, 'butt'); }); }); });
@@ -150,6 +150,7 @@ function nfTree(g, t) {
   nfCirc(g, x + 5, y + 5, r, 'rgba(0,0,0,.25)');
   if (fl & 1) { for (var k = 0; k < 5; k++) { var a = k * 1.256; nfCirc(g, x + Math.cos(a) * r * 0.45, y + Math.sin(a) * r * 0.45, r * 0.55, '#24452a'); } nfCirc(g, x, y, r * 0.35, '#3a6440'); return; }
   nfCirc(g, x, y, r, (fl & 2) ? '#1e3324' : (fl & 4) ? '#2f5a2c' : '#3d6e34'); nfCirc(g, x - r * 0.3, y - r * 0.3, r * 0.5, 'rgba(90,140,72,.7)');
+  if (fl & 64) { for (var fk = 0; fk < 9; fk++) { var fa = fk * 2.4, fr = r * (0.3 + (fk % 3) * 0.2); nfCirc(g, x + Math.cos(fa) * fr, y + Math.sin(fa) * fr, 3.5, '#e8822a', '#8a4410', 0.6); } }
   if (fl & 8) { g.setLineDash([3, 3]); nfCirc(g, x, y, r * 0.55, null, '#f0ead8', 4); g.setLineDash([]); }
 }
 function nfProp(g, p) {
@@ -178,6 +179,9 @@ function nfProp(g, p) {
   if (k === 'bush') { nfCirc(g, p.x, p.y, p.r, '#2e4a2c'); nfCirc(g, p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.5, '#40603a'); return; }
   if (k === 'fern') { nfCirc(g, p.x, p.y, p.r, 'rgba(90,122,62,.85)'); return; }
   if (k === 'boulder') { nfCirc(g, p.x + 3, p.y + 3, p.r, 'rgba(0,0,0,.25)'); nfCirc(g, p.x, p.y, p.r, '#7a766a', '#3a3830', 1); return; }
+  if (k === 'step') { g.beginPath(); g.ellipse(p.x + 2, p.y + 2, p.r, p.r * 0.8, 0.4, 0, 6.2832); g.fillStyle = 'rgba(0,0,0,.22)'; g.fill(); g.beginPath(); g.ellipse(p.x, p.y, p.r, p.r * 0.8, 0.4, 0, 6.2832); g.fillStyle = '#a8a49a'; g.fill(); g.strokeStyle = '#6a665e'; g.lineWidth = 1; g.stroke(); return; }
+  if (k === 'woodpile') { nfRect(g, p.x - p.r, p.y - p.r * 0.75, p.x + p.r, p.y + p.r * 0.75, '#4a3420'); for (var wy = -2; wy <= 2; wy++) for (var wx = -3; wx <= 3; wx++) { var cx3 = p.x + wx * p.r * 0.3, cy3 = p.y + wy * p.r * 0.3; if (Math.abs(cx3 - p.x) < p.r - 4 && Math.abs(cy3 - p.y) < p.r * 0.75 - 4) nfCirc(g, cx3, cy3, p.r * 0.14, '#c89a68', '#6a4a2a', 1); } return; }
+  if (k === 'clothesline') { nfLine(g, p.x - p.r, p.y, p.x + p.r, p.y, '#d8d4cc', 1.5); nfCirc(g, p.x - p.r, p.y, 3, '#5a5650'); nfCirc(g, p.x + p.r, p.y, 3, '#5a5650'); [['#e8e8f0', -0.6], ['#c8a040', -0.15], ['#e8e8f0', 0.3]].forEach(function (c) { nfRect(g, p.x + p.r * c[1] - 8, p.y - 1, p.x + p.r * c[1] + 8, p.y + 12, c[0]); }); return; }
   if (k === 'pot') { nfCirc(g, p.x, p.y, p.r, '#4f8a3e'); return; }
   if (k === 'bike') { nfRect(g, p.x0, p.y0, p.x1, p.y1, '#2c3440'); return; }
   if (k === 'vending') { nfRect(g, p.x0, p.y0, p.x1, p.y1, '#c83a3a', '#fff', 1); return; }
@@ -254,7 +258,7 @@ function nfMiniMap(mw, mh) {
   D.roads.forEach(function (r) { if (r.hidden) return; nfStroke(g, r.line, r.c === 'av' ? '#8a8e94' : r.c === 'track' || r.c === 'path' || r.c === 'stair' ? '#6e6a5a' : '#6a6e74', Math.max(90, r.hw * 2)); });
   D.bld.forEach(function (B) { g.fillStyle = B.site ? '#c9c3b0' : '#4a5058'; g.fillRect(B.r[0], B.r[1], B.r[2] - B.r[0], B.r[3] - B.r[1]); });
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(233,228,211,.6)'; g.font = '600 ' + Math.round(9 * sc) + 'px "Barlow Condensed", sans-serif'; g.textAlign = 'center';
-  [['TEMPLE', 1800, 700], ['TOHSAKA', 4100, 2000], ['MATOU', 6350, 2000], ['CHURCH', 1250, 6800], ['ACADEMY', 8150, 6000], ['EMIYA', 4830, 4780], ['STATION', 9300, 3700], ['CASTLE', 12950, 1550], ['DOCKS', 12290, 7250], ['HYATT', 9300, 2500]].forEach(function (l) { g.fillText(l[0], l[1] * k, l[2] * k); });
+  [['TEMPLE', 1800, 700], ['TOHSAKA', 4100, 2000], ['MATOU', 6350, 2000], ['CHURCH', 1250, 6800], ['ACADEMY', 8150, 6000], ['EMIYA', 4830, 4780], ['STATION', 9300, 3700], ['CASTLE', 12950, 1550], ['DOCKS', 12290, 7250], ['HYATT', 9300, 2500]].forEach(function (l) { g.fillText(l[0], l[1] * (D.S || 1) * k, l[2] * (D.S || 1) * k); });
   return c;
 }
 (function () {
