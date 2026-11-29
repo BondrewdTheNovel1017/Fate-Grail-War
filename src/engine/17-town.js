@@ -48,31 +48,34 @@ var TW_SITE = {
     gravel: [{ x: 0, y: 115, w: 620, h: 210 }],
     trees: [[-500, -190, 26, 1], [-500, 150, 24, 1], [500, 170, 24, 1], [-230, 170, 20, 1], [240, -205, 22, 1], [-240, -205, 20, 1]]
   },
-  /* The Einzbern castle deep in the forest: not a box but a castle. The keep's front with its door between two round gate
-     towers, wings stepping back on either side to round corner towers, and behind them the great hall, whose flat roof is a
-     walled garden: the courtyard of the King's Banquet (`roofCourt`), reached by the grand stair in the stair hall. Round
-     towers at the hall's back corners, a gravel forecourt in front. The keep is the summoning spot. */
+  /* The Einzbern castle deep in the forest: not a box but a castle, and not a mirror. You enter through the grand hall,
+     its doors between two round towers; the grand staircase at its far end climbs to the roof garden behind: the walled
+     courtyard of the King's Banquet (`roofCourt`) on the flat roof of the garden block. A short west wing ends in a round
+     tower; a longer east wing reaches back to the great keep tower; a gravel forecourt lies before the doors. */
   einzbern: {
-    wall: 'stone', roofedGate: true, gate: 0, gateW: 110, entry: 256,
+    wall: 'stone', roofedGate: true, gate: 0, gateW: 110, entry: 245,
     bld: [
-      // the keep's front, its door between two round gate towers; wings stepping back to round corner towers
-      { x: 0, y: 150, w: 360, h: 200, roof: 'castle', door: true, name: 'keep', summon: true, spire: true },
-      { x: -222, y: 246, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
-      { x: 222, y: 246, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
-      { x: -310, y: 110, w: 260, h: 180, roof: 'castle', name: 'west wing' },
-      { x: 310, y: 110, w: 260, h: 180, roof: 'castle', name: 'east wing' },
-      { x: -490, y: 140, w: 100, h: 100, roof: 'castle', round: true, name: 'west tower' },
-      { x: 490, y: 140, w: 100, h: 100, roof: 'castle', round: true, name: 'east tower' },
-      // the great hall behind, its flat roof a walled garden: the courtyard of the King's Banquet, reached by the grand stair
-      { x: 0, y: 35, w: 200, h: 30, roof: 'castle', name: 'stair hall' },
-      { x: 0, y: -200, w: 440, h: 440, roof: 'terrace', name: 'great hall' },
-      { x: -265, y: -375, w: 90, h: 90, roof: 'castle', round: true, name: 'north-west tower' },
-      { x: 265, y: -375, w: 90, h: 90, roof: 'castle', round: true, name: 'north-east tower' }
+      // the entrance is the grand hall: its doors between two round towers, the grand staircase at its far end climbing to
+      // the roof garden behind (the summoning spot is in the hall)
+      { x: 0, y: 110, w: 400, h: 260, roof: 'castle', door: true, name: 'grand hall', summon: true, spire: true },
+      { x: -242, y: 210, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
+      { x: 242, y: 210, w: 84, h: 84, roof: 'castle', round: true, name: 'gate tower' },
+      // not a mirror: a short west wing ending in a round tower; a longer east wing reaching back to the great keep tower,
+      // with a square tower at its front corner
+      { x: -340, y: 80, w: 280, h: 170, roof: 'castle', name: 'west wing' },
+      { x: -470, y: 220, w: 90, h: 90, roof: 'castle', round: true, name: 'west tower' },
+      { x: 330, y: 20, w: 260, h: 290, roof: 'castle', name: 'east wing' },
+      { x: 430, y: 200, w: 70, h: 70, roof: 'castle', name: 'east tower' },
+      { x: 360, y: -182, w: 110, h: 110, roof: 'castle', round: true, name: 'keep tower' },
+      // the stair hall behind the grand hall, and the block whose flat roof is the walled garden of the King's Banquet
+      { x: 0, y: -35, w: 160, h: 30, roof: 'castle', name: 'stair hall' },
+      { x: 0, y: -240, w: 380, h: 380, roof: 'terrace', name: 'garden block' },
+      { x: -235, y: -400, w: 90, h: 90, roof: 'castle', round: true, name: 'north tower' }
     ],
     // square, like the old courtyard, so its four flower lawns are even squares
-    roofCourt: [{ x: 0, y: -200, w: 404, h: 404, walls: true, doorW: 80 }],
-    gravel: [{ x: 0, y: 362, w: 680, h: 166 }],
-    trees: [[-500, 360, 26], [500, 360, 26], [-470, -200, 26], [470, -200, 26], [-420, -400, 22], [420, -400, 22]]
+    roofCourt: [{ x: 0, y: -240, w: 344, h: 344, walls: true, doorW: 80 }],
+    gravel: [{ x: -20, y: 370, w: 640, h: 150 }],
+    trees: [[-500, 380, 26], [500, 380, 26], [-460, -200, 26], [480, -380, 22], [-510, -60, 20], [518, 60, 18], [-420, -320, 22]]
   },
   /* Kotomine Church on the headland: the chapel with its bell tower at the front, facing the forecourt (open ground, built by
      twForecourt: stone paving, lawns and a statue, where Archer and Lancer fought), the priest's residence behind, cypresses
