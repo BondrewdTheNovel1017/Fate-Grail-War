@@ -51,7 +51,7 @@ function aiUpgrades() {
   }
 }
 // effects read elsewhere
-function upgHealMul(team) { return 1 + 0.5 * upg(team, 'spring'); }
+function upgHealMul(team) { return G.fields && G.fields[team] && G.fields[team].fouled ? 1 : 1 + 0.5 * upg(team, 'spring'); }
 function upgManaMul(m) { var r = upg(m.team, 'well'); return r && inOwnHome(m) ? 1 + r : 1; }
 function upgMom(f) { return !f.def.isMaster && upg(f.team, 'well') >= 2 && inOwnHome(f) ? 1.2 : 1; }
 function upgDamageTaken(def) { return def.def.isMaster && upg(def.team, 'bulwark') >= 2 && inOwnHome(def) ? 0.75 : 1; }

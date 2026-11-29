@@ -296,6 +296,7 @@ function aiWar(ai, dt) {
     // the team's plan (71-plans) leads the way when there is one
     var pp = clockOn() && !finalNight() && !f.isPlayerMate ? tpPoint(f) : null;
     if (pp && pp.go && heardFight(f)) pp = null; // the sound of a fight close by wins over a hunt
+    if (pp && pp.follow) { if (f.spirit === 0 && f.st === 'idle' && spiritCan(f) === true) press(f, 'spirit'); if (m) moveTo(f, m.x, m.y, 0.9); return; }
     if (pp) { if (pp.spirit && f.def.cls === 'Assassin' && !f.cnc && f.st === 'idle' && G.time >= (f.cncCd || 0)) press(f, 'spirit'); if (pp.hold && Math.hypot(f.x - pp.x, f.y - pp.y) < 90) { f.inp.mx = 0; f.inp.my = 0; noOffense(f); } else moveTo(f, pp.x, pp.y, pp.k || 0.9); return; }
     if (clockOn() && !finalNight() && !near) { var hp2 = huntPoint(f); moveTo(f, hp2.x, hp2.y, 0.85); return; }
     if (tgt) { moveTo(f, tgt.x, tgt.y, 0.85); return; } }
@@ -352,6 +353,12 @@ function aiMaster(ai, dt) {
     var dg = f.dayGoal && !(f.dayGoal.done && f.dayGoal.done[f.team]) && f.dayGoal.up !== false ? daySpot(f.dayGoal, f) : { x: f.home[0], y: f.home[1], r: 280 };
     if (G.mobs && G.mobs.some(function (m) { return Math.hypot(m.x - f.x, m.y - f.y) - (m.r || 16) < (A.light.reach || 70) + 20; }) && f.st === 'idle' && ai.cool <= 0) { press(f, 'light'); ai.cool = 0.5; }
     if (Math.hypot(f.x - dg.x, f.y - dg.y) > dg.r * 0.45) moveTo(f, dg.x, dg.y, 1); else { inp.mx = 0; inp.my = 0; } return; }
+  // team plans (73-invade): a lure's master slips in for the rival master; a bait walks into the open
+  var mpp = clockOn() && !finalNight() && !f.isPlayerMate && !(thr && td < 330) ? tpMasterPoint(f) : null;
+  if (mpp) {
+    if (mpp.strike && mpp.strike.st !== 'dead' && dist(f, mpp.strike) < 700 && knows(f, mpp.strike)) { f.lock = mpp.strike; f.foe = mpp.strike; aiTick(ai, dt); return; }
+    if (mpp.hold && Math.hypot(f.x - mpp.x, f.y - mpp.y) < 120) { inp.mx = 0; inp.my = 0; } else moveTo(f, mpp.x, mpp.y, mpp.k || 1); return;
+  }
   // skills
   if (!silenced && skOk && f.cd <= 0 && f.st === 'idle') {
     var want = (sk === 'heal' && !A.skill.self && s.hp < s.def.hp * 0.6 && dist(f, s) < A.skill.range) || (sk === 'heal' && A.skill.self && f.hp < f.def.hp * 0.6) || ((sk === 'haste' || sk === 'shield' || sk === 'reinforce') && thr && td < 320) || (sk === 'buff' && s.foe && dist(s, s.foe) < 400) || (sk === 'proj' && thr && td < 520 && losClear(f, thr)) || (sk === 'fade' && thr && td < 600 && !(f.fadeT > 0) && fadeAllowed(f)) || (sk === 'drain' && s.mom < 80 && f.hp > f.def.hp * 0.75 && s.foe && dist(s, s.foe) < 600);

@@ -5,7 +5,7 @@
    wandering hunt). Stages: approach, act, withdraw; a plan is dropped when the servant falls under half health, a
    third team shows up near the target, or its time runs out. The servant leads and the master follows as before;
    sneaking servants walk slowly (`f.sneak`), and a short line is spoken when a plan starts (FX.say 'plan_<kind>'). ---- */
-var TPLAN = { every: 4, act: { hunt: 25, invade: 60, watch: 70, defend: 90 }, approachT: 110, abortHp: 0.5, third: 900, sneakR: 1100, seenAge: 90, homeAway: 1500 };
+var TPLAN = { every: 4, act: { hunt: 25, invade: 60, watch: 70, defend: 90, lure: 70, bait: 50 }, approachT: 110, abortHp: 0.5, third: 900, sneakR: 1100, seenAge: 90, homeAway: 1500 };
 // each master's and servant's taste for a kind of plan (added to its score)
 var TP_TASTE = {
   kiritsugu: { invade: 30, watch: 20, hunt: -5 }, kirei: { watch: 30, hunt: 5 }, kayneth: { defend: 35, invade: -15 }, tokiomi: { defend: 20 }, ryuunosuke: { hunt: 15, defend: -20 },
@@ -54,11 +54,13 @@ function tpScore(t) {
       if (tpTaste(t, 'watch') > 0) take({ kind: 'watch', tgt: r, x: rh.x, y: rh.y, score: 18 + tpTaste(t, 'watch') - fl * 4 - d(rh) });
     }
   });
+  tpScore2(t, me, strong, take, rivals);
   return best;
 }
 function tpStart(t, c) {
   var dr = c.kind === 'invade' ? tpDoor(c.tgt) : null;
   G.plans[t] = { kind: c.kind, tgt: c.tgt === undefined ? -1 : c.tgt, x: c.x, y: c.y, ix: dr ? dr.ix : c.x, iy: dr ? dr.iy : c.y, room: dr ? dr.room : null, stage: 'approach', t0: G.time, actT: 0 };
+  tpStart2(G.plans[t], c);
   G.planLog = G.planLog || { start: {}, done: 0, abort: 0, reached: 0 };
   G.planLog.start[c.kind] = (G.planLog.start[c.kind] || 0) + 1;
   if (c.kind !== 'scout') { var sv = tpServant(t), who = c.kind === 'watch' || c.kind === 'invade' ? G.f.filter(function (f) { return f.team === t && f.def.isMaster && f.st !== 'dead'; })[0] || sv : sv; if (who) FX.say(who, 'plan_' + c.kind); }
@@ -95,8 +97,9 @@ function tpPoint(f) {
     // wait out of sight near the door: spirit form (an Assassin in concealment), a little off the door
     var a = Math.atan2(f.y - P.y, f.x - P.x); return { x: P.x + Math.cos(a) * 420, y: P.y + Math.sin(a) * 420, hold: true, spirit: true };
   }
+  if (P.kind === 'lure' || P.kind === 'bait') { f.sneak = false; return tpPoint2(f, P); }
   if (P.kind === 'defend') return { x: P.x, y: P.y, hold: d < 260 };
-  if (P.kind === 'invade' && P.stage === 'act') return { x: P.ix, y: P.iy, k: 0.8 };
+  if (P.kind === 'invade' && P.stage === 'act') { var F = G.fields && G.fields[P.tgt], home = G.f.some(function (o) { return o.team === P.tgt && o.st !== 'dead' && inHomeField(F || {}, o) && F; }); if (F && F.lvl > 0 && !home) return { x: F.x, y: F.y, hold: Math.hypot(f.x - F.x, f.y - F.y) < 120, k: 0.8 }; return { x: P.ix, y: P.iy, k: 0.8 }; }
   return { x: P.x, y: P.y, k: f.sneak ? 0.55 : 0.9, go: P.kind === 'hunt' };
 }
 // a watcher strikes a master who comes out alone: the rival master counts as known while it is near the watched door

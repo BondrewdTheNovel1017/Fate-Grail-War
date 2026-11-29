@@ -4394,7 +4394,7 @@ function tasksTick(dt) {
 }
 function finishTask(t, k) {
   var m = G.f.filter(function (f) { return f.team === t && f.def.isMaster && f.st !== 'dead'; })[0], note = '';
-  if (k.kind === 'fortify') { var F = G.fields[t]; F.lvl = Math.min(F.max, F.lvl + 1); grantPick(t); note = 'Bounded field strengthened to level ' + F.lvl + ' · a base upgrade to choose'; }
+  if (k.kind === 'fortify') { var F = G.fields[t]; F.lvl = Math.min(F.max, F.lvl + 1); F.fouled = false; grantPick(t); note = 'Bounded field strengthened to level ' + F.lvl + ' · a base upgrade to choose'; }
   else if (k.kind === 'ley') { if (m) { m.mana = m.manaMax; m.manaBonus = 40; } note = 'Mana overflows: full mana and 40 stored'; }
   else if (k.kind === 'school') { G.expo[t] = Math.max(0, (G.expo[t] || 0) - 35); if (m) m.mana = m.manaMax; note = 'A normal school day: suspicion fades'; }
   else if (k.kind === 'relic') { relicDone(t, k); note = 'The relic is yours. Your servant hits a little harder for the rest of the war'; }
@@ -4449,7 +4449,7 @@ function livePartner(f) { return !!(f.partner && f.partner.st !== 'dead'); }
 function hurt(att, def, a, mult, src) {
   if (att && G.mode === 'war' && !!att.inM !== !!def.inM) return 'none';
   if (def.st === 'dead' || G.over || def.resc) return 'none';
-  noteAggr(att, def);
+  noteAggr(att, def); woundNote(att, def);
   if (truceStops(att, def)) return 'none';
   if (att && att.team !== def.team && pactTeams(att.team, def.team)) return 'none';
   if (def.spirit === 2) return 'none';
@@ -5431,7 +5431,7 @@ function aiUpgrades() {
   }
 }
 // effects read elsewhere
-function upgHealMul(team) { return 1 + 0.5 * upg(team, 'spring'); }
+function upgHealMul(team) { return G.fields && G.fields[team] && G.fields[team].fouled ? 1 : 1 + 0.5 * upg(team, 'spring'); }
 function upgManaMul(m) { var r = upg(m.team, 'well'); return r && inOwnHome(m) ? 1 + r : 1; }
 function upgMom(f) { return !f.def.isMaster && upg(f.team, 'well') >= 2 && inOwnHome(f) ? 1.2 : 1; }
 function upgDamageTaken(def) { return def.def.isMaster && upg(def.team, 'bulwark') >= 2 && inOwnHome(def) ? 0.75 : 1; }
@@ -6651,6 +6651,7 @@ function aiWar(ai, dt) {
     // the team's plan (71-plans) leads the way when there is one
     var pp = clockOn() && !finalNight() && !f.isPlayerMate ? tpPoint(f) : null;
     if (pp && pp.go && heardFight(f)) pp = null; // the sound of a fight close by wins over a hunt
+    if (pp && pp.follow) { if (f.spirit === 0 && f.st === 'idle' && spiritCan(f) === true) press(f, 'spirit'); if (m) moveTo(f, m.x, m.y, 0.9); return; }
     if (pp) { if (pp.spirit && f.def.cls === 'Assassin' && !f.cnc && f.st === 'idle' && G.time >= (f.cncCd || 0)) press(f, 'spirit'); if (pp.hold && Math.hypot(f.x - pp.x, f.y - pp.y) < 90) { f.inp.mx = 0; f.inp.my = 0; noOffense(f); } else moveTo(f, pp.x, pp.y, pp.k || 0.9); return; }
     if (clockOn() && !finalNight() && !near) { var hp2 = huntPoint(f); moveTo(f, hp2.x, hp2.y, 0.85); return; }
     if (tgt) { moveTo(f, tgt.x, tgt.y, 0.85); return; } }
@@ -6707,6 +6708,12 @@ function aiMaster(ai, dt) {
     var dg = f.dayGoal && !(f.dayGoal.done && f.dayGoal.done[f.team]) && f.dayGoal.up !== false ? daySpot(f.dayGoal, f) : { x: f.home[0], y: f.home[1], r: 280 };
     if (G.mobs && G.mobs.some(function (m) { return Math.hypot(m.x - f.x, m.y - f.y) - (m.r || 16) < (A.light.reach || 70) + 20; }) && f.st === 'idle' && ai.cool <= 0) { press(f, 'light'); ai.cool = 0.5; }
     if (Math.hypot(f.x - dg.x, f.y - dg.y) > dg.r * 0.45) moveTo(f, dg.x, dg.y, 1); else { inp.mx = 0; inp.my = 0; } return; }
+  // team plans (73-invade): a lure's master slips in for the rival master; a bait walks into the open
+  var mpp = clockOn() && !finalNight() && !f.isPlayerMate && !(thr && td < 330) ? tpMasterPoint(f) : null;
+  if (mpp) {
+    if (mpp.strike && mpp.strike.st !== 'dead' && dist(f, mpp.strike) < 700 && knows(f, mpp.strike)) { f.lock = mpp.strike; f.foe = mpp.strike; aiTick(ai, dt); return; }
+    if (mpp.hold && Math.hypot(f.x - mpp.x, f.y - mpp.y) < 120) { inp.mx = 0; inp.my = 0; } else moveTo(f, mpp.x, mpp.y, mpp.k || 1); return;
+  }
   // skills
   if (!silenced && skOk && f.cd <= 0 && f.st === 'idle') {
     var want = (sk === 'heal' && !A.skill.self && s.hp < s.def.hp * 0.6 && dist(f, s) < A.skill.range) || (sk === 'heal' && A.skill.self && f.hp < f.def.hp * 0.6) || ((sk === 'haste' || sk === 'shield' || sk === 'reinforce') && thr && td < 320) || (sk === 'buff' && s.foe && dist(s, s.foe) < 400) || (sk === 'proj' && thr && td < 520 && losClear(f, thr)) || (sk === 'fade' && thr && td < 600 && !(f.fadeT > 0) && fadeAllowed(f)) || (sk === 'drain' && s.mom < 80 && f.hp > f.def.hp * 0.75 && s.foe && dist(s, s.foe) < 600);
@@ -6757,7 +6764,7 @@ function aiMaster(ai, dt) {
    wandering hunt). Stages: approach, act, withdraw; a plan is dropped when the servant falls under half health, a
    third team shows up near the target, or its time runs out. The servant leads and the master follows as before;
    sneaking servants walk slowly (`f.sneak`), and a short line is spoken when a plan starts (FX.say 'plan_<kind>'). ---- */
-var TPLAN = { every: 4, act: { hunt: 25, invade: 60, watch: 70, defend: 90 }, approachT: 110, abortHp: 0.5, third: 900, sneakR: 1100, seenAge: 90, homeAway: 1500 };
+var TPLAN = { every: 4, act: { hunt: 25, invade: 60, watch: 70, defend: 90, lure: 70, bait: 50 }, approachT: 110, abortHp: 0.5, third: 900, sneakR: 1100, seenAge: 90, homeAway: 1500 };
 // each master's and servant's taste for a kind of plan (added to its score)
 var TP_TASTE = {
   kiritsugu: { invade: 30, watch: 20, hunt: -5 }, kirei: { watch: 30, hunt: 5 }, kayneth: { defend: 35, invade: -15 }, tokiomi: { defend: 20 }, ryuunosuke: { hunt: 15, defend: -20 },
@@ -6806,11 +6813,13 @@ function tpScore(t) {
       if (tpTaste(t, 'watch') > 0) take({ kind: 'watch', tgt: r, x: rh.x, y: rh.y, score: 18 + tpTaste(t, 'watch') - fl * 4 - d(rh) });
     }
   });
+  tpScore2(t, me, strong, take, rivals);
   return best;
 }
 function tpStart(t, c) {
   var dr = c.kind === 'invade' ? tpDoor(c.tgt) : null;
   G.plans[t] = { kind: c.kind, tgt: c.tgt === undefined ? -1 : c.tgt, x: c.x, y: c.y, ix: dr ? dr.ix : c.x, iy: dr ? dr.iy : c.y, room: dr ? dr.room : null, stage: 'approach', t0: G.time, actT: 0 };
+  tpStart2(G.plans[t], c);
   G.planLog = G.planLog || { start: {}, done: 0, abort: 0, reached: 0 };
   G.planLog.start[c.kind] = (G.planLog.start[c.kind] || 0) + 1;
   if (c.kind !== 'scout') { var sv = tpServant(t), who = c.kind === 'watch' || c.kind === 'invade' ? G.f.filter(function (f) { return f.team === t && f.def.isMaster && f.st !== 'dead'; })[0] || sv : sv; if (who) FX.say(who, 'plan_' + c.kind); }
@@ -6847,8 +6856,9 @@ function tpPoint(f) {
     // wait out of sight near the door: spirit form (an Assassin in concealment), a little off the door
     var a = Math.atan2(f.y - P.y, f.x - P.x); return { x: P.x + Math.cos(a) * 420, y: P.y + Math.sin(a) * 420, hold: true, spirit: true };
   }
+  if (P.kind === 'lure' || P.kind === 'bait') { f.sneak = false; return tpPoint2(f, P); }
   if (P.kind === 'defend') return { x: P.x, y: P.y, hold: d < 260 };
-  if (P.kind === 'invade' && P.stage === 'act') return { x: P.ix, y: P.iy, k: 0.8 };
+  if (P.kind === 'invade' && P.stage === 'act') { var F = G.fields && G.fields[P.tgt], home = G.f.some(function (o) { return o.team === P.tgt && o.st !== 'dead' && inHomeField(F || {}, o) && F; }); if (F && F.lvl > 0 && !home) return { x: F.x, y: F.y, hold: Math.hypot(f.x - F.x, f.y - F.y) < 120, k: 0.8 }; return { x: P.ix, y: P.iy, k: 0.8 }; }
   return { x: P.x, y: P.y, k: f.sneak ? 0.55 : 0.9, go: P.kind === 'hunt' };
 }
 // a watcher strikes a master who comes out alone: the rival master counts as known while it is near the watched door
@@ -6896,9 +6906,93 @@ function dayHold(f, e) {
   if (G.event && (G.event.kind === 'school' || G.event.kind === 'festival')) { if (f.x > MAP.cityW && e.x > MAP.cityW) return false; }
   return !(unwatched(f) && unwatched(e));
 }
+/* ---- Home invasions, lures, bait and fair sabotage (2.0 update 25, docs/ai-plans.md).
+   More reasons to invade, all from what a team has really seen: it wounded a rival's servant and saw it go home
+   (`G.wounds`), a canon rival lives there, or it is the last night before the Grail and a rival's wards are worth
+   breaking. Two plays: the lure (the servant shows itself at a rival door and draws the defender out; the master slips
+   in for the rival master) and the bait (the master walks into the open near a rival, the servant shadowing in spirit
+   form and striking whoever comes for it). Sabotage is fair and anyone can do it, human or AI: stand at the heart of a
+   rival's bounded field, unopposed, for `SAB.time` s and the ward stones break (field -1 level) and a Healing Spring is
+   fouled until the owner fortifies again; the field still warns its owner as always, the deed leaves a mark and a sign
+   on the owner's War Board, and each field can be sabotaged once a phase. ---- */
+var SAB = { time: 8, r: 230, guard: 700, quiet: 3 };
+var TP_RIVAL = [['kiritsugu', 'kayneth'], ['kariya', 'tokiomi'], ['kirei', 'kiritsugu'], ['waver', 'kayneth'], ['iskandar', 'gilgamesh'], ['diarmuid', 'kayneth']];
+var TP_TASTE2 = { kiritsugu: { lure: 30, bait: 5 }, kirei: { lure: 15, bait: 20 }, kuzuki: { lure: 15 }, ryuunosuke: { lure: 10 }, tokiomi: { bait: 5 }, hassan: { lure: 10 }, medusa: { lure: 10 }, iskandar: { lure: -40, bait: -20 } };
+function tpTaste2(t, k) { var s = 0; G.f.forEach(function (f) { if (f.team === t && f.st !== 'dead') { var q = TP_TASTE2[f.def.id]; if (q && q[k]) s += q[k]; } }); return s; }
+function tpCanon(t, r) { var a = G.f.filter(function (f) { return f.team === t; }).map(function (f) { return f.def.id; }), b = G.f.filter(function (f) { return f.team === r; }).map(function (f) { return f.def.id; }); return TP_RIVAL.some(function (p) { return (a.indexOf(p[0]) >= 0 && b.indexOf(p[1]) >= 0) || (a.indexOf(p[1]) >= 0 && b.indexOf(p[0]) >= 0); }); }
+// a team that drives a rival servant under half health remembers it (it saw the blow land)
+function woundNote(att, def) { if (!att || !def || def.def.isMaster || att.team === def.team || !G.plans || def.hp > def.def.hp * 0.5) return; G.wounds = G.wounds || {}; G.wounds[att.team + '>' + def.team] = G.time; }
+function tpWounded(t, r) { var w = G.wounds && G.wounds[t + '>' + r]; return w !== undefined && G.time - w < 150; }
+// the extra plans, scored like the others (called from tpScore)
+function tpScore2(t, me, strong, take, rivals) {
+  var ms = G.f.filter(function (f) { return f.team === t && f.def.isMaster && f.st !== 'dead'; })[0];
+  var eve = G.clock && G.clock.n === G.clock.nights - 1 && !isDay();
+  rivals.forEach(function (r) {
+    var I = tpIntel(t, r), rh = tpDoor(r), fl = G.fields && G.fields[r] ? G.fields[r].lvl : 0, d = function (p) { return Math.hypot(me.x - p.x, me.y - p.y) / (400 * (MAP.travelK || 1)); };
+    if (!rh || I.mDead || G.clock.n < 2 || isDay()) return;
+    // more reasons to invade: a servant it wounded went home, a canon rival, the eve of the Grail (break their wards first)
+    var why = (tpWounded(t, r) ? 30 : 0) + (tpCanon(t, r) ? 12 : 0) + (eve && fl > 0 ? 18 : 0);
+    if (why) take({ kind: 'invade', tgt: r, x: rh.x, y: rh.y, score: 22 + why + tpTaste(t, 'invade') - fl * 6 + (strong - 0.7) * 30 - d(rh) });
+    // the lure: needs a master fit to slip in
+    if (ms && ms.hp > ms.def.hp * 0.85 && !I.svDead) take({ kind: 'lure', tgt: r, x: rh.x, y: rh.y, score: 26 + tpTaste2(t, 'lure') + (tpCanon(t, r) ? 8 : 0) - fl * 5 - d(rh) });
+    // the bait: the master walks out near a rival that was seen, the servant shadowing unseen
+    var p = I.sv || I.m;
+    if (p && ms && ms.hp > ms.def.hp * 0.9 && me.def.cls !== 'Berserker') take({ kind: 'bait', tgt: r, x: p.x, y: p.y, score: 28 + tpTaste2(t, 'bait') - p.age / 4 - d(p) });
+  });
+}
+// where a team's master goes under its plan (null: the usual following of its servant)
+function tpMasterPoint(m) {
+  if (!G.plans || !m.def.isMaster) return null; var P = G.plans[m.team]; if (!P) return null;
+  if (P.kind === 'bait') return { x: P.x, y: P.y, k: 0.6 };
+  if (P.kind !== 'lure' || P.stage !== 'act') return null;
+  // slip in once the defender's servant is drawn away from its master
+  var rs = G.f.filter(function (f) { return f.team === P.tgt && !f.def.isMaster && f.st !== 'dead'; })[0], rm = G.f.filter(function (f) { return f.team === P.tgt && f.def.isMaster && f.st !== 'dead'; })[0];
+  if (!rm) return null;
+  var drawn = !rs || Math.hypot(rs.x - rm.x, rs.y - rm.y) > 650;
+  if (!drawn && !P.slip) return { x: P.wx, y: P.wy, k: 0.8, hold: true };
+  if (!P.slip) { P.slip = G.time; G.planLog.slip = (G.planLog.slip || 0) + 1; FX.say(m, 'plan_slip'); }
+  return { x: P.ix, y: P.iy, k: 1, strike: rm };
+}
+// the servant's part in the two plays (called from tpPoint)
+function tpPoint2(f, P) {
+  if (P.kind === 'lure') { var d = Math.hypot(f.x - P.x, f.y - P.y); return { x: P.lx, y: P.ly, hold: d < 200, k: 0.9 }; }
+  if (P.kind === 'bait') return { spirit: true, follow: true };
+  return null;
+}
+function tpStart2(P, c) {
+  if (c.kind === 'lure') {
+    var dr = tpDoor(c.tgt), F = G.fields && G.fields[c.tgt], ox = dr.x - (F ? F.x : dr.ix), oy = dr.y - (F ? F.y : dr.iy), L = Math.hypot(ox, oy) || 1;
+    // the servant stands out in the street before the door, the master waits off to one side
+    P.lx = dr.x + ox / L * 380; P.ly = dr.y + oy / L * 380; P.wx = dr.x + oy / L * 700 + ox / L * 300; P.wy = dr.y - ox / L * 700 + oy / L * 300;
+    P.x = P.lx; P.y = P.ly; P.ix = dr.ix; P.iy = dr.iy; P.room = dr.room;
+  }
+}
+/* sabotage: anyone at the heart of a rival field, unopposed and out of a fight, breaks the wards */
+function sabTick(dt) {
+  if (!G.fields || !G.clock || G.mode !== 'war' || finalNight()) return;
+  var ph = G.clock.phase + G.clock.n;
+  G.f.forEach(function (f) {
+    if (f.st === 'dead' || f.spirit === 2 || f.resc || G.time - (f.lastHitT || -99) < SAB.quiet || G.time - (f.lastDealT || -99) < SAB.quiet) { if (f.sab) f.sab = null; return; }
+    var hit = null;
+    for (var k in G.fields) { var F = G.fields[k], t = +k; if (t === f.team || F.lvl <= 0 || pactTeams(t, f.team) || F.sabPh === ph) continue; if (f.x < MAP.cityW && Math.hypot(f.x - F.x, f.y - F.y) < SAB.r) { hit = F; break; } }
+    if (!hit) { if (f.sab) f.sab = null; return; }
+    var guard = G.f.some(function (o) { return o.team === hit.team && o.st !== 'dead' && o.spirit !== 2 && Math.hypot(o.x - f.x, o.y - f.y) < SAB.guard && !!(o.x > MAP.cityW) === !!(f.x > MAP.cityW); });
+    if (guard) { if (f.sab) f.sab.p = Math.max(0, f.sab.p - dt); return; }
+    if (!f.sab || f.sab.team !== hit.team) f.sab = { team: hit.team, p: 0 };
+    f.sab.p += dt;
+    if (f.sab.p >= SAB.time) { sabotage(hit, f, ph); f.sab = null; }
+  });
+}
+function sabotage(F, f, ph) {
+  F.lvl = Math.max(0, F.lvl - 1); F.sabPh = ph; F.fouled = upg(F.team, 'spring') > 0 ? true : F.fouled;
+  F.sabMark = { x: f.x, y: f.y, t: G.time, by: f.team };
+  if (G.board && G.board[F.team]) boardSet(F.team, f, 1, BSRC.site, f.x, f.y);
+  G.planLog = G.planLog || { start: {}, done: 0, abort: 0, reached: 0 }; G.planLog.sab = (G.planLog.sab || 0) + 1;
+  FX.event('sabotage', { team: F.team, by: f.team, x: f.x, y: f.y, lvl: F.lvl, fouled: !!F.fouled });
+}
 function simStep(dt) {
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
-  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.clock) tpTick(dt); if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt);
+  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.clock) { tpTick(dt); sabTick(dt); } if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt);
   G.f.forEach(function (f) { if (f.st !== 'dead' && (!f.foe || f.foe.st === 'dead' || G.f.length > 2)) pickTarget(f); });
   turnTick();
   for (var i = 0; i < G.f.length; i++) if (G.ai[i]) { if (G.ai[i].f.trueTeam !== undefined) aiTurned(G.ai[i], dt); else if (G.mode === 'war') aiWar(G.ai[i], dt); else aiTick(G.ai[i], dt); }
@@ -13237,6 +13331,46 @@ drawFighterFx = function (g, f) {
   g.save(); g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.globalAlpha = 0.85;
   g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(f.x - 34, y - 9, 68, 15);
   g.fillStyle = un ? '#9fd0ff' : '#ffc35a'; g.fillText(un ? '◌ UNSEEN' : '◉ WATCHED', f.x, y + 3); g.restore();
+};
+/* ---- home invasions, lures, bait and sabotage, seen from outside (2.0 update 25): the notices, a ring while someone breaks
+   a field's wards, the broken ward stones left behind, and the lines spoken when the plays begin ---- */
+(function () {
+  var S = { plan_lure: ['Come out. I am right here.', 'Your guardian will want a word with me.', 'Let us see who answers the door.'],
+    plan_bait: ['Go on. I am close.', 'I will be right behind you, unseen.'] };
+  var M = { plan_lure: ['Draw their servant out. I will see to the rest.', 'Keep it busy. I am going in.'], plan_bait: ['Let them think I am alone.', 'I walk out in the open. Stay hidden.'],
+    plan_slip: ['Now. While its guard is away.', 'The door is open.', 'In and out.'] };
+  Object.keys(S).forEach(function (k) { LINE_S[k] = S[k]; LINE_B[k] = ['...']; });
+  Object.keys(M).forEach(function (k) { LINE_M[k] = M[k]; if (!LINE_S[k]) LINE_S[k] = M[k]; LINE_B[k] = LINE_B[k] || ['...']; });
+  LINES.kiritsugu = LINES.kiritsugu || {}; LINES.kiritsugu.plan_lure = ['Saber. Keep their servant busy at the door.', 'Draw it out. The master is mine.']; LINES.kiritsugu.plan_slip = ['Their servant took the bait.'];
+  LINES.kirei = LINES.kirei || {}; LINES.kirei.plan_bait = ['A lone priest in the street. How could they resist.'];
+})();
+var feInv0 = FX.event;
+FX.event = function (kind, d) {
+  if (kind !== 'sabotage') return feInv0.apply(this, arguments);
+  if (!G || !G.f[MEI]) return; var my = G.f[MEI].team;
+  if (d.team === my) FX.banner('Your wards are broken', 'Someone stood at the heart of your bounded field and broke its ward stones: it falls to level ' + d.lvl + '.' + (d.fouled ? ' Your Healing Spring is fouled.' : '') + ' Fortify again by day to restore it. The War Board marks where they stood.');
+  else if (d.by === my) FX.banner('Their wards are broken', 'Their bounded field falls to level ' + d.lvl + (d.fouled ? ', and their Healing Spring is fouled' : '') + ' until they fortify again. They will know someone was here.');
+  if (FX.snd) FX.snd('rhoCrack', { x: d.x, y: d.y, idx: -1 });
+};
+var drawFighterFxI0 = drawFighterFx;
+drawFighterFx = function (g, f) {
+  drawFighterFxI0.apply(this, arguments);
+  if (!f.sab || f.st === 'dead' || !(f.sab.p > 0.3)) return;
+  var k = Math.min(1, f.sab.p / SAB.time), t = performance.now() / 1000;
+  g.save(); g.lineWidth = 4; g.strokeStyle = 'rgba(255,90,70,.25)'; g.beginPath(); g.arc(f.x, f.y, 52, 0, 6.283); g.stroke();
+  g.strokeStyle = '#ff6a50'; g.beginPath(); g.arc(f.x, f.y, 52, -Math.PI / 2, -Math.PI / 2 + k * 6.283); g.stroke();
+  for (var i = 0; i < 4; i++) { var a = t * 1.5 + i * 1.57; g.fillStyle = 'rgba(255,140,110,.7)'; g.fillRect(f.x + Math.cos(a) * 52 - 3, f.y + Math.sin(a) * 52 - 3, 6, 6); }
+  if (f === G.f[MEI]) { g.font = '700 12px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(f.x - 80, f.y - 79, 160, 18); g.fillStyle = '#ffb0a0'; g.fillText('BREAKING WARDS ' + Math.round(k * 100) + '%', f.x, f.y - 66); }
+  g.restore();
+};
+// the broken ward stones at a home's heart, until the owner fortifies again
+var drawGroundFxI0 = drawGroundFx;
+drawGroundFx = function (g) {
+  drawGroundFxI0.apply(this, arguments);
+  if (!G || !G.fields) return;
+  for (var k in G.fields) { var F = G.fields[k], M = F.sabMark; if (!M) continue; if (!F.fouled && F.lvl >= F.max && G.time - M.t > 60) continue;
+    for (var i = 0; i < 5; i++) { var a = i * 1.257 + 0.4, x = F.x + Math.cos(a) * 90, y = F.y + Math.sin(a) * 90; g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x - 9, y - 6, 18, 14); g.fillStyle = '#8a8478'; g.fillRect(x - 10, y - 8, 9, 12); g.fillRect(x + 1, y - 5, 8, 10); g.strokeStyle = '#4a4238'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - 1, y - 9); g.lineTo(x + 1, y + 6); g.stroke(); }
+  }
 };
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and

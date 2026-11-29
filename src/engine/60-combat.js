@@ -5,7 +5,7 @@ function livePartner(f) { return !!(f.partner && f.partner.st !== 'dead'); }
 function hurt(att, def, a, mult, src) {
   if (att && G.mode === 'war' && !!att.inM !== !!def.inM) return 'none';
   if (def.st === 'dead' || G.over || def.resc) return 'none';
-  noteAggr(att, def);
+  noteAggr(att, def); woundNote(att, def);
   if (truceStops(att, def)) return 'none';
   if (att && att.team !== def.team && pactTeams(att.team, def.team)) return 'none';
   if (def.spirit === 2) return 'none';

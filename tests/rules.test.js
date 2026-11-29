@@ -1541,3 +1541,31 @@ test('Alleys, witnesses who must see, and the daylight rule', () => {
   G.clock.phase = 'night'; G.civ = [civ]; a._uwT = b._uwT = 0; assert.ok(!E.dayHold(a, b), 'nights are unchanged');
   const q = A[0]; assert.ok(E.inAlley((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2));
 });
+test('Sabotage: anyone unopposed at a rival field\'s heart breaks its wards (once a phase), fouls its Healing Spring, and leaves a sign; fortify repairs', () => {
+  const E = loadEngine(), ev = [];
+  E.FX.event = (k, d) => ev.push([k, d]);
+  const G = E.newWar(E.warTeams('cu', 'rin', 3), { nights: 3 }); G.ai = G.ai.map(() => null); G.clock.phase = 'night'; G.clock.n = 2;
+  const t = 2, F = G.fields[t]; F.lvl = 2; G.upg[t].have.spring = 1;
+  const me = G.f.find((f) => f.team === 1 && !f.def.isMaster);
+  G.f.forEach((f) => { f.x = 600; f.y = 3000; }); me.x = F.x + 50; me.y = F.y; me.lastHitT = me.lastDealT = -99;
+  const before = E.upgHealMul(t);
+  for (let i = 0; i < (E.SAB.time + 0.5) * 10; i++) { G.time += 0.1; E.sabTick(0.1); }
+  assert.strictEqual(F.lvl, 1, 'the wards fall a level'); assert.ok(F.fouled && E.upgHealMul(t) < before, 'the spring is fouled');
+  assert.ok(ev.some((q) => q[0] === 'sabotage' && q[1].team === t), 'the owner is told'); assert.strictEqual(G.board[t][me.idx][1], E.BSRC.site, 'and its board marks the saboteur');
+  for (let i = 0; i < 100; i++) { G.time += 0.1; E.sabTick(0.1); } assert.strictEqual(F.lvl, 1, 'once a phase');
+  // a defender close by stops it
+  G.clock.phase = 'day'; const def = G.f.find((f) => f.team === t && !f.def.isMaster); def.x = F.x + 200; def.y = F.y;
+  for (let i = 0; i < 100; i++) { G.time += 0.1; E.sabTick(0.1); } assert.strictEqual(F.lvl, 1, 'not while its owner stands guard');
+  E.finishTask(t, { kind: 'fortify', done: {} }); assert.ok(!F.fouled && F.lvl === 2, 'fortify repairs the wards and the spring');
+});
+test('Invasion reasons and the lure: a wounded rival is remembered; a lure\'s master waits, then slips in when the defender is drawn away', () => {
+  const E = loadEngine();
+  const G = E.newWar(E.warTeams('cu', 'rin', 3), { nights: 3 }); G.ai = G.f.map((f) => E.mkAI(f, E.DIFF.knight)); G.clock.phase = 'night'; G.clock.n = 2; G.plans = {};
+  const a = G.f.find((f) => f.team === 1 && !f.def.isMaster), b = G.f.find((f) => f.team === 2 && !f.def.isMaster), bm = b.partner, am = a.partner;
+  b.hp = b.def.hp * 0.4; E.woundNote(a, b); assert.ok(G.wounds['1>2'] !== undefined, 'the blow that wounded it is remembered');
+  G.planLog = { start: {}, done: 0, abort: 0, reached: 0 };
+  G.plans[1] = { kind: 'lure', tgt: 2, x: 0, y: 0, stage: 'act', t0: G.time, actT: G.time, ix: 100, iy: 100, wx: 50, wy: 50 };
+  b.x = bm.x = 600; b.y = bm.y = 3000;
+  const w = E.tpMasterPoint(am); assert.ok(w && w.hold && w.x === 50, 'the master waits while the defender stays home');
+  b.x = 3000; const s = E.tpMasterPoint(am); assert.ok(s && s.strike === bm && s.x === 100, 'and slips in once it is drawn away'); assert.strictEqual(G.planLog.slip, 1);
+});
