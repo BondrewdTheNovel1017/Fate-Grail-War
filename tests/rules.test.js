@@ -1335,3 +1335,20 @@ test('the whole city keeps the town rules: every district built together, no lot
   const summons = [].concat.apply([], IDS.map((id) => C[id].feats.filter((f) => f.kind === 'summon').map((f) => f.site)));
   ['emiya', 'tohsaka', 'matou', 'church', 'temple', 'einzbern', 'uryuu', 'mackenzie'].forEach((id) => assert.ok(summons.includes(id), id + ' has its summoning spot'));
 });
+
+test('the ground layer: sidewalks, crosswalks, the river walled with a promenade and steps, the coast with quay, beach, sea wall and cliffs', () => {
+  const E = loadEngine();
+  E.planCheck(E.PLAN);
+  const IDS = ['oldtown', 'hill', 'south', 'church', 'outskirts', 'core', 'harbour', 'enzou', 'forest'];
+  const C = E.buildCity(E.PLAN, IDS, 7), Gd = E.buildGround(E.PLAN, C);
+  const bad = E.groundCheck(E.PLAN, C, Gd);
+  assert.deepStrictEqual(bad, [], bad.join('\n'));
+  assert.ok(Gd.walks.some((w) => w.road === 'core_n') && !Gd.walks.some((w) => w.road === 'ot_1'), 'core streets have sidewalks, old-town lanes do not');
+  assert.ok(Gd.xwalks.length >= 60 && Gd.stops.length >= 10, 'crosswalks and stop lines at junctions');
+  assert.ok(Gd.decks.filter((d) => !d.rail).length >= 2 && Gd.decks.some((d) => d.rail), 'both road bridges and the rail bridge have decks');
+  assert.strictEqual(Gd.banks.length, 2, 'stone walls on both banks');
+  assert.ok(Gd.steps.length >= 8, 'steps down to the low bank');
+  // no lot comes within the promenade's reach of the river, and a building on the beach is caught
+  const T = C.south; T.bld.push({ x0: 4700, x1: 4800, y0: 8180, y1: 8240, roof: 'kawara' });
+  assert.ok(E.groundCheck(E.PLAN, C, Gd).some((m) => /^coast/.test(m)), 'a building on the beach is caught');
+});

@@ -78,3 +78,6 @@ This is the largest change since the city map itself: expect two or three sessio
 
 ## Update 21, the owner's standard (Nov 28)
 Detail and consistency first: a natural, real town. No grids of boxes with no reason to be there, no house without a road, no trees in roads, nothing clipping. Done in steps, each reviewed with images: 1 layout and rules (done: `src/engine/16-plan.js`, `tools/planmap.js`, `docs/map-plan.png`), 2 a showcase district built in full (Miyama old town; done Nov 28: `src/engine/17-town.js`, `tools/towndraw.js`, `docs/map-oldtown.png`), 3 the other districts, 4 wiring the war onto it and the sims.
+
+## Second pass, part 1: the ground layer (done)
+District ground materials, sidewalks, crosswalks and stop lines, bridge decks, river walls with low bank, promenade and steps, the coast (quay, beach, sea walls with wave blocks, cliffs), the lake shore. Next: the Shinto core, the harbour and docks (container rows, gantry cranes, a berth), the Church headland (bigger yard, cliff path), natural parks, the hill/suburb/outskirts touches, the forests.

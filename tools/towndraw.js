@@ -3,11 +3,12 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const { engineSource } = require('./build.js');
-const E = new Function(engineSource() + '\nreturn { PLAN: PLAN, planCheck: planCheck, buildTown: buildTown, buildCity: buildCity, townCheck: townCheck, PL_W: PL_W, plSmooth: plSmooth, TW: TW };')();
+const E = new Function(engineSource() + '\nreturn { plInPoly: plInPoly, PLAN: PLAN, planCheck: planCheck, buildTown: buildTown, buildCity: buildCity, townCheck: townCheck, buildGround: buildGround, groundCheck: groundCheck, GR: GR, GR_MAT: GR_MAT, PL_W: PL_W, plSmooth: plSmooth, TW: TW };')();
 const did = process.argv[2] || 'oldtown', P = E.PLAN; E.planCheck(P);
 const ORDER = ['oldtown', 'hill', 'south', 'church', 'outskirts', 'core', 'harbour', 'enzou', 'forest'];
 const ids = ORDER.slice(0, ORDER.indexOf(did) + 1).length ? ORDER.slice(0, ORDER.indexOf(did) + 1) : [did];
-const C = E.buildCity(P, ids, 7), T = C[did], bad = E.townCheck(P, T);
+const C = E.buildCity(P, ids, 7), T = C[did], Gd = E.buildGround(P, C), bad = E.townCheck(P, T).concat(ids.length === 9 ? E.groundCheck(P, C, Gd) : []);
+console.log('ground: ' + Gd.walks.length + ' sidewalks, ' + Gd.xwalks.length + ' crosswalks, ' + Gd.stops.length + ' stop lines, ' + Gd.decks.length + ' bridge decks, ' + Gd.proms.length + ' promenade runs, ' + Gd.steps.length + ' steps, ' + Gd.coast.map((r) => r.kind + ':' + r.pts.length).join(' ') + ', trees moved ' + Gd.dropped);
 // everything built so far is drawn together (neighbours show at the edges of a close-up)
 const ALL = { lots: [], bld: [], paths: [], fences: [], trees: [], props: [], poles: [], gardens: [], feats: [] };
 ids.forEach((id) => Object.keys(ALL).forEach((k) => ALL[k].push(...C[id][k])));
@@ -18,28 +19,65 @@ let [X0, Y0, X1, Y1] = process.argv.length > 7 ? process.argv.slice(4, 8).map(Nu
 const S = Math.min(1800 / (X1 - X0), 1200 / (Y1 - Y0)), W = Math.round((X1 - X0) * S), H = Math.round((Y1 - Y0) * S);
 const f = (v, o) => ((v - o) * S).toFixed(1), fx = (v) => f(v, X0), fy = (v) => f(v, Y0), fs_ = (v) => (v * S).toFixed(1);
 const pl = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + fx(p[0]) + ',' + fy(p[1])).join(' ');
+const offL = (line, k) => line.map((p, i) => { const q = line[Math.min(i + 1, line.length - 1)], pr = line[Math.max(i - 1, 0)], dx = q[0] - pr[0], dy = q[1] - pr[1], L = Math.hypot(dx, dy) || 1; return [p[0] - dy / L * k, p[1] + dx / L * k]; });
 const rc = (R, fill, stroke, sw, extra) => '<rect x="' + fx(R.x0) + '" y="' + fy(R.y0) + '" width="' + fs_(R.x1 - R.x0) + '" height="' + fs_(R.y1 - R.y0) + '" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="' + sw + '"' : '') + (extra || '') + '/>';
 let o = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="Inter,Arial,sans-serif">'];
 o.push('<defs><pattern id="tile" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0,3 L6,3" stroke="#00000030" stroke-width="1"/></pattern></defs>');
-o.push('<rect width="' + W + '" height="' + H + '" fill="#1d2b20"/>'); o.push('<rect y="' + fy(7900) + '" width="' + W + '" height="' + H + '" fill="#0e1f30"/>');
+o.push('<rect width="' + W + '" height="' + H + '" fill="#1d2b20"/>');
+// the sea: lighter shallows along the shore, the deep beyond
+o.push('<path d="' + pl(Gd.seaPoly) + ' Z" fill="#163a56"/>');
+o.push('<path d="' + pl(P.outline.slice(E.GR.coastFrom || 12, 21)) + '" fill="none" stroke="#2a6a86" stroke-width="' + fs_(220) + '" stroke-linejoin="round" opacity=".55"/>');
+o.push('<path d="' + pl(P.outline.slice(E.GR.coastFrom || 12, 21)) + '" fill="none" stroke="#3a8098" stroke-width="' + fs_(90) + '" stroke-linejoin="round" opacity=".55"/>');
 o.push('<path d="' + pl(P.outline) + ' Z" fill="#4a5a3c"/>');
-P.districts.forEach((q) => o.push('<path d="' + pl(q.poly) + ' Z" fill="' + (q.id === did ? '#5a6a48' : '#45523a') + '" stroke="#00000033"/>'));
-o.push('<path d="' + pl(P.riverLine) + '" fill="none" stroke="#2a5878" stroke-width="' + fs_(P.river.w) + '"/>');
-o.push('<path d="' + pl(P.riverLine) + '" fill="none" stroke="#9aa79a" stroke-width="' + fs_(P.river.w + 40) + '" opacity=".35"/>');
-o.push('<path d="' + pl(P.riverLine) + '" fill="none" stroke="#2a5878" stroke-width="' + fs_(P.river.w) + '"/>');
-o.push('<ellipse cx="' + fx(P.lake.x) + '" cy="' + fy(P.lake.y) + '" rx="' + fs_(P.lake.rx + 30) + '" ry="' + fs_(P.lake.ry + 30) + '" fill="#7a7a64"/><ellipse cx="' + fx(P.lake.x) + '" cy="' + fy(P.lake.y) + '" rx="' + fs_(P.lake.rx) + '" ry="' + fs_(P.lake.ry) + '" fill="#2a5878"/>');
+const MATC = { concrete: '#86847e', urban: '#76796a', earth: '#6c7354', lawn: '#5c7846', field: '#687a48', grass: '#61794a', moss: '#3f5a38' };
+P.districts.forEach((q) => o.push('<path d="' + pl(q.poly) + ' Z" fill="' + MATC[E.GR_MAT[q.kind]] + '" stroke="#00000022"/>'));
+// the coast: quay apron, sea wall, beach, cliffs (bands from the shore line inland)
+Gd.coast.forEach((R) => {
+  if (R.kind === 'mouth') return;
+  const inner = R.pts.map((p) => [p.x + p.nx * p.d, p.y + p.ny * p.d]).reverse(), shore = R.pts.map((p) => [p.x, p.y]);
+  const fill = { beach: '#dccb9c', cliff: '#7a7062', quay: '#a6a29a', seawall: '#a29e94' }[R.kind];
+  o.push('<path d="' + pl(shore.concat(inner)) + ' Z" fill="' + fill + '"/>');
+  if (R.kind === 'beach') { o.push('<path d="' + pl(shore) + '" fill="none" stroke="#c4b486" stroke-width="' + fs_(40) + '"/>'); o.push('<path d="' + pl(shore.map((p, i) => [p[0] - R.pts[i].nx * 14, p[1] - R.pts[i].ny * 14])) + '" fill="none" stroke="#e8f0f0" stroke-width="' + Math.max(0.8, 6 * S) + '" opacity=".8" stroke-dasharray="' + fs_(60) + ' ' + fs_(25) + '"/>'); o.push('<path d="' + pl(inner) + '" fill="none" stroke="#8e8a80" stroke-width="' + fs_(14) + '"/>'); }
+  if (R.kind === 'cliff') { o.push('<path d="' + pl(inner) + '" fill="none" stroke="#4e463c" stroke-width="' + fs_(10) + '"/>'); o.push('<path d="' + pl(shore) + '" fill="none" stroke="#3a342c" stroke-width="' + fs_(16) + '"/>'); }
+  if (R.kind === 'quay') { o.push('<path d="' + pl(shore) + '" fill="none" stroke="#5e5a54" stroke-width="' + fs_(14) + '"/>'); o.push('<path d="' + pl(shore.map((p, i) => [p[0] + R.pts[i].nx * 24, p[1] + R.pts[i].ny * 24])) + '" fill="none" stroke="#e0c040" stroke-width="' + Math.max(0.6, 4 * S) + '"/>'); }
+  if (R.kind === 'seawall') o.push('<path d="' + pl(shore) + '" fill="none" stroke="#6e6a62" stroke-width="' + fs_(16) + '"/>');
+});
+Gd.blocks.forEach((b) => { for (let k = 0; k < 3; k++) { const a = b.a + k * 2.094; o.push('<circle cx="' + fx(b.x + Math.cos(a) * b.r * 0.6) + '" cy="' + fy(b.y + Math.sin(a) * b.r * 0.6) + '" r="' + fs_(b.r * 0.55) + '" fill="#b4b0a6" stroke="#5a5852" stroke-width=".5"/>'); } });
+Gd.rocks.forEach((b) => o.push('<circle cx="' + fx(b.x) + '" cy="' + fy(b.y) + '" r="' + fs_(b.r) + '" fill="' + (b.lake ? '#8a8678' : '#5e574c') + '" stroke="#2e2a24" stroke-width=".6"/>'));
+Gd.piers.forEach((q) => { o.push('<path d="' + pl(q.pts) + '" fill="none" stroke="' + (q.wood ? '#7a5a3a' : '#9e9a92') + '" stroke-width="' + fs_(q.w) + '" stroke-linejoin="round"/>'); if (q.light) o.push('<circle cx="' + fx(q.light[0]) + '" cy="' + fy(q.light[1]) + '" r="' + fs_(26) + '" fill="#e8e4dc" stroke="#c83a2a" stroke-width="' + fs_(8) + '"/>'); });
+Gd.bollards.forEach((b) => o.push('<circle cx="' + fx(b.x) + '" cy="' + fy(b.y) + '" r="' + fs_(b.r) + '" fill="#2a2a2e"/>'));
+// the river: the low bank inside stone walls, the water, the promenade on top and steps between
+o.push('<path d="' + pl(P.riverLine) + '" fill="none" stroke="#78845e" stroke-width="' + fs_(P.river.w) + '"/>');
+o.push('<path d="' + pl(P.riverLine) + '" fill="none" stroke="#2a5878" stroke-width="' + fs_(P.river.w - 2 * E.GR.low) + '"/>');
+Gd.banks.forEach((b) => { o.push('<path d="' + pl(b.pts) + '" fill="none" stroke="#6e685c" stroke-width="' + fs_(E.GR.wall + 6) + '"/>'); o.push('<path d="' + pl(b.pts) + '" fill="none" stroke="#a49c8a" stroke-width="' + fs_(E.GR.wall) + '" stroke-dasharray="' + fs_(22) + ' ' + fs_(3) + '"/>'); });
+Gd.proms.forEach((p) => { o.push('<path d="' + pl(p.pts) + '" fill="none" stroke="#c9bfa6" stroke-width="' + fs_(E.GR.prom) + '" stroke-linecap="butt"/>'); o.push('<path d="' + pl(offL(p.pts, -p.side * (E.GR.prom / 2 - 5))) + '" fill="none" stroke="#5a5650" stroke-width="' + Math.max(0.5, 3 * S) + '"/>'); });
+Gd.steps.forEach((st) => { const hw = st.w / 2, hl = st.len / 2, q = (a, b) => [st.x + st.tx * a + st.nx * b, st.y + st.ty * a + st.ny * b]; o.push('<path d="' + pl([q(-hw, -hl), q(hw, -hl), q(hw, hl), q(-hw, hl)]) + ' Z" fill="#bab2a0" stroke="#6a645a" stroke-width=".6"/>'); for (let k = -hl + 8; k < hl; k += 9) o.push('<path d="' + pl([q(-hw, k), q(hw, k)]) + '" stroke="#7a7466" stroke-width=".6"/>'); });
+// the temple lake: a pebble shore
+{ const L = Gd.shore; o.push('<ellipse cx="' + fx(L.x) + '" cy="' + fy(L.y) + '" rx="' + fs_(L.rx + L.w) + '" ry="' + fs_(L.ry + L.w) + '" fill="#a39e8e"/><ellipse cx="' + fx(L.x) + '" cy="' + fy(L.y) + '" rx="' + fs_(L.rx + 8) + '" ry="' + fs_(L.ry + 8) + '" fill="#3a7090"/><ellipse cx="' + fx(L.x) + '" cy="' + fy(L.y) + '" rx="' + fs_(L.rx - 30) + '" ry="' + fs_(L.ry - 30) + '" fill="#2a5878"/>'); }
 (P.open || []).filter((g) => !g.rect).forEach((g) => { o.push('<circle cx="' + fx(g.x) + '" cy="' + fy(g.y) + '" r="' + fs_(g.r) + '" fill="' + (g.paved ? '#9a968e' : g.paddy ? '#6a8a5a' : '#6d8a52') + '"/>'); if (g.paddy) for (let k = -g.r + 90; k < g.r; k += 90) { const h2 = Math.sqrt(g.r * g.r - k * k); o.push('<path d="M' + fx(g.x + k) + ',' + fy(g.y - h2) + ' L' + fx(g.x + k) + ',' + fy(g.y + h2) + ' M' + fx(g.x - h2) + ',' + fy(g.y + k) + ' L' + fx(g.x + h2) + ',' + fy(g.y + k) + '" stroke="#8a7a52" stroke-width="' + fs_(10) + '"/>'); } });
 // the railway: ballast, sleepers and two rails
 { const rl = E.plSmooth(P.rail.pts, true); o.push('<path d="' + pl(rl) + '" fill="none" stroke="#6a645a" stroke-width="' + fs_(60) + '"/>'); o.push('<path d="' + pl(rl) + '" fill="none" stroke="#4a3a2a" stroke-width="' + fs_(44) + '" stroke-dasharray="' + fs_(6) + ' ' + fs_(10) + '"/>'); [-11, 11].forEach((k) => o.push('<path d="' + pl(rl.map((p, i) => { const q = rl[Math.min(i + 1, rl.length - 1)], pr = rl[Math.max(i - 1, 0)], dx = q[0] - pr[0], dy = q[1] - pr[1], L = Math.hypot(dx, dy) || 1; return [p[0] - dy / L * k, p[1] + dx / L * k]; })) + '" fill="none" stroke="#b8bcc0" stroke-width="' + Math.max(0.8, 3 * S) + '"/>')); }
 // lots (yards), gardens
 ALL.gardens.forEach((G) => { if (G.parking) { o.push(rc(G, '#56585c')); for (let k = G.x0 + 10; k < G.x1 - 8; k += 26) o.push('<path d="M' + fx(k) + ',' + fy(G.y0 + 6) + ' L' + fx(k) + ',' + fy(G.y0 + 40) + ' M' + fx(k) + ',' + fy(G.y1 - 40) + ' L' + fx(k) + ',' + fy(G.y1 - 6) + '" stroke="#d8d4c8" stroke-width=".7"/>'); return; } if (G.paddy) { o.push(rc(G, '#6a8a5a', '#8a7a52', 1.2)); return; } o.push(rc(G, '#6b5a3a')); const h = G.rows === 'h'; for (let k = 14; k < (h ? G.y1 - G.y0 : G.x1 - G.x0) - 8; k += 18) o.push(h ? '<path d="M' + fx(G.x0 + 8) + ',' + fy(G.y0 + k) + ' L' + fx(G.x1 - 8) + ',' + fy(G.y0 + k) + '" stroke="#7d9a4e" stroke-width="' + fs_(8) + '"/>' : '<path d="M' + fx(G.x0 + k) + ',' + fy(G.y0 + 8) + ' L' + fx(G.x0 + k) + ',' + fy(G.y1 - 8) + '" stroke="#7d9a4e" stroke-width="' + fs_(8) + '"/>'); });
-ALL.lots.forEach((L) => o.push(rc(L, L.shop ? '#8a8478' : L.site ? '#7d8a5c' : '#6f8456')));
+const lotMat = (L) => { const q = P.districts.find((d) => E.plInPoly((L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2, d.poly)); return q ? E.GR_MAT[q.kind] : ''; };
+ALL.lots.forEach((L) => { const m = lotMat(L); o.push(rc(L, (m === 'concrete' || (m === 'urban' && L.shop)) ? '#9e9a92' : L.shop ? '#8a8478' : L.site ? '#7d8a5c' : m === 'earth' ? '#6c8050' : '#6f8456')); });
 // roads: verge, asphalt, centre line on streets
 const RC = { av: '#4a4c50', st: '#505256', ln: '#5c5a56', arcade: '#a89878', track: '#6a5a44', path: '#b9a98a', stair: '#cdbb92' };
-P.roads.filter((r) => !r.hidden).forEach((r) => o.push('<path d="' + pl(r.line) + '" fill="none" stroke="#8d8a80" stroke-width="' + fs_(E.PL_W[r.c] + 2 * E.TW.verge) + '" stroke-linecap="round" stroke-linejoin="round"/>'));
-P.roads.filter((r) => !r.hidden).forEach((r) => o.push('<path d="' + pl(r.line) + '" fill="none" stroke="' + RC[r.c] + '" stroke-width="' + fs_(E.PL_W[r.c]) + '" stroke-linecap="' + (r.c === 'arcade' ? 'butt' : 'round') + '" stroke-linejoin="round"/>'));
+P.roads.filter((r) => !r.hidden && r.c !== 'path' && r.c !== 'stair' && r.c !== 'track').forEach((r) => o.push('<path d="' + pl(r.line) + '" fill="none" stroke="#7c7a70" stroke-width="' + fs_(E.PL_W[r.c] + 24) + '" stroke-linecap="round" stroke-linejoin="round"/>'));
+// sidewalks: pale paving with a kerb against the road
+// bridge decks first: the concrete span and its shadow on the water
+Gd.decks.forEach((d) => { const w = 2 * d.hw + (d.walk ? 2 * E.GR.walk : 0) + 24; o.push('<path d="' + pl(d.pts.map((p) => [p[0] + 14, p[1] + 14])) + '" fill="none" stroke="#00000055" stroke-width="' + fs_(w) + '"/>'); o.push('<path d="' + pl(d.pts) + '" fill="none" stroke="' + (d.rail ? '#4e545c' : '#8e8a82') + '" stroke-width="' + fs_(w) + '"/>'); });
+Gd.walks.forEach((w) => o.push('<path d="' + pl(w.pts) + '" fill="none" stroke="#b6b2a8" stroke-width="' + fs_(2 * w.hw + 2 * E.GR.walk) + '" stroke-linejoin="round"/>'));
+Gd.walks.forEach((w) => o.push('<path d="' + pl(w.pts) + '" fill="none" stroke="#5e5c56" stroke-width="' + fs_(2 * w.hw + 8) + '" stroke-linejoin="round"/>'));
+const RORD = { path: 0, stair: 0, track: 1, ln: 2, arcade: 3, st: 4, av: 5 };
+P.roads.filter((r) => !r.hidden).sort((a, b) => RORD[a.c] - RORD[b.c]).forEach((r) => o.push('<path d="' + pl(r.line) + '" fill="none" stroke="' + RC[r.c] + '" stroke-width="' + fs_(E.PL_W[r.c]) + '" stroke-linecap="' + (r.c === 'arcade' ? 'butt' : 'round') + '" stroke-linejoin="round"/>'));
 P.roads.filter((r) => r.c === 'stair').forEach((r) => o.push('<path d="' + pl(r.line) + '" fill="none" stroke="#8a7a5a" stroke-width="' + fs_(E.PL_W[r.c] - 10) + '" stroke-dasharray="' + fs_(4) + ' ' + fs_(12) + '"/>'));
 P.roads.filter((r) => r.c === 'av' || r.c === 'st').forEach((r) => o.push('<path d="' + pl(r.line) + '" fill="none" stroke="#d8d0b0" stroke-width="1" stroke-dasharray="8 8" opacity=".7"/>'));
+// avenue edge lines, crosswalks, stop lines, bridge parapets
+P.roads.filter((r) => r.c === 'av').forEach((r) => [-1, 1].forEach((k) => o.push('<path d="' + pl(offL(r.line, k * (r.hw - 10))) + '" fill="none" stroke="#e8e4d8" stroke-width="' + Math.max(0.5, 3 * S) + '" opacity=".7"/>')));
+Gd.xwalks.forEach((z) => { const nx = -z.ty, ny = z.tx; for (let k = -z.w / 2 + 6; k <= z.w / 2 - 4; k += 16) o.push('<path d="M' + fx(z.x + nx * k - z.tx * z.d / 2) + ',' + fy(z.y + ny * k - z.ty * z.d / 2) + ' L' + fx(z.x + nx * k + z.tx * z.d / 2) + ',' + fy(z.y + ny * k + z.ty * z.d / 2) + '" stroke="#ece8dc" stroke-width="' + fs_(9) + '"/>'); });
+Gd.stops.forEach((z) => o.push('<path d="M' + fx(z.x0) + ',' + fy(z.y0) + ' L' + fx(z.x1) + ',' + fy(z.y1) + '" stroke="#ece8dc" stroke-width="' + fs_(6) + '"/>'));
+Gd.decks.forEach((d) => [-1, 1].forEach((k) => o.push('<path d="' + pl(offL(d.pts, k * (d.hw + (d.walk ? E.GR.walk : 0) + (d.rail ? 4 : 6)))) + '" fill="none" stroke="' + (d.rail ? '#5a6068' : '#cfcabe') + '" stroke-width="' + fs_(d.rail ? 8 : 10) + '"/>')));
 // turning circles where a lane ends at nothing in particular
 P.roads.filter((r) => !r.hidden && r.c === 'ln' && r.ends).forEach((r) => [0, 1].forEach((k) => { if (r.ends[k] !== 'site') return; const e = r.line[k ? r.line.length - 1 : 0]; if (P.sites.some((s) => Math.abs(e[0] - s.x) < s.w / 2 + 120 && Math.abs(e[1] - s.y) < s.h / 2 + 120)) return; o.push('<circle cx="' + fx(e[0]) + '" cy="' + fy(e[1]) + '" r="' + fs_(E.PL_W[r.c] / 2 + 60) + '" fill="#8d8a80"/><circle cx="' + fx(e[0]) + '" cy="' + fy(e[1]) + '" r="' + fs_(E.PL_W[r.c] / 2 + 30) + '" fill="' + RC[r.c] + '"/>'); }));
 // gravel grounds and decks, then paths

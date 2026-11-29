@@ -5,7 +5,7 @@
    gate where the path leaves, trees in yards, props by the doors, poles along the lanes, and gardens and groves in the
    block interiors. Canon homes and plots get their own buildings (TW_SITE). Everything is an axis-aligned rectangle
    or circle so the engine's collision keeps working. townCheck(P, T) lists every broken rule. ---- */
-var TW = { rail: 40, verge: 30, poleGap: 330, minDepth: 155, minShop: 110, minW: 150, houseMin: 100 };
+var TW = { rail: 40, bank: 100, verge: 30, poleGap: 330, minDepth: 155, minShop: 110, minW: 150, houseMin: 100 };
 var TW_KIND = {
   forest: { forest: true, fy: [0, 0], fence: ['wall'] },
   business: { allShop: true, shop: [280, 420], shopDepth: [300, 440], shopSide: [18, 40], shopFy: 34, shopRoof: 'office', interior: 'parking', streetTrees: 180, house: [280, 420], depth: [220, 320], fy: [30, 40], side: [20, 40], lwing: 0, tree: 0, fence: ['wall'], roof: 'office' },
@@ -16,6 +16,8 @@ var TW_KIND = {
   manors: { shops: false, roofCols: 5, car: 0.6, house: [330, 430], depth: [290, 360], minDepth: 250, bd: [170, 220], houseMin: 150, fy: [80, 120], side: [34, 60], lwing: 0.45, tree: 1, trees: [2, 4], fence: ['stone', 'hedge', 'iron', 'hedge', 'stone'], roof: 'modern', interior: 'woods' },
   oldtown: { shopRoof: 'machiya', roofCols: 5, car: 0.4, house: [210, 290], depth: [190, 250], shop: [130, 190], shopDepth: [150, 190], fy: [40, 70], side: [16, 32], lwing: 0.35, tree: 0.6, fence: ['wall', 'wall', 'wall', 'hedge', 'fence'], roof: 'modern' }
 };
+// the beach at Miyama South stays open: no lots on the sand behind the shore line
+function twBeach(P, x, y) { var B = GR_COAST.beach; if (x < B[0] - 40 || x > B[1] + 40) return false; return plLineD(x, y, P.outline.slice(GR_COAST.from, GR_COAST.to + 1)) < GR.beach + 30; }
 function twRng(seed) { var s = seed >>> 0 || 1; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function twBetween(r, a) { return a[0] + r() * (a[1] - a[0]); }
 function twOverlap(a, b, pad) { pad = pad || 0; return a.x0 < b.x1 + pad && a.x1 > b.x0 - pad && a.y0 < b.y1 + pad && a.y1 > b.y0 - pad; }
@@ -171,7 +173,8 @@ function buildTown(P, did, seed, shared) {
     for (var i = 0; i < pts.length; i++) {
       var p = pts[i];
       if (!(wide ? inLived(p[0], p[1]) : plInPoly(p[0], p[1], d.poly)) || !plInPoly(p[0], p[1], P.outline)) return false;
-      if (plLineD(p[0], p[1], P.riverLine) < P.river.w / 2 + 40) return false;
+      if (plLineD(p[0], p[1], P.riverLine) < P.river.w / 2 + TW.bank) return false;
+      if (twBeach(P, p[0], p[1])) return false;
       if (railL && plLineD(p[0], p[1], railL) < TW.rail) return false;
       for (var j = 0; j < blockers.length; j++) if (nearBlk(p[0], p[1], blockers[j], blockers[j].hw + (pad === undefined ? TW.verge - 2 : pad))) return false;
     }
@@ -411,7 +414,7 @@ function buildTown(P, did, seed, shared) {
     if (!K.interior && r() < 0.3) { G2.rows = gw2 > gh2 ? 'h' : 'v'; T.gardens.push(G2); continue; }
     if (r() < (K.interior === 'lawn' ? 0.75 : 0.25)) continue;
     var tr2 = Math.round(twBetween(r, [24, 40])), cx2 = gx2 + 50 + (r() - 0.5) * 30, cy2 = gy2 + 50 + (r() - 0.5) * 30;
-    if (T.gardens.some(function (o) { return twOverlap({ x0: cx2, x1: cx2, y0: cy2, y1: cy2 }, o, tr2 + 6); }) || T.trees.some(function (t) { return Math.hypot(t.x - cx2, t.y - cy2) < t.r + tr2 + 4; })) continue;
+    if (T.gardens.some(function (o) { return twOverlap({ x0: cx2, x1: cx2, y0: cy2, y1: cy2 }, o, tr2 + 6); }) || T.bld.some(function (b) { return twOverlap({ x0: cx2, x1: cx2, y0: cy2, y1: cy2 }, b, tr2 + 8); }) || T.trees.some(function (t) { return Math.hypot(t.x - cx2, t.y - cy2) < t.r + tr2 + 4; })) continue;
     T.trees.push({ x: cx2, y: cy2, r: tr2, grove: true });
   }
   if (shared) T.lots.forEach(function (L) { shared.lots.push(L); });
@@ -429,7 +432,7 @@ function townCheck(P, T) {
   T.bld.forEach(function (B, i) {
     if (!B.feature && !(B.lot && B.x0 >= B.lot.x0 - 0.5 && B.x1 <= B.lot.x1 + 0.5 && B.y0 >= B.lot.y0 - 0.5 && B.y1 <= B.lot.y1 + 0.5)) no('lot', 'building at ' + at(B) + ' is not inside a lot');
     var rr = nearRoad(B, 20); if (rr) no('road', 'building at ' + at(B) + ' is within 20 of ' + rr.name);
-    if (plLineD((B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2, P.riverLine) < P.river.w / 2 + 40) no('water', 'building at ' + at(B) + ' is at the river');
+    if (plLineD((B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2, P.riverLine) < P.river.w / 2 + TW.bank - 20) no('water', 'building at ' + at(B) + ' is at the river');
     T.bld.forEach(function (C, j) { if (j > i && twOverlap(B, C, 0) && !(B.lot && B.lot === C.lot && (B.wing || C.wing) && twOverlap(B, C, -1) === false)) { if (twOverlap(B, C, -1)) no('clip', 'buildings at ' + at(B) + ' and ' + at(C) + ' overlap'); } });
   });
   // every lot: has a building, its front on a road (within the verge and a little), a door facing that road and a path to it
