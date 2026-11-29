@@ -974,15 +974,40 @@ test('King\'s Banquet: nothing happens until two servants sit at the table', () 
   E.tasksTick(1); assert.ok(k.waiting && !Object.keys(k.prog).length, 'one servant: it waits');
   sv[1].x = k.x + 40; sv[1].y = k.y; E.tasksTick(1); assert.ok(!k.waiting, 'two servants: it begins');
 });
-test('Sealed School: no one enters or leaves (masters included), and skeletons never rise on top of anyone', () => {
+test('Sealed School: masters may walk in, servants only by Command Seal; no one leaves; skeletons never rise on top of anyone', () => {
   const E = loadEngine();
   const G = E.newWar(E.warTeams('medusa', 'rin', 3), { nights: 2 }); G.ai = G.ai.map(() => null);
   G.f.forEach((f) => { f.x = 600; f.y = 3000; }); E.startSchool(); const ev = G.event;
-  const d = E.MAP.doors.find((q) => q.room === 'school'), outsider = G.f.find((f) => f.def.isMaster && f.team !== ev.culprit);
-  assert.ok(E.schoolBars(outsider, d), 'a master outside is barred');
-  assert.ok(E.schoolHolds(outsider, d), 'and one inside could not leave');
+  const d = E.MAP.doors.find((q) => q.room === 'school'), outsider = G.f.find((f) => f.def.isMaster && f.team !== ev.culprit), sv = outsider.partner;
+  assert.ok(!E.schoolBars(outsider, d), 'a master outside may walk in');
+  assert.ok(E.schoolBars(sv, d), 'a servant outside is barred');
+  assert.ok(E.schoolHolds(outsider, d), 'and one inside cannot leave');
+  const R = E.MAP.rooms.find((r) => r.id === 'school'); outsider.x = (R.x0 + R.x1) / 2; outsider.y = (R.y0 + R.y1) / 2;
+  assert.ok(E.useSeal(outsider, 'warp'), 'the master inside calls with a seal'); assert.ok(!E.schoolBars(sv, d) && ev.allowed[sv.idx], 'and the servant is let in');
   const c = ev.circles[0]; G.f[0].x = c.x; G.f[0].y = c.y;
   for (let i = 0; i < 20; i++) { const p = E.schoolSpawn(c); if (p) assert.ok(Math.hypot(p.x - c.x, p.y - c.y) > 0 && G.f.every((f) => Math.hypot(f.x - p.x, f.y - p.y) >= 150), 'clear of fighters'); }
+});
+test('Sealed School: the dead rise in growing waves, the culprit can hold a circle, the last circle unmasks the culprit, an unbroken field leaves a harvest', () => {
+  const E = loadEngine(), M = E.MASTERS, S = E.SERV, ev = [];
+  E.FX.event = (k) => ev.push(k);
+  const G = E.newWar([{ servant: S.richard, master: M.shirou }, { servant: S.cu, master: M.rin }, { servant: S.medusa, master: M.sakura }], { nights: 3 });
+  G.clock.phase = 'day'; G.ai = G.ai.map(() => null); G.f.forEach((f) => { f.x = 200; f.y = 6000; });
+  const R = E.MAP.rooms.find((r) => r.id === 'school'), cx = (R.x0 + R.x1) / 2, cy = (R.y0 + R.y1) / 2;
+  const sh = G.f.find((f) => f.def.id === 'shirou'), sak = G.f.find((f) => f.def.id === 'sakura'), med = sak.partner;
+  sh.x = cx; sh.y = cy; E.startSchool(); const X = E.EVT.school;
+  const mobs = () => G.mobs.filter((m) => !m.dead && !m.exec && !m.keep).length;
+  E.eventsTick(X.wave0 + 0.1); const w1 = mobs(); assert.ok(w1 > 0 && G.event.wave === 1, 'a first wave (' + w1 + ')'); assert.ok(ev.includes('schoolWave'));
+  G.mobs = []; E.eventsTick(X.waveEvery + 0.1); assert.ok(mobs() > w1, 'the second is bigger (' + mobs() + ')');
+  // the culprit holds a circle
+  G.mobs = []; const c = G.event.circles[0]; sh.x = c.x; sh.y = c.y; sh.lastHitT = -99; sak.x = c.x + 60; sak.y = c.y;
+  for (let i = 0; i < 30; i++) { G.mobs = []; E.eventsTick(0.1); } assert.ok(!(c.prog[sh.team] > 0) && c.up, 'no progress on a held circle');
+  sak.x = 200; sak.y = 6000;
+  for (const q of G.event.circles) { sh.x = q.x; sh.y = q.y; for (let i = 0; i < 12 * 10; i++) { G.mobs = []; G.event && (G.event.waveT = 99); E.eventsTick(0.1); if (!G.event) break; } }
+  assert.ok(!G.event, 'the circles are broken'); assert.ok(ev.includes('schoolBroke'));
+  assert.ok(E.trueName(sh.team, med), 'whoever broke the last circle learns Rider\'s true name'); assert.strictEqual(G.intel[sh.team].team, sak.team, 'and where her team is');
+  assert.ok(E.hasPerk(sh.team, 'prana'), 'Reclaimed Prana');
+  // an unbroken field: the culprit keeps a harvest all war
+  E.startSchool(); G.event.t = G.event.dur; E.eventsTick(0.1); assert.ok(E.hasPerk(sak.team, 'harvest'), 'the culprit reaps a harvest'); G.time += 5000; assert.ok(E.hasPerk(sak.team, 'harvest'), 'that lasts');
 });
 test('War drafts: standard keeps one of each class, the lore wars field their canon teams', () => {
   const E = loadEngine();
@@ -1007,7 +1032,7 @@ test('King\'s Banquet is a sanctuary: no one at the table can be hurt, even from
   assert.strictEqual(E.aiDayGoal(am), k, 'an AI team heads for the banquet');
   G.clock.t = 140; assert.notStrictEqual(E.aiDayGoal(am), k, 'and not with dusk close');
 });
-test('Event perks: each does what it says and runs out', () => {
+test('Event perks: each does what it says; most last the war, a few run out', () => {
   const E = loadEngine();
   const G = E.newWar(E.warTeams('richard', 'rin', 3), { nights: 2 }); G.ai = G.ai.map(() => null);
   const m = G.f.find((f) => f.team === 0 && f.def.isMaster), s = m.partner, foe = G.f.find((f) => f.team === 1 && !f.def.isMaster);
@@ -1016,8 +1041,8 @@ test('Event perks: each does what it says and runs out', () => {
   const hp2 = s.hp; E.hurt(foe, s, { dmg: 20, key: 'light' }, 1); const took2 = hp2 - s.hp;
   s.hp = hp2; s.st = 'idle'; s.iframes = 0; G.time += 2;
   const hp = s.hp; E.grantPerk(0, 'unshaken'); E.hurt(foe, s, { dmg: 20, key: 'light' }, 1); const took = hp - s.hp;
-  assert.ok(took < took2 * 0.9, 'unshaken: less damage taken (' + took.toFixed(1) + ' vs ' + took2.toFixed(1) + ')');
-  G.time += E.PERKS.unshaken.dur + 1; assert.ok(!E.hasPerk(0, 'unshaken'), 'and it runs out');
+  assert.ok(took < took2 * 0.97, 'unshaken: less damage taken (' + took.toFixed(1) + ' vs ' + took2.toFixed(1) + ')');
+  G.time += 5000; assert.ok(E.hasPerk(0, 'unshaken'), 'a war-long perk lasts'); E.grantPerk(0, 'unmask', 1); G.time += E.PERKS.unmask.dur + 1; assert.ok(!E.hasPerk(0, 'unmask'), 'a timed one runs out');
   G.event = { kind: 'berserk', f: foe, dmgBy: { 2: 40, 0: 10 } }; E.berserkPerk(G.event); assert.ok(E.hasPerk(2, 'unshaken') && !E.hasPerk(0, 'unshaken') || E.hasPerk(2, 'unshaken'), 'the team that fought the berserker hardest earns it');
 });
 test('Lancelot\'s seized guns: their own magazine; the MP5 bursts, a shotgun shell throws a spread, and both reload', () => {

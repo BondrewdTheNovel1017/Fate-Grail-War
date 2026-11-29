@@ -138,7 +138,7 @@ function finishTask(t, k) {
 var BANQ_LEAVE = 35; // seconds of daylight left when everyone heads home from the banquet
 function aiDayGoal(f) {
   var E = G.event;
-  if (E && E.kind === 'school' && E.culprit !== f.team && (inSchool(f) || STUDENTS[f.def.id] || Math.hypot(f.x - E.x, f.y - E.y) < 3500)) { var c = null, cd = 1e9; E.circles.forEach(function (q) { var d = Math.hypot(f.x - q.x, f.y - q.y); if (q.up && d < cd) { cd = d; c = q; } }); if (c) return c; }
+  if (E && E.kind === 'school' && E.culprit !== f.team && (inSchool(f) || STUDENTS[f.def.id] || Math.hypot(f.x - E.door.x, f.y - E.door.y) < 3500 * (MAP.travelK || 1) * (MAP.places ? 1.2 : 1))) { var c = null, cd = 1e9; E.circles.forEach(function (q) { var d = Math.hypot(f.x - q.x, f.y - q.y); if (q.up && d < cd) { cd = d; c = q; } }); if (c) return c; }
   if (!G.tasks || !G.tasks.length) return null;
   // the banquet is safe ground: teams go to it even hurt, and leave in time to be home before dark
   var bq = G.tasks.filter(function (k) { return k.kind === 'banquet' && !(k.done && k.done[f.team]); })[0];

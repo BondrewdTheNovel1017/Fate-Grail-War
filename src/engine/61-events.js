@@ -7,7 +7,7 @@
 var EVT = {
   nightAt: 45, dayAt: 35, dayChance: 1, quietChance: 0.35,
   challenge: { x: 9300, y: 6640, r: 620, dur: 170, accept: 0.65, acceptHp: 0.6 },
-  school: { x: 4050, y: 3020, r: 760, dur: 200, circles: [[3520, 3010], [4580, 2960], [4050, 3380]], need: 9, drainM: 0.5, drainS: 1.0, floor: 10, mobMax: 7, mobEvery: 7, mobHp: 24, contest: 95 },
+  school: { x: 4050, y: 3020, r: 760, dur: 200, circles: [[3520, 3010], [4580, 2960], [4050, 3380]], need: 9, drainM: 0.5, drainS: 1.0, floor: 10, mobMax: 12, mobEvery: 7, mobHp: 24, contest: 95, wave0: 6, waveEvery: 32, waveBase: 2, waveGrow: 1, waveCap: 5, guard: 1.5, harvest: 0.08 },
   banquet: { x: 11000, y: 1150, r: 300, need: 20 }, // the castle courtyard
   summons: { x: 1450, y: 3220, r: 280, need: 20 },
   horror: { hp: 1400, r: 110, path: [[6000, 4300], [6000, 2620]], spd: 70, slamEvery: 2.1, slamR: 125, slamDmg: 16, truceR: 1100 },
@@ -61,7 +61,7 @@ function eventsTick(dt) {
 // a phase begins: the night or day draws its event from the deck
 function newPhaseEvents() {
   var c = G.clock; if (!c) return; if (!G.deck) buildDecks();
-  if (G.event && G.event.kind !== 'grail') { if (G.event.kind === 'horror') horrorDawn(G.event); endEvent(null); }
+  if (G.event && G.event.kind !== 'grail') { if (G.event.kind === 'horror') horrorDawn(G.event); if (G.event.kind === 'school') endSchool(G.event, false); else endEvent(null); }
   c.evDone = false; c.pending = null; G.festival = false;
   if (c.phase === 'night') {
     if (c.final) { c.pending = 'grail'; return; }
@@ -178,7 +178,7 @@ function startSchool() {
   var cx = R ? (R.x0 + R.x1) / 2 : S.x, cy = R ? (R.y0 + R.y1) / 2 : S.y;
   // the seal's circles stand in the three classrooms
   var circ = R ? [[R.x0 + 324, R.y0 + 420], [R.x0 + 924, R.y0 + 420], [R.x0 + 1524, R.y0 + 420]] : S.circles;
-  var E = { kind: 'school', x: Math.round(cx), y: Math.round(cy), r: R ? Math.round(Math.hypot(R.x1 - R.x0, R.y1 - R.y0) / 2) : S.r, dur: S.dur, t: 0, culprit: culprit, door: schoolOut(), circles: circ.map(function (p) { return { x: p[0], y: p[1], r: 75, prog: {}, up: true, by: -1 }; }), allowed: {}, broken: {}, mobT: 2, students: [] };
+  var E = { kind: 'school', x: Math.round(cx), y: Math.round(cy), r: R ? Math.round(Math.hypot(R.x1 - R.x0, R.y1 - R.y0) / 2) : S.r, dur: G.clock && G.clock.len ? Math.max(60, Math.min(S.dur, G.clock.len - G.clock.t - 4)) : S.dur, t: 0, culprit: culprit, door: schoolOut(), circles: circ.map(function (p) { return { x: p[0], y: p[1], r: 75, prog: {}, up: true, by: -1 }; }), allowed: {}, broken: {}, mobT: 2, students: [], wave: 0, waveT: S.wave0, taken: 0 };
   G.f.forEach(function (f) { if (f.st !== 'dead' && (zoneOf(f) === 'school' || f.team === culprit)) E.allowed[f.idx] = true; });
   for (var i = 0; i < 26; i++) { var cr = i % 3, sx = R ? R.x0 + 60 + cr * 600 + rnd() * 480 : E.x, sy = R ? R.y0 + 180 + rnd() * 520 : E.y; E.students.push({ x: sx, y: sy, down: 0, id: i }); }
   G.mobs = (G.mobs || []).filter(function (m) { return m.exec || m.keep; }); G.event = E; FX.event('school', E);
@@ -187,14 +187,18 @@ function inSchool(f) { var E = G.event; return !!(E && E.kind === 'school' && zo
 // just outside the academy's front doors: where the sealed field puts back anyone who tries to enter
 function schoolOut() { var d = (MAP.doors || []).filter(function (q) { return q.id === 'school'; })[0]; return d ? { x: Math.round(d.out.x + d.out.nx * 90), y: Math.round(d.out.y + d.out.ny * 90) } : { x: 4050, y: 2930 }; }
 function schoolRoom() { return (MAP.rooms || []).filter(function (r) { return r.id === 'school'; })[0]; }
-// the blood seal keeps out servants who were not inside when it rose (masters may come and go)
-function schoolBars(f, d) { var E = G.event; if (!E || E.kind !== 'school' || d.room !== 'school' || E.allowed[f.idx]) return false; if (!(f.barT > G.time)) { f.barT = G.time + 3; FX.text(f, 'THE BLOOD SEAL BARS THE WAY'); } f.doorT = 0.5; return true; }
+// the Blood Fort is a field for people: a master may walk in (and is then held like everyone else), but a servant who
+// was outside when it rose gets in only when its master, inside, calls it with a Command Seal (as Saber was, in the story)
+function schoolLetIn(f) { var E = G.event; if (!E || E.kind !== 'school') return true; if (E.allowed[f.idx]) return true; if (f.def.isMaster) { E.allowed[f.idx] = true; return true; } return false; }
+function schoolBars(f, d) { var E = G.event; if (!E || E.kind !== 'school' || d.room !== 'school' || schoolLetIn(f)) return false; if (!(f.barT > G.time)) { f.barT = G.time + 3; FX.text(f, 'ONLY A COMMAND SEAL CAN CALL A SERVANT IN'); } f.doorT = 0.5; return true; }
 // skeletons rise near a circle but never on top of anyone: at least 150 from every fighter, on open floor
 function schoolSpawn(c) {
-  for (var i = 0; i < 16; i++) {
-    var a = rnd() * 6.283, d = 40 + rnd() * 140, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
+  var R = schoolRoom();
+  for (var i = 0; i < 48; i++) {
+    var a = rnd() * 6.283, d = 40 + rnd() * (i < 16 ? 140 : 300), x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d;
+    if (R && (x < R.x0 + 30 || x > R.x1 - 30 || y < R.y0 + 30 || y > R.y1 - 30)) continue;
     if (G.f.some(function (f) { return f.st !== 'dead' && Math.hypot(f.x - x, f.y - y) < 150; })) continue;
-    if (rectsIn(x - 20, y - 20, x + 20, y + 20).length) continue;
+    if (rectsIn(x - 16, y - 16, x + 16, y + 16).some(function (r) { return inRect(r, x, y, 18); })) continue;
     return { x: x, y: y };
   }
   return null;
@@ -202,37 +206,66 @@ function schoolSpawn(c) {
 // the blood seal keeps everyone inside until it breaks (the culprit's team may leave)
 function schoolHolds(f, d) { var E = G.event; if (!E || E.kind !== 'school' || d.room !== 'school' || f.team === E.culprit) return false; if (!(f.barT > G.time)) { f.barT = G.time + 3; FX.text(f, 'THE BLOOD SEAL HOLDS YOU IN'); } f.doorT = 0.5; return true; }
 function schoolTick(E, dt) {
-  // nobody who was outside when it rose can enter, master or servant, even in spirit form; those inside are trapped until it breaks
+  // a servant who was outside when it rose cannot enter, even in spirit form, unless a seal calls it; those inside are trapped until it breaks
   G.f.forEach(function (f) {
-    if (f.st === 'dead' || E.allowed[f.idx] || zoneOf(f) !== 'school') return;
+    if (f.st === 'dead' || zoneOf(f) !== 'school' || schoolLetIn(f)) return;
     { f.x = E.door.x; f.y = E.door.y; f.kx = f.ky = 0; if (!(f.barT > G.time)) { f.barT = G.time + 4; FX.text(f, 'THE FIELD HOLDS YOU OUT'); } }
   });
   // the drain: never kills, but it wears everyone down
   G.f.forEach(function (f) { if (f.st === 'dead' || f.team === E.culprit || !inSchool(f) || f.spirit === 2) return; var k = f.def.isMaster ? EVT.school.drainM : EVT.school.drainS; if (f.hp > EVT.school.floor) f.hp = Math.max(EVT.school.floor, f.hp - k * dt); });
-  E.students.forEach(function (s, i) { if (E.t > 12 + i * 6) s.down = Math.min(1, s.down + dt); });
+  E.students.forEach(function (s, i) { if (E.t > 12 + i * 6) { if (s.down < 1 && s.down + dt >= 1) E.taken++; s.down = Math.min(1, s.down + dt); } });
+  // each student who falls feeds the culprit's servant a little: the longer it holds, the stronger Rider's team grows
+  if (E.culprit >= 0) { var cs = G.f.filter(function (f) { return f.team === E.culprit && !f.def.isMaster && f.st !== 'dead'; })[0]; if (cs) { cs.mom = Math.min(100, cs.mom + 0.05 * E.taken * dt); if (cs.hp < cs.def.hp) cs.hp = Math.min(cs.def.hp, cs.hp + 0.04 * E.taken * dt); } }
+  // an AI master trapped inside calls its servant in with a Command Seal while it can spare one
+  aiSchoolCall(E);
   if (E.culprit >= 0) { var cm = G.f.filter(function (f) { return f.team === E.culprit && f.def.isMaster && f.st !== 'dead'; })[0]; if (cm && cm.manaMax) cm.mana = Math.min(cm.manaMax, cm.mana + 1.5 * dt); }
   // familiars rise from the circles that still stand
-  E.mobT -= dt; var up = E.circles.filter(function (c) { return c.up; });
-  if (E.mobT <= 0 && up.length) { E.mobT = EVT.school.mobEvery; var live = G.mobs.filter(function (m) { return !m.dead; }).length; for (var n = 0; n < up.length && live < EVT.school.mobMax; n++, live++) { var c = up[n], sp = schoolSpawn(c); if (!sp) continue; G.mobs.push({ x: sp.x, y: sp.y, hp: EVT.school.mobHp, atkT: 1, t: 0, dead: false, vx: 0, vy: 0 }); } }
+  // they rise in waves from every circle still standing, each wave bigger; between waves there is time to work on the circles
+  var X = EVT.school, up = E.circles.filter(function (c) { return c.up; }); E.waveT -= dt;
+  if (E.waveT <= 0 && up.length && G.f.some(function (f) { return f.st !== 'dead' && f.team !== E.culprit && inSchool(f); })) {
+    E.wave++; E.waveT = X.waveEvery; var per = Math.min(X.waveCap, X.waveBase + X.waveGrow * (E.wave - 1)), live = G.mobs.filter(function (m) { return !m.dead && !m.exec && !m.keep; }).length, made = 0;
+    up.forEach(function (c) { for (var n = 0; n < per && live < X.mobMax; n++) { var sp = schoolSpawn(c); if (!sp) continue; live++; made++; G.mobs.push({ x: sp.x, y: sp.y, hp: X.mobHp + 4 * (E.wave - 1), atkT: 1 + rnd() * 0.6, t: 0, dead: false, vx: 0, vy: 0 }); } });
+    if (made) FX.event('schoolWave', { n: E.wave, made: made, x: E.x, y: E.y });
+  }
   mobsTick(E, dt);
   // breaking the circles: stand in one, uncontested by familiars, until it shatters; a hit sets you back a little
   E.circles.forEach(function (c) {
     if (!c.up) return;
+    // the culprit's team can stand on a circle to hold it: no one makes progress, and what they made seeps away
+    c.guarded = G.f.some(function (f) { return f.st !== 'dead' && f.team === E.culprit && f.spirit !== 2 && Math.hypot(f.x - c.x, f.y - c.y) < c.r + 40; });
+    if (c.guarded) for (var tq in c.prog) c.prog[tq] = Math.max(0, c.prog[tq] - X.guard * dt);
     G.f.forEach(function (f) {
       if (f.st === 'dead' || f.team === E.culprit || f.spirit === 2 || Math.hypot(f.x - c.x, f.y - c.y) > c.r) return;
       if (G.mobs.some(function (m) { return !m.dead && Math.hypot(m.x - c.x, m.y - c.y) < EVT.school.contest; })) return;
+      if (c.guarded) return;
       if (G.time - (f.lastHitT || -99) < 0.6) return;
       c.prog[f.team] = (c.prog[f.team] || 0) + dt;
-      if (c.prog[f.team] >= EVT.school.need) { c.up = false; c.by = f.team; if (!hasPerk(f.team, 'prana')) grantPerk(f.team, 'prana'); FX.event('circle', { team: f.team, c: c, left: E.circles.filter(function (q) { return q.up; }).length }); var m = G.f.filter(function (q) { return q.team === f.team && q.def.isMaster && q.st !== 'dead'; })[0]; if (m) { m.mana = m.manaMax; } G.expo[f.team] = Math.max(0, (G.expo[f.team] || 0) - 30); }
+      if (c.prog[f.team] >= EVT.school.need) { c.up = false; c.by = f.team; E.broken[f.team] = (E.broken[f.team] || 0) + 1; if (!hasPerk(f.team, 'prana')) grantPerk(f.team, 'prana'); FX.event('circle', { team: f.team, c: c, left: E.circles.filter(function (q) { return q.up; }).length }); var m = G.f.filter(function (q) { return q.team === f.team && q.def.isMaster && q.st !== 'dead'; })[0]; if (m) { m.mana = m.manaMax; } G.expo[f.team] = Math.max(0, (G.expo[f.team] || 0) - 30); }
     });
   });
-  if (!E.circles.some(function (c) { return c.up; })) { E.truceEnd = G.time + 20; endSchool(E, true); return; }
+  if (!E.circles.some(function (c) { return c.up; })) { E.truceEnd = G.time + 20; schoolShattered(E); endSchool(E, true); return; }
   if (E.t >= E.dur) endSchool(E, false);
+}
+// whoever broke the last circle sees the culprit for what it is: Rider's true name, and where that team is until dusk
+function schoolShattered(E) {
+  var last = E.circles.reduce(function (a, c) { return c.by >= 0 ? c : a; }, null), t = last ? last.by : -1;
+  if (t < 0 || E.culprit < 0) return;
+  var cs = G.f.filter(function (f) { return f.team === E.culprit && !f.def.isMaster; })[0]; if (cs) learnName(t, cs, 'school');
+  G.intel = G.intel || {}; G.intel[t] = { team: E.culprit, until: G.time + Math.max(60, G.clock ? G.clock.len - G.clock.t : 120) };
+  FX.event('schoolBroke', { team: t, culprit: E.culprit });
+}
+// an AI master inside, with its servant left outside, spends a Command Seal to call it in (it keeps at least one for a rescue)
+function aiSchoolCall(E) {
+  G.f.forEach(function (m) {
+    if (!G.ai[m.idx] || !m.def.isMaster || m.st === 'dead' || m.team === E.culprit || !inSchool(m) || E.called && E.called[m.team]) return;
+    var sv = m.partner; if (!sv || sv.st === 'dead' || inSchool(sv) || sealsLeft(m) < 2 || E.t < 6) return;
+    E.called = E.called || {}; E.called[m.team] = true; useSeal(m, 'warp');
+  });
 }
 function endSchool(E, broken) {
   G.lastSchool = { truceEnd: G.time + 20, x: E.x, y: E.y, r: E.r, betray: {} };
   G.f.forEach(function (f) { if (G.ai[f.idx] && rnd() < 0.15) G.lastSchool.betray[f.team] = true; });
-  if (!broken && E.culprit >= 0) expose(E.culprit, 100);
+  if (!broken && E.culprit >= 0) { expose(E.culprit, 100); grantPerk(E.culprit, 'harvest'); }
   endEvent(broken ? 'The bounded field shatters. The students will wake.' : 'The students are taken to hospital. ' + (E.culprit >= 0 ? 'The Church knows who did this.' : 'Whoever did this got away.'));
 }
 function mobsTick(E, dt) {
