@@ -60,7 +60,7 @@ function nfItems(D) {
     if (q.kind === 'yard') add(4, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#a6a39a'); g.setLineDash([30, 20]); nfRect(g, q.x0 + 12, q.y0 + 12, q.x1 - 12, q.y1 - 12, null, '#e0c040', 4); g.setLineDash([]); });
     if (q.kind === 'plaza') add(4, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#b4aea2'); for (var x = q.x0 + 40; x < q.x1; x += 40) nfLine(g, x, q.y0, x, q.y1, '#a49e92', 1); for (var y = q.y0 + 40; y < q.y1; y += 40) nfLine(g, q.x0, y, q.x1, y, '#a49e92', 1); });
     if (q.kind === 'flagstone') add(4, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#c4baa4'); for (var y = q.y0 + 26; y < q.y1; y += 26) nfLine(g, q.x0, y, q.x1, y, '#ab9f88', 1); });
-    if (q.kind === 'lawn') add(q.lot !== undefined ? 7 : 4, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#6f9a52', '#5a5448', 5); });
+    if (q.kind === 'lawn') add(q.lot !== undefined ? 7 : 4, bb, function (g) { if (q.lot !== undefined) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#6d9a4e', '#5c7a44', 3); g.globalAlpha = 0.06; for (var x = q.x0; x < q.x1; x += 28) nfRect(g, x, q.y0, Math.min(q.x1, x + 14), q.y1, '#c8e8a0'); g.globalAlpha = 1; } else nfRect(g, q.x0, q.y0, q.x1, q.y1, '#6f9a52', '#5a5448', 5); });
     if (q.kind === 'sandpit') add(4, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#e0d0a0', '#8a7a5a', 1); });
     if (q.kind === 'dock') add(4, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#4a4c50'); });
   });
@@ -93,6 +93,7 @@ function nfItems(D) {
   // 9 ground features in lots: gravel, courts, paved, schoolyards, the cave; trails, footbridges; paths; decks, patios, pools, ponds
   D.feats.forEach(function (q) {
     var bb = [q.x0, q.y0, q.x1, q.y1];
+    if (q.kind === 'turf') add(8.88, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#7fb257'); g.globalAlpha = 0.25; for (var y = q.y0; y < q.y1; y += 24) nfRect(g, q.x0, y, q.x1, y + 12, '#9ccc6c'); g.globalAlpha = 1; });
     if (q.kind === 'earth') add(8.9, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#a8916c'); g.globalAlpha = 0.18; for (var k = 0; k < 40; k++) { var hx = Math.sin((q.x0 + k * 37) * 12.99) * 43758.5; hx -= Math.floor(hx); var hy = Math.sin((q.y0 + k * 53) * 78.23) * 43758.5; hy -= Math.floor(hy); nfCirc(g, q.x0 + hx * (q.x1 - q.x0), q.y0 + hy * (q.y1 - q.y0), 6 + (k % 4) * 3, '#7a6448'); } g.globalAlpha = 1; });
     if (q.kind === 'gravel') add(9, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#cfc7b4'); });
     if (q.kind === 'paved') add(9, bb, function (g) { nfRect(g, q.x0, q.y0, q.x1, q.y1, '#a8a49c'); });
@@ -106,11 +107,12 @@ function nfItems(D) {
   });
   D.trails.forEach(function (q) { add(9.1, nfBB(q.pts, q.w), function (g) { nfStroke(g, q.pts, q.paved ? '#a8a49c' : '#cdbf9e', q.w); }); });
   D.feats.forEach(function (q) { if (q.kind !== 'park' || !q.bridges) return; q.bridges.forEach(function (b) { add(9.2, [b.x - 60, b.y - 60, b.x + 60, b.y + 60], function (g) { var nx = -b.ty, ny = b.tx, hl = b.len / 2, hw = b.w / 2, pt = function (a, c) { return [b.x + b.tx * a + nx * c, b.y + b.ty * a + ny * c]; }; nfPath(g, [pt(-hl, -hw), pt(hl, -hw), pt(hl, hw), pt(-hl, hw)], true); g.fillStyle = '#9a7448'; g.fill(); g.strokeStyle = '#5a4028'; g.lineWidth = 1; g.stroke(); [-hw, hw].forEach(function (c) { nfStroke(g, [pt(-hl, c), pt(hl, c)], '#6a4a2a', 5, 'butt'); }); }); }); });
-  D.paths.forEach(function (p) { add(9.2, p.r, function (g) { nfRect(g, p.r[0], p.r[1], p.r[2], p.r[3], p.pad ? '#a29d92' : p.stone ? '#e2dac6' : '#b8ae98'); }); });
+  D.paths.forEach(function (p) { add(p.under ? 8.95 : 9.2, p.r, function (g) { nfRect(g, p.r[0], p.r[1], p.r[2], p.r[3], p.pad ? '#a29d92' : p.stone ? '#e2dac6' : '#b8ae98'); }); });
   // 10 walls and fences
   D.fences.forEach(function (z) { if (z.roof) return; var fc = NF_FENCE[z.kind] || ['#888', 2], r = z.r; add(10, [r[0] - 16, r[1] - 16, r[2] + 16, r[3] + 16], function (g) { g.lineCap = 'square'; if (z.kind === 'tsuiji') { nfLine(g, r[0] + 5, r[1] + 5, r[2] + 5, r[3] + 5, 'rgba(0,0,0,.3)', 30); nfLine(g, r[0], r[1], r[2], r[3], '#e6ddc8', 30); nfLine(g, r[0], r[1], r[2], r[3], '#4a5462', 24); g.setLineDash([2, 5]); nfLine(g, r[0], r[1], r[2], r[3], '#5e6a7a', 18); g.setLineDash([]); nfLine(g, r[0], r[1], r[2], r[3], '#343c48', 4); } else nfLine(g, r[0], r[1], r[2], r[3], fc[0], fc[1] * 4); g.lineCap = 'round'; }); });
   // 11 buildings
-  D.bld.forEach(function (B, i) { add(11, [B.r[0] - 10, B.r[1] - 10, B.r[2] + 12, B.r[3] + 12], function (g) { nfBuilding(g, B, i); }); });
+  // round towers stand engaged in the walls they belong to: drawn over the body they overlap
+  D.bld.forEach(function (B, i) { add(B.round ? 11.5 : 11, [B.r[0] - 10, B.r[1] - 10, B.r[2] + 12, B.r[3] + 12], function (g) { nfBuilding(g, B, i); }); });
   // 12 the roof garden and its walls
   D.feats.forEach(function (q) { if (q.kind === 'court' && q.roof) add(12, [q.x0, q.y0, q.x1, q.y1], function (g) { nfCourt(g, q); }); if (q.kind === 'rdoor') add(12.2, [q.x - 60, q.y - 60, q.x + 60, q.y + 60], function (g) { if (q.horiz) nfRect(g, q.x - q.w / 2, q.y - 10, q.x + q.w / 2, q.y + 10, '#3a2a1c', '#c8a050', 1); else nfRect(g, q.x - 10, q.y - q.w / 2, q.x + 10, q.y + q.w / 2, '#3a2a1c', '#c8a050', 1); }); });
   D.fences.forEach(function (z) { if (!z.roof) return; var r = z.r, hz = r[2] - r[0] > r[3] - r[1], t = 16, Rr = [r[0] - t / 2, r[1] - t / 2, r[2] + t / 2, r[3] + t / 2]; add(12.1, [Rr[0] - 6, Rr[1] - 6, Rr[2] + 6, Rr[3] + 6], function (g) { nfRect(g, Rr[0] + 4, Rr[1] + 4, Rr[2] + 4, Rr[3] + 4, 'rgba(0,0,0,.3)'); nfRect(g, Rr[0], Rr[1], Rr[2], Rr[3], '#8e9096', '#2a2c30', 1); g.fillStyle = '#6a6c72'; if (hz) for (var k = Rr[0] + 4; k < Rr[2] - 8; k += 22) g.fillRect(k, Rr[1] + 4, 10, Rr[3] - Rr[1] - 8); else for (var k2 = Rr[1] + 4; k2 < Rr[3] - 8; k2 += 22) g.fillRect(Rr[0] + 4, k2, Rr[2] - Rr[0] - 8, 10); }); });
@@ -269,3 +271,12 @@ function nfMiniMap(mw, mh) {
   var db = drawBlock; drawBlock = function (g, b, i, m) { if ((m || MAP).theme === 'nf') { if (b.hide) return; return drawCityBlock(g, b, i); } return db(g, b, i, m); };
   var mm = miniMap; miniMap = function (mw, mh) { if (MAP.theme === 'nf') { var key = MAP.id + ':' + mw; if (MINI.id === key) return MINI.c; MINI.c = nfMiniMap(mw, mh); MINI.id = key; return MINI.c; } return mm(mw, mh); };
 })();
+
+// an overhead render of any part of the city, without the war on top (review pictures: __duel.nfRender)
+function nfRender(x0, y0, x1, y1, px) {
+  var D = MAPS.nf && MAPS.nf.data; if (!D) return null; nfIndex(D);
+  var c = document.createElement('canvas'), k = px / (x1 - x0); c.width = Math.round(px); c.height = Math.round((y1 - y0) * k); var g = c.getContext('2d');
+  g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); g.fillStyle = '#1d2b20'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  NFD.items.forEach(function (it) { if (it.bb[2] < x0 || it.bb[0] > x1 || it.bb[3] < y0 || it.bb[1] > y1) return; try { it.f(g); } catch (e) { } });
+  return c.toDataURL('image/png');
+}

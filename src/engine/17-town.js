@@ -56,6 +56,7 @@ var TW_SITE = {
     gravel: [{ x: 0, y: 180, w: 640, h: 220 }, { x: 0, y: -228, w: 660, h: 130 }],
     walls: [[-330, -160, -34, -160], [34, -160, 330, -160], [-330, -160, -330, -295], [330, -160, 330, -295]],
     gates: [[-120, -295, 60], [0, -160, 68]],
+    props: [['lantern', -62, 150, 10], ['lantern', 62, 150, 10], ['lantern', -62, 215, 10], ['lantern', 62, 215, 10], ['lantern', -62, 270, 10], ['lantern', 62, 270, 10], ['offering', 0, 100, 10]],
     grove: [{ x: -418, y: 0, w: 164, h: 580, gap: 46, r: 22, pine: true }, { x: 418, y: 0, w: 164, h: 580, gap: 46, r: 22, pine: true },
       { x: -255, y: 0, w: 150, h: 120, gap: 50, r: 20, pine: true }, { x: 255, y: 0, w: 150, h: 120, gap: 50, r: 20, pine: true }]
   },
@@ -71,8 +72,8 @@ var TW_SITE = {
       // the grand hall: the pavilion forward of the main body; the summoning spot is in the hall
       { x: 60, y: 150, w: 170, h: 100, roof: 'slate', door: true, name: 'grand hall', summon: true },
       { x: 22, y: 20, w: 574, h: 160, roof: 'slate', name: 'main body' },
-      { x: -340, y: 130, w: 150, h: 150, roof: 'slate', round: true, name: 'great tower' },
-      { x: 370, y: 115, w: 110, h: 110, roof: 'slate', round: true, name: 'east tower' },
+      { x: -268, y: 108, w: 150, h: 150, roof: 'slate', round: true, engaged: true, name: 'great tower' },
+      { x: 308, y: 104, w: 110, h: 110, roof: 'slate', round: true, engaged: true, name: 'east tower' },
       // the block whose flat roof is the walled garden of the King's Banquet
       { x: 0, y: -250, w: 380, h: 380, roof: 'terrace', name: 'garden block' },
       { x: -420, y: -250, w: 160, h: 220, roof: 'slate', name: 'outbuilding' },
@@ -81,7 +82,8 @@ var TW_SITE = {
     // square, like the old courtyard, so its four flower lawns are even squares
     roofCourt: [{ x: 0, y: -250, w: 344, h: 344, walls: true, doorW: 80 }],
     paved: [{ x: 22, y: 232, w: 760, h: 64 }, { x: 440, y: 232, w: 70, h: 40 }],
-    gravel: [{ x: 20, y: 355, w: 820, h: 180 }],
+    gravel: [{ x: 60, y: 357, w: 170, h: 186 }],
+    lawn: [{ x: -200, y: 357, w: 340, h: 166 }, { x: 320, y: 357, w: 300, h: 166 }],
     props: [['dormer', -200, 85, 14], ['dormer', -120, 85, 14], ['dormer', 170, 85, 14], ['dormer', 240, 85, 14], ['chimney', -230, -20, 12], ['chimney', 270, -30, 12], ['chimney', 0, -40, 10]],
     trees: [[-500, 380, 26], [500, 380, 26], [-500, 100, 22], [500, 100, 22], [-480, -420, 22], [260, -420, 18], [500, -110, 20], [-500, -60, 20]]
   },
@@ -98,6 +100,7 @@ var TW_SITE = {
       { x: 0, y: 245, w: 80, h: 50, roof: 'chapel', door: true, name: 'bell tower', spire: true },
       { x: 220, y: -150, w: 150, h: 170, roof: 'slate', name: 'residence' }
     ],
+    gravel: [{ x: 200, y: -45, w: 60, h: 40 }],
     props: [['bush', -110, 245, 16], ['bush', -150, 250, 16], ['bush', -190, 255, 16], ['bush', -230, 258, 16], ['bush', 110, 245, 16], ['bush', 150, 250, 16], ['bush', 190, 255, 16], ['bush', 230, 258, 16]],
     trees: [[-275, -250, 20, 1], [-275, -130, 20, 1], [-275, -10, 20, 1], [-275, 110, 20, 1], [275, 20, 20, 1], [275, 140, 20, 1], [-120, -150, 24], [-200, -60, 22], [100, -200, 20]]
   },
@@ -117,7 +120,9 @@ var TW_SITE = {
       { x: 507, y: 257, w: 14, h: 224, roof: 'corridor', name: 'walkway' }
     ],
     yard: [{ x: -80, y: 230, w: 720, h: 340 }],
-    lawn: [{ x: 405, y: 257, w: 170, h: 220 }],
+    turf: [{ x: 405, y: 257, w: 170, h: 220 }],
+    earth: [{ x: 405, y: 361, w: 170, h: 18 }],
+    pathUnder: true,
     trees: [[-500, -400, 24], [-500, -280, 24], [-500, -160, 24], [-500, -40, 24], [-500, 80, 22], [-500, 200, 22], [-500, 320, 22], [-300, -395, 22], [-100, -395, 20], [100, -395, 22], [300, -395, 22], [480, -395, 20], [480, -230, 20]]
   },
   /* Fuyuki Station: the station building facing its forecourt, the covered platform behind on the line. */
@@ -158,7 +163,7 @@ var TW_SITE = {
     ],
     gravel: [{ x: -90, y: 145, w: 90, h: 130 }],
     lawn: [{ x: 90, y: 150, w: 300, h: 110 }, { x: 20, y: -170, w: 380, h: 60 }],
-    props: [['chimney', -40, -70, 11], ['chimney', 120, -25, 12]],
+    props: [['chimney', -40, -70, 11], ['chimney', 120, -25, 12], ['flowers', 0, 115, 26, 0], ['flowers', 160, 115, 26, 0], ['flowers', -165, 85, 22, 2], ['flowers', 215, 60, 22, 1]],
     trees: [[-200, 130, 30, 1], [150, 150, 26, 1], [228, -30, 30, 1], [-230, -150, 24], [0, -175, 26, 1], [200, -170, 22], [-235, 185, 18]]
   },
   /* The Matou house (owner's reference, Nov 29): a gloomy mansion of dark brick under slate roofs with dormers and stacks
@@ -169,14 +174,14 @@ var TW_SITE = {
     wall: 'stone', gate: -60, gateW: 64, entry: 76,
     bld: [
       { x: -10, y: -40, w: 240, h: 160, roof: 'gothic', name: 'mansion', summon: true },
-      { x: -168, y: 20, w: 70, h: 70, roof: 'gothic', round: true, name: 'turret' },
+      { x: -128, y: 32, w: 70, h: 70, roof: 'gothic', round: true, engaged: true, name: 'turret' },
       { x: -30, y: 58, w: 90, h: 36, roof: 'gothic', door: true, name: 'entrance' },
-      { x: 165, y: 40, w: 100, h: 100, roof: 'glass', round: true, name: 'conservatory' },
+      { x: 128, y: 0, w: 112, h: 112, roof: 'glass', round: true, engaged: true, name: 'conservatory' },
       { x: -60, y: -160, w: 160, h: 70, roof: 'gothic', name: 'back wing' }
     ],
-    paved: [{ x: -150, y: 150, w: 220, h: 130 }],
-    lawn: [{ x: 100, y: 165, w: 300, h: 90 }],
-    props: [['chimney', -100, -60, 12], ['chimney', 30, -90, 12], ['chimney', 85, -20, 10], ['bush', -100, 92, 14], ['bush', 60, 95, 14], ['bush', 95, 120, 14]],
+    paved: [{ x: -60, y: 110, w: 220, h: 60 }],
+    lawn: [{ x: -160, y: 175, w: 180, h: 60 }, { x: 120, y: 165, w: 240, h: 90 }],
+    props: [['chimney', -100, -60, 12], ['chimney', 30, -90, 12], ['chimney', 50, -95, 10], ['bush', -100, 92, 14], ['bush', 60, 95, 14], ['bush', 95, 120, 14], ['bush', -235, 120, 16], ['bush', -235, 60, 14], ['bush', 235, 100, 16], ['bush', 235, -60, 15], ['bush', -200, -190, 16], ['bush', 150, -190, 14]],
     // both sides of the house stay clear: the ways round to the back garden
     trees: [[-150, 196, 14, 0, 1], [150, 195, 18, 0, 1], [-240, -170, 20, 0, 1], [200, -170, 22, 0, 1], [60, -190, 16, 0, 1]]
   },
@@ -341,7 +346,7 @@ function buildTown(P, did, seed, shared) {
     }
     function tr(q) { var a = tp(q.x - q.w / 2, q.y - q.h / 2), b = tp(q.x + q.w / 2, q.y + q.h / 2); return { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]) }; }
     spec.bld.forEach(function (q) {
-      var B = tr(q); B.roof = q.roof; B.name = q.name; B.door = !!q.door; B.rc = q.rc; B.rs = q.rs; B.round = !!q.round; B.spire = !!q.spire; B.lot = L; B.face = L.face; B.site = s.id;
+      var B = tr(q); B.roof = q.roof; B.name = q.name; B.door = !!q.door; B.rc = q.rc; B.rs = q.rs; B.round = !!q.round; B.engaged = !!q.engaged; B.spire = !!q.spire; B.lot = L; B.face = L.face; B.site = s.id;
       T.bld.push(B); L.b.push(B); if (q.door) L.main = B; if (q.summon) T.feats.push({ kind: 'summon', x: (B.x0 + B.x1) / 2, y: (B.y0 + B.y1) / 2, site: s.id });
     });
     (spec.decks || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'deck'; D2.lot = L; T.feats.push(D2); });
@@ -349,6 +354,7 @@ function buildTown(P, did, seed, shared) {
     (spec.paved || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'paved'; D2.lot = L; T.feats.push(D2); });
     (spec.court || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'court'; D2.lot = L; T.feats.push(D2); });
     (spec.lawn || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'lawn'; D2.lot = L; T.feats.push(D2); });
+    (spec.turf || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'turf'; D2.lot = L; T.feats.push(D2); });
     (spec.earth || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'earth'; D2.lot = L; T.feats.push(D2); });
     (spec.ponds || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'pond'; D2.lot = L; T.feats.push(D2); });
     (spec.roofCourt || []).forEach(function (q) {
@@ -362,7 +368,7 @@ function buildTown(P, did, seed, shared) {
     });
     (spec.yard || []).forEach(function (q) { var D2 = tr(q); D2.kind = 'schoolyard'; D2.lot = L; T.feats.push(D2); });
     var gw = spec.gateW || 60, g0 = tp(spec.gate - gw / 2, hh), g1 = tp(spec.gate + gw / 2, hh), gc = tp(spec.gate, hh);
-    var P2 = tr({ x: spec.gate, y: (spec.entry + hh) / 2, w: 40, h: hh - spec.entry }); P2.lot = L; P2.stone = true; T.paths.push(P2); L.path = P2; L.door = P2;
+    var P2 = tr({ x: spec.gate, y: (spec.entry + hh) / 2, w: 40, h: hh - spec.entry }); P2.lot = L; P2.stone = true; P2.under = !!spec.pathUnder; T.paths.push(P2); L.path = P2; L.door = P2;
     // the wall: three sides whole, the front in two pieces around the gate
     var c = [tp(-hw, -hh), tp(hw, -hh), tp(hw, hh), tp(-hw, hh)];
     if (spec.wall !== 'none') [[c[0], c[1]], [c[1], c[2]], [c[3], c[0]], [c[3], g0], [g1, c[2]]].forEach(function (q) { T.fences.push({ x0: Math.min(q[0][0], q[1][0]), y0: Math.min(q[0][1], q[1][1]), x1: Math.max(q[0][0], q[1][0]), y1: Math.max(q[0][1], q[1][1]), kind: spec.wall, lot: L }); });
@@ -383,7 +389,7 @@ function buildTown(P, did, seed, shared) {
       }
     });
     if (spec.graves) { var gv = spec.graves; for (var gy3 = gv.y0; gy3 <= gv.y1; gy3 += gv.dy) for (var gx3 = gv.x0; gx3 <= gv.x1; gx3 += gv.dx) { if (Math.abs(gx3 - spec.gate) < gv.aisle) continue; var gp = tp(gx3, gy3); T.props.push({ kind: 'grave', x: gp[0], y: gp[1], r: 8, lot: L }); } }
-    (spec.props || []).forEach(function (q) { var p = tp(q[1], q[2]); T.props.push({ kind: q[0], x: p[0], y: p[1], r: q[3], lot: L }); });
+    (spec.props || []).forEach(function (q) { var p = tp(q[1], q[2]); T.props.push({ kind: q[0], x: p[0], y: p[1], r: q[3], col: q[4] || 0, lot: L }); });
   });
   P.roads.filter(function (q) { return q.hidden; }).forEach(function (q) { var e = q.line[q.line.length - 1]; if (plInPoly(e[0], e[1], d.poly)) T.feats.push({ kind: 'cave', x: e[0], y: e[1] }); });
   // landmarks: a lot that holds a named place takes its name and stands out (Center Building, Verde mall, Semina Apartments...)
@@ -514,7 +520,7 @@ function townCheck(P, T) {
     if (!B.feature && !(B.lot && B.x0 >= B.lot.x0 - 0.5 && B.x1 <= B.lot.x1 + 0.5 && B.y0 >= B.lot.y0 - 0.5 && B.y1 <= B.lot.y1 + 0.5)) no('lot', 'building at ' + at(B) + ' is not inside a lot');
     var rr = nearRoad(B, 20); if (rr) no('road', 'building at ' + at(B) + ' is within 20 of ' + rr.name);
     if (plLineD((B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2, P.riverLine) < P.river.w / 2 + TW.bank - 20) no('water', 'building at ' + at(B) + ' is at the river');
-    T.bld.forEach(function (C, j) { if (j > i && twOverlap(B, C, 0) && !(B.lot && B.lot === C.lot && (B.wing || C.wing) && twOverlap(B, C, -1) === false)) { if (twOverlap(B, C, -1)) no('clip', 'buildings at ' + at(B) + ' and ' + at(C) + ' overlap'); } });
+    T.bld.forEach(function (C, j) { if (j > i && twOverlap(B, C, 0) && !(B.lot && B.lot === C.lot && (B.engaged || C.engaged)) && !(B.lot && B.lot === C.lot && (B.wing || C.wing) && twOverlap(B, C, -1) === false)) { if (twOverlap(B, C, -1)) no('clip', 'buildings at ' + at(B) + ' and ' + at(C) + ' overlap'); } });
   });
   // every lot: has a building, its front on a road (within the verge and a little), a door facing that road and a path to it
   T.lots.forEach(function (L) {
