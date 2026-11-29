@@ -1334,6 +1334,11 @@ test('the whole city keeps the town rules: every district built together, no lot
   all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(!(a.x0 < b.x1 - 1 && a.x1 > b.x0 + 1 && a.y0 < b.y1 - 1 && a.y1 > b.y0 + 1), 'lots of two districts overlap')));
   const summons = [].concat.apply([], IDS.map((id) => C[id].feats.filter((f) => f.kind === 'summon').map((f) => f.site)));
   ['emiya', 'tohsaka', 'matou', 'church', 'temple', 'einzbern', 'uryuu', 'mackenzie'].forEach((id) => assert.ok(summons.includes(id), id + ' has its summoning spot'));
+  // the banquet garden on the castle roof is square (four even lawns), walled, with one door
+  const rc = C.forest.feats.find((q) => q.kind === 'court' && q.roof);
+  assert.ok(rc && Math.abs((rc.x1 - rc.x0) - (rc.y1 - rc.y0)) < 1, 'the roof court is square');
+  assert.strictEqual(C.forest.fences.filter((z) => z.roof).length, 5, 'four walls, the gate side in two pieces round its door');
+  assert.ok(C.forest.feats.some((q) => q.kind === 'rdoor') && C.forest.feats.some((q) => q.kind === 'rstair'), 'a door and the grand stair');
 });
 
 test('the ground layer: sidewalks, crosswalks, the river walled with a promenade and steps, the coast with quay, beach, sea wall and cliffs', () => {

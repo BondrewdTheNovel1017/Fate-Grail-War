@@ -102,7 +102,7 @@ var PLAN = {
     { id: 'mackenzie', name: 'Mackenzie', kind: 'canon', d: 'south', x: 6340, y: 7000, w: 360, h: 300 },
     { id: 'church', name: 'Kotomine Church', kind: 'canon', grand: true, d: 'church', x: 1250, y: 7530, w: 640, h: 640, via: 'Church forecourt' },
     { id: 'hyatt', name: 'Hyatt hotel', kind: 'canon', d: 'core', x: 9300, y: 2830, w: 700, h: 500 },
-    { id: 'einzbern', name: 'Einzbern Castle', kind: 'canon', d: 'forest', x: 12950, y: 2150, w: 1100, h: 780 },
+    { id: 'einzbern', name: 'Einzbern Castle', kind: 'canon', d: 'forest', x: 12950, y: 2090, w: 1100, h: 900 },
     { id: 'uryuu', name: 'Uryuu storehouse', kind: 'unique', d: 'south', x: 3820, y: 7590, w: 420, h: 320 },
     { id: 'estA', name: 'Estate A', kind: 'estate', d: 'harbour', x: 9350, y: 6030, w: 420, h: 320 },
     { id: 'estB', name: 'Estate B', kind: 'estate', d: 'harbour', x: 11100, y: 7510, w: 420, h: 320 },
