@@ -1323,3 +1323,13 @@ test('the old town is built to the rules: every building in a lot facing its roa
   T.bld.push({ x0: 6000 - 50, x1: 6000 + 50, y0: 4500, y1: 4600, roof: 'kawara' });
   assert.ok(E.townCheck(E.PLAN, T).some((m) => /^road|^lot/.test(m)), 'a stray building is caught');
 });
+
+test('the districts built so far keep the town rules together: old town, western hill, Miyama South', () => {
+  const E = loadEngine();
+  E.planCheck(E.PLAN);
+  const C = E.buildCity(E.PLAN, ['oldtown', 'hill', 'south'], 7);
+  ['oldtown', 'hill', 'south'].forEach((id) => { const bad = E.townCheck(E.PLAN, C[id]); assert.deepStrictEqual(bad, [], id + ': ' + bad.join('\n')); });
+  const all = [].concat(C.oldtown.lots, C.hill.lots, C.south.lots);
+  all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(!(a.x0 < b.x1 - 1 && a.x1 > b.x0 + 1 && a.y0 < b.y1 - 1 && a.y1 > b.y0 + 1), 'lots of two districts overlap')));
+  assert.ok(C.hill.feats.some((f) => f.kind === 'summon' && f.site === 'tohsaka') && C.hill.feats.some((f) => f.kind === 'summon' && f.site === 'matou'), 'both manors have a summoning spot');
+});

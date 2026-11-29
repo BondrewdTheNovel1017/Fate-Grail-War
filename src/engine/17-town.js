@@ -7,6 +7,8 @@
    or circle so the engine's collision keeps working. townCheck(P, T) lists every broken rule. ---- */
 var TW = { verge: 30, poleGap: 330, minDepth: 155, minShop: 110, minW: 150, houseMin: 100 };
 var TW_KIND = {
+  suburb: { shopOn: ['av'], interior: 'lawn', shopRoof: 'flat', shop: [150, 210], shopDepth: [150, 190], roofCols: 5, car: 0.55, house: [220, 300], depth: [190, 250], fy: [40, 80], side: [16, 32], lwing: 0.3, tree: 0.75, fence: ['wall', 'hedge', 'hedge', 'fence', 'wall'], roof: 'modern' },
+  manors: { shops: false, roofCols: 5, car: 0.6, house: [330, 430], depth: [290, 360], minDepth: 250, bd: [170, 220], houseMin: 150, fy: [80, 120], side: [34, 60], lwing: 0.45, tree: 1, trees: [2, 4], fence: ['stone', 'hedge', 'iron', 'hedge', 'stone'], roof: 'modern', interior: 'woods' },
   oldtown: { shopRoof: 'machiya', roofCols: 5, car: 0.4, house: [210, 290], depth: [190, 250], shop: [130, 190], shopDepth: [150, 190], fy: [40, 70], side: [16, 32], lwing: 0.35, tree: 0.6, fence: ['wall', 'wall', 'wall', 'hedge', 'fence'], roof: 'modern' }
 };
 function twRng(seed) { var s = seed >>> 0 || 1; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -26,6 +28,45 @@ function twRoadAt(line, v, axis, near) {
 }
 // canon homes and plots: hand-placed buildings inside their lot (offsets from the lot centre), gate side toward the front road
 var TW_SITE = {
+  /* The Mackenzie house: the old couple's two-storey Western-style home in Miyama, a garden all round. */
+  mackenzie: {
+    wall: 'hedge', gate: 0, gateW: 50, entry: 55,
+    bld: [{ x: 0, y: -20, w: 220, h: 150, roof: 'modern', rc: 2, rs: 'gable', door: true, name: 'house', summon: true }],
+    trees: [[-140, -110, 20], [140, -110, 22], [-140, 100, 18], [130, 100, 18]]
+  },
+  /* The Uryuu house: an old family home behind a wall, and the storehouse at the back where the summoning circle was drawn. */
+  uryuu: {
+    wall: 'wall', gate: -50, gateW: 56, entry: 90,
+    bld: [
+      { x: -50, y: 20, w: 260, h: 140, roof: 'kawara', door: true, name: 'house' },
+      { x: 140, y: -70, w: 90, h: 100, roof: 'kura', name: 'storehouse', summon: true }
+    ],
+    trees: [[-170, -110, 20, 1], [40, -120, 18], [170, 110, 20], [-180, 120, 16]]
+  },
+  /* The Tohsaka mansion: a Western-style house on the hill behind an iron fence and gate, a gravel drive to its porch, a glass
+     conservatory, a fountain on the front lawn and old trees. The workshop is in the basement (the summoning spot). */
+  tohsaka: {
+    wall: 'iron', gate: 0, gateW: 70, entry: 80,
+    bld: [
+      { x: 0, y: -45, w: 320, h: 170, roof: 'slate', door: true, name: 'mansion', summon: true },
+      { x: 0, y: 60, w: 90, h: 40, roof: 'slate', name: 'porch' },
+      { x: 205, y: -70, w: 70, h: 90, roof: 'glass', name: 'conservatory' }
+    ],
+    gravel: [{ x: 0, y: 145, w: 170, h: 130 }],
+    props: [['fountain', -140, 150, 26]],
+    trees: [[200, 150, 24], [-220, -170, 28], [220, -178, 24], [-60, -186, 20], [60, -186, 20], [-215, 40, 22], [-215, 150, 20]]
+  },
+  /* The Matou house: a gloomy Western mansion with a tower, behind a high stone wall, its garden overgrown with dark trees.
+     The worm pit lies beneath (the summoning spot). */
+  matou: {
+    wall: 'stone', gate: 0, gateW: 64, entry: 70,
+    bld: [
+      { x: -20, y: -50, w: 330, h: 180, roof: 'gothic', door: true, name: 'mansion', summon: true },
+      { x: 185, y: -100, w: 70, h: 70, roof: 'gothic', name: 'tower' },
+      { x: -20, y: 55, w: 80, h: 30, roof: 'gothic', name: 'porch' }
+    ],
+    trees: [[-220, 120, 26, 0, 1], [-150, 172, 24, 0, 1], [150, 160, 28, 0, 1], [222, 100, 24, 0, 1], [-232, -165, 24, 0, 1], [232, -178, 22, 0, 1], [60, -188, 20, 0, 1], [-110, -190, 18, 0, 1], [222, 30, 20, 0, 1]]
+  },
   /* The Emiya residence: an old samurai-style estate. An earthen wall capped with tile and a roofed wooden gate on the street;
      a gravel forecourt and a stone path to the entrance; the long single-storey main house with a veranda on the garden side
      and a west wing; a Western-style annex for guests joined by a covered corridor; the dojo, joined by its own covered
@@ -48,7 +89,7 @@ var TW_SITE = {
     trees: [[-150, -170, 24, 1], [-40, -186, 22, 1], [70, -180, 24], [-160, -120, 18], [60, 180, 22, 1], [-255, 180, 20], [110, 190, 16]]
   }
 };
-function buildTown(P, did, seed) {
+function buildTown(P, did, seed, shared) {
   if (!P.sites[0].front) planCheck(P);
   var d = P.districts.filter(function (q) { return q.id === did; })[0], K = TW_KIND[d.kind], r = twRng(seed || 7);
   var T = { did: did, lots: [], bld: [], paths: [], fences: [], trees: [], props: [], poles: [], gardens: [], feats: [] };
@@ -56,11 +97,14 @@ function buildTown(P, did, seed) {
   var ORD = { arcade: 0, av: 1, st: 2, ln: 3 };
   var roads = P.roads.filter(function (q) { return !q.hidden && ORD[q.c] !== undefined; }).sort(function (a, b) { return ORD[a.c] - ORD[b.c]; });
   var blockers = P.roads.filter(function (q) { return !q.hidden; });
-  function landOK(R, pad, keepOpen) {
+  var lived = P.districts.filter(function (q) { return !q.free; });
+  function inLived(x, y) { for (var i = 0; i < lived.length; i++) if (plInPoly(x, y, lived[i].poly)) return true; return false; }
+  function landOK(R, pad, keepOpen, wide) {
     var pts = twRectPts(R, 20);
+    if (wide && !plInPoly((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2, d.poly)) return false;
     for (var i = 0; i < pts.length; i++) {
       var p = pts[i];
-      if (!plInPoly(p[0], p[1], d.poly) || !plInPoly(p[0], p[1], P.outline)) return false;
+      if (!(wide ? inLived(p[0], p[1]) : plInPoly(p[0], p[1], d.poly)) || !plInPoly(p[0], p[1], P.outline)) return false;
       if (plLineD(p[0], p[1], P.riverLine) < P.river.w / 2 + 40) return false;
       for (var j = 0; j < blockers.length; j++) if (plLineD(p[0], p[1], blockers[j].line) < blockers[j].hw + (pad === undefined ? TW.verge - 2 : pad)) return false;
     }
@@ -68,10 +112,10 @@ function buildTown(P, did, seed) {
     if (!keepOpen && (P.open || []).some(function (o) { return plOpenGap(o, R) < 10; })) return false;
     return true;
   }
-  function freeOfLots(R) { return !T.lots.some(function (L) { return twOverlap(R, L, -1); }); }
+  function freeOfLots(R) { return !T.lots.some(function (L) { return twOverlap(R, L, -1); }) && !(shared && shared.lots.some(function (L) { return twOverlap(R, L, -1); })); }
   // 1. lots along every road, both sides
   roads.forEach(function (rd) {
-    var shop = rd.c === 'av' || rd.c === 'st' || rd.c === 'arcade', line = rd.line, total = 0, segs = [];
+    var shop = K.shops !== false && (K.shopOn ? K.shopOn.indexOf(rd.c) >= 0 : (rd.c === 'av' || rd.c === 'st' || rd.c === 'arcade')), line = rd.line, total = 0, segs = [];
     for (var i = 0; i < line.length - 1; i++) { var L = Math.hypot(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]); segs.push([total, L, i]); total += L; }
     function at(s) { for (var k = 0; k < segs.length; k++) if (s <= segs[k][0] + segs[k][1] || k === segs.length - 1) { var g = segs[k], t = Math.min(1, (s - g[0]) / (g[1] || 1)), a = line[g[2]], b = line[g[2] + 1]; return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, tx: (b[0] - a[0]) / (g[1] || 1), ty: (b[1] - a[1]) / (g[1] || 1) }; } }
     [-1, 1].forEach(function (side) {
@@ -85,9 +129,9 @@ function buildTown(P, did, seed) {
         var placed = false;
         if (edge !== null) {
           var f0 = edge + nside * (TW.verge + 8); // a little slack: a curving road comes closer to a lot's corner than to its middle
-          for (var dd = D; dd >= (shop ? TW.minShop : TW.minDepth); dd -= 20) {
+          for (var dd = D; dd >= (shop ? TW.minShop : (K.minDepth || TW.minDepth)); dd -= 20) {
             var a0 = f0, a1 = f0 + nside * dd, R = horiz ? { x0: lo, x1: hi, y0: Math.min(a0, a1), y1: Math.max(a0, a1) } : { x0: Math.min(a0, a1), x1: Math.max(a0, a1), y0: lo, y1: hi };
-            if (landOK(R) && freeOfLots(R)) { R.road = rd.id; R.face = horiz ? (nside > 0 ? 'n' : 's') : (nside > 0 ? 'w' : 'e'); R.shop = shop; R.w = R.x1 - R.x0; R.h = R.y1 - R.y0; T.lots.push(R); placed = true; break; }
+            if (landOK(R, undefined, false, true) && freeOfLots(R)) { R.road = rd.id; R.face = horiz ? (nside > 0 ? 'n' : 's') : (nside > 0 ? 'w' : 'e'); R.shop = shop; R.w = R.x1 - R.x0; R.h = R.y1 - R.y0; T.lots.push(R); placed = true; break; }
           }
         }
         s += placed ? w : 40;
@@ -108,8 +152,8 @@ function buildTown(P, did, seed) {
     // a modern house may give one side of its lot to a parking space (a pad running back beside the house)
     var car = !L.shop && K.car && across >= 84 + 18 + sideG + TW.houseMin + 6 && r() < K.car, carLeft = r() < 0.5, CW = 84;
     var h0 = car && carLeft ? CW + 18 : sideG, h1 = car && !carLeft ? across - CW - 18 : across - sideG, bw = h1 - h0;
-    if (!L.shop) fy = Math.max(20, Math.min(fy, deep - 28 - TW.houseMin)); // a shallow lot keeps a proper house and gives up front yard
-    var bd = Math.min(deep - fy - (L.shop ? 10 : 28), L.shop ? deep - fy - 10 : twBetween(r, [140, 185]));
+    if (!L.shop) fy = Math.max(20, Math.min(fy, deep - 28 - (K.houseMin || TW.houseMin))); // a shallow lot keeps a proper house and gives up front yard
+    var bd = Math.min(deep - fy - (L.shop ? 10 : 28), L.shop ? deep - fy - 10 : twBetween(r, K.bd || [140, 185]));
     L.wing = !L.shop && bd >= 140 && r() < K.lwing;
     var main = rect(fy, fy + (L.wing ? bd * 0.62 : bd), h0, h1);
     main.roof = L.shop ? (K.shopRoof || 'flat') : K.roof; main.lot = L; main.face = f;
@@ -132,8 +176,8 @@ function buildTown(P, did, seed) {
         T.fences.push({ x0: A.x0, y0: A.y0, x1: A.x1, y1: A.y1, kind: ft, lot: L });
       });
       // trees in the yard, clear of the house, the path, the parking space and the fence
-      var nt = r() < K.tree ? (r() < 0.4 ? 2 : 1) : 0;
-      for (var k = 0, tries = 0; k < nt && tries < 30; tries++) {
+      var nt = r() < K.tree ? (K.trees ? Math.round(twBetween(r, K.trees)) : (r() < 0.4 ? 2 : 1)) : 0;
+      for (var k = 0, tries = 0; k < nt && tries < 40; tries++) {
         var tr = Math.round(twBetween(r, [16, 26])), tx = L.x0 + tr + 6 + r() * (L.w - 2 * tr - 12), ty = L.y0 + tr + 6 + r() * (L.h - 2 * tr - 12), TP = { x0: tx, x1: tx, y0: ty, y1: ty };
         if (L.b.some(function (b) { return twOverlap(TP, b, tr + 10); }) || twOverlap(TP, path, tr + 8) || (L.pad && twOverlap(TP, L.pad, tr + 6))) continue;
         if (T.trees.some(function (o) { return Math.hypot(o.x - tx, o.y - ty) < o.r + tr + 4; })) continue;
@@ -174,7 +218,8 @@ function buildTown(P, did, seed) {
     var c = [tp(-hw, -hh), tp(hw, -hh), tp(hw, hh), tp(-hw, hh)];
     [[c[0], c[1]], [c[1], c[2]], [c[3], c[0]], [c[3], g0], [g1, c[2]]].forEach(function (q) { T.fences.push({ x0: Math.min(q[0][0], q[1][0]), y0: Math.min(q[0][1], q[1][1]), x1: Math.max(q[0][0], q[1][0]), y1: Math.max(q[0][1], q[1][1]), kind: spec.wall, lot: L }); });
     T.feats.push({ kind: 'gate', x: gc[0], y: gc[1], horiz: L.face === 'n' || L.face === 's', w: gw, roofed: !!spec.roofedGate, site: s.id });
-    (spec.trees || []).forEach(function (q) { var p = tp(q[0], q[1]); T.trees.push({ x: p[0], y: p[1], r: q[2], lot: L, pine: !!q[3] }); });
+    (spec.trees || []).forEach(function (q) { var p = tp(q[0], q[1]); T.trees.push({ x: p[0], y: p[1], r: q[2], lot: L, pine: !!q[3], dark: !!q[4] }); });
+    (spec.props || []).forEach(function (q) { var p = tp(q[1], q[2]); T.props.push({ kind: q[0], x: p[0], y: p[1], r: q[3], lot: L }); });
   });
   // 4. open ground features. The shrine: a walled precinct entered from the nearest road through a torii, a straight stone
   // approach lined with lanterns, the purification basin, guardian lion-dogs, the worship hall and the main hall behind it in
@@ -208,6 +253,21 @@ function buildTown(P, did, seed) {
     for (var u = 70; u < depth - 20; u += 72) [-1, 1].forEach(function (sg) { if (u > haiU - 20 && u < haiU + 100) return; var q = sp(u, sg * (half - 34)); T.trees.push({ x: q[0], y: q[1], r: 24 + r() * 8, grove: true, feature: o.name }); });
     var gt = sp(honU + 20, 132); T.trees.push({ x: gt[0], y: gt[1], r: 40, grove: true, sacred: true, feature: o.name });
   });
+  // parks (open ground that is not a shrine): a footpath across the lawn toward the nearest road, benches beside it, trees round the edge
+  (P.open || []).filter(function (o) { return o.d === did && !o.rect; }).forEach(function (o) {
+    var best = null; blockers.forEach(function (rd) { var dd = plLineD(o.x, o.y, rd.line) - rd.hw; if (!best || dd < best.d) best = { d: dd, rd: rd }; });
+    var q0 = best.rd.line.reduce(function (m, p) { var dd = Math.hypot(p[0] - o.x, p[1] - o.y); return !m || dd < m.d ? { d: dd, p: p } : m; }, null).p;
+    var hz = Math.abs(q0[0] - o.x) > Math.abs(q0[1] - o.y), sg = hz ? Math.sign(q0[0] - o.x) : Math.sign(q0[1] - o.y), reach = o.r;
+    for (var ext = o.r; ext < best.d + o.r + 40; ext += 10) { var px = hz ? o.x + sg * ext : o.x, py = hz ? o.y : o.y + sg * ext; if (blockers.some(function (rd) { return plLineD(px, py, rd.line) < rd.hw + 2; })) { reach = ext; break; } if (T.lots.some(function (L) { return twOverlap({ x0: px - 20, x1: px + 20, y0: py - 20, y1: py + 20 }, L, 0); })) { reach = ext - 10; break; } reach = ext; }
+    var pa = hz ? { x0: Math.min(o.x - sg * o.r, o.x + sg * reach), x1: Math.max(o.x - sg * o.r, o.x + sg * reach), y0: o.y - 18, y1: o.y + 18 } : { x0: o.x - 18, x1: o.x + 18, y0: Math.min(o.y - sg * o.r, o.y + sg * reach), y1: Math.max(o.y - sg * o.r, o.y + sg * reach) };
+    pa.stone = true; pa.feature = o.name; T.paths.push(pa);
+    [-1, 1].forEach(function (k) { var bx = hz ? o.x + k * o.r * 0.45 : o.x + 40, by = hz ? o.y + 40 : o.y + k * o.r * 0.45; T.props.push({ kind: 'bench', x: bx, y: by, r: 10, horiz: hz, feature: o.name }); });
+    for (var ga = 0; ga < 6.283; ga += 0.3) {
+      var gr = 22 + r() * 12, gd = o.r + gr + 6 + r() * 40, gx = o.x + Math.cos(ga) * gd, gy = o.y + Math.sin(ga) * gd, GR = { x0: gx - gr, x1: gx + gr, y0: gy - gr, y1: gy + gr };
+      if (!landOK(GR, 30, true) || T.lots.some(function (L) { return twOverlap(GR, L, 6); }) || T.paths.some(function (pp) { return twOverlap(GR, pp, 8); }) || T.trees.some(function (t2) { return Math.hypot(t2.x - gx, t2.y - gy) < t2.r + gr + 4; })) continue;
+      T.trees.push({ x: gx, y: gy, r: gr, grove: true, feature: o.name });
+    }
+  });
   // 5. poles along every lane and street, in the verge, a pole every TW.poleGap, wires between neighbours
   roads.forEach(function (rd) {
     if (rd.c === 'arcade') return;
@@ -224,20 +284,37 @@ function buildTown(P, did, seed) {
       acc = (acc - Ls) % TW.poleGap; if (acc < 0) acc += TW.poleGap;
     }
   });
+  // 6a. woods (the hill): scattered in clumps of mixed sizes, crowns touching, never a grid
+  if (K.interior === 'woods') {
+    var bx0 = Math.min.apply(null, d.poly.map(function (p) { return p[0]; })), bx1 = Math.max.apply(null, d.poly.map(function (p) { return p[0]; }));
+    var by0 = Math.min.apply(null, d.poly.map(function (p) { return p[1]; })), by1 = Math.max.apply(null, d.poly.map(function (p) { return p[1]; }));
+    var seeds = []; for (var sc = 0; sc < 26; sc++) seeds.push([bx0 + r() * (bx1 - bx0), by0 + r() * (by1 - by0)]);
+    for (var att = 0; att < 2600; att++) {
+      var sd = seeds[Math.floor(r() * seeds.length)], ang2 = r() * 6.283, rad2 = Math.pow(r(), 0.7) * 520;
+      var wx = sd[0] + Math.cos(ang2) * rad2, wy = sd[1] + Math.sin(ang2) * rad2, wr = 20 + r() * 26, WR = { x0: wx - wr, x1: wx + wr, y0: wy - wr, y1: wy + wr };
+      if (!landOK(WR, 30) || T.lots.some(function (L) { return twOverlap(WR, L, 8); }) || T.paths.some(function (pp) { return twOverlap(WR, pp, 6); }) || T.bld.some(function (b) { return twOverlap(WR, b, 8); })) continue;
+      if (T.trees.some(function (t) { return Math.hypot(t.x - wx, t.y - wy) < (t.r + wr) * 0.72; })) continue;
+      T.trees.push({ x: wx, y: wy, r: wr, grove: true, wood: true });
+    }
+  }
   // 6. block interiors: what no lot reached becomes kitchen gardens and groves, never a stray house
   var xs = d.poly.map(function (p) { return p[0]; }), ys = d.poly.map(function (p) { return p[1]; });
   for (var gx2 = Math.min.apply(null, xs); gx2 < Math.max.apply(null, xs); gx2 += 120) for (var gy2 = Math.min.apply(null, ys); gy2 < Math.max.apply(null, ys); gy2 += 120) {
     var gw2 = 70 + r() * 70, gh2 = 60 + r() * 60, jx = (r() - 0.5) * 40, jy = (r() - 0.5) * 40;
+    if (K.interior === 'woods') break;
     var G2 = { x0: gx2 + jx, y0: gy2 + jy, x1: gx2 + jx + gw2, y1: gy2 + jy + gh2 };
     if (!landOK(G2, 50) || T.lots.some(function (L) { return twOverlap(G2, L, 14); }) || T.gardens.some(function (o) { return twOverlap(G2, o, 12); }) || T.trees.some(function (t) { return twOverlap(G2, { x0: t.x, x1: t.x, y0: t.y, y1: t.y }, t.r + 8); }) || T.bld.some(function (b) { return twOverlap(G2, b, 14); })) continue;
-    if (r() < 0.3) { G2.rows = gw2 > gh2 ? 'h' : 'v'; T.gardens.push(G2); continue; }
-    if (r() < 0.25) continue;
+    if (!K.interior && r() < 0.3) { G2.rows = gw2 > gh2 ? 'h' : 'v'; T.gardens.push(G2); continue; }
+    if (r() < (K.interior === 'lawn' ? 0.75 : 0.25)) continue;
     var tr2 = Math.round(twBetween(r, [24, 40])), cx2 = gx2 + 50 + (r() - 0.5) * 30, cy2 = gy2 + 50 + (r() - 0.5) * 30;
     if (T.gardens.some(function (o) { return twOverlap({ x0: cx2, x1: cx2, y0: cy2, y1: cy2 }, o, tr2 + 6); }) || T.trees.some(function (t) { return Math.hypot(t.x - cx2, t.y - cy2) < t.r + tr2 + 4; })) continue;
     T.trees.push({ x: cx2, y: cy2, r: tr2, grove: true });
   }
+  if (shared) T.lots.forEach(function (L) { shared.lots.push(L); });
   return T;
 }
+// the whole city: districts built in order, sharing their lots so border lanes fill on both sides without overlaps
+function buildCity(P, ids, seed) { var sh = { lots: [] }, out = {}; ids.forEach(function (id, i) { out[id] = buildTown(P, id, (seed || 7) + i * 101, sh); }); return out; }
 /* ---------- the town's rules ---------- */
 function townCheck(P, T) {
   var bad = [], d = P.districts.filter(function (q) { return q.id === T.did; })[0], blockers = P.roads.filter(function (q) { return !q.hidden; });
@@ -258,10 +335,10 @@ function townCheck(P, T) {
     if (!L.site && !nearRoad(fr, 4)) no('frontage', 'lot at ' + at(L) + ' does not front a road on its ' + L.face + ' side');
     if (!L.shop && !L.path) no('path', 'lot at ' + at(L) + ' has no path to its door');
     if (L.path && (L.b || []).some(function (b) { return twOverlap(L.path, b, -1); })) no('path', 'the path at ' + at(L.path) + ' runs through a building');
-    if (!L.site && L.b && L.b[0]) { var m = L.b[0], gap = L.face === 'n' ? m.y0 - L.y0 : L.face === 's' ? L.y1 - m.y1 : L.face === 'w' ? m.x0 - L.x0 : L.x1 - m.x1; if (gap > 90) no('setback', 'house at ' + at(m) + ' sits ' + Math.round(gap) + ' back from its street (max 90)'); }
+    if (!L.site && L.b && L.b[0]) { var m = L.b[0], gap = L.face === 'n' ? m.y0 - L.y0 : L.face === 's' ? L.y1 - m.y1 : L.face === 'w' ? m.x0 - L.x0 : L.x1 - m.x1; var mx = TW_KIND[d.kind].fy[1] + 10; if (gap > mx) no('setback', 'house at ' + at(m) + ' sits ' + Math.round(gap) + ' back from its street (max ' + mx + ')'); }
     T.lots.forEach(function (M) { if (M !== L && twOverlap(L, M, -1)) no('clip', 'lots at ' + at(L) + ' and ' + at(M) + ' overlap'); });
   });
-  T.bld.forEach(function (B) { if (B.lot && !B.lot.shop && !B.lot.site && !B.lot.wing && Math.min(B.x1 - B.x0, B.y1 - B.y0) < TW.houseMin - 1) no('shape', 'house at ' + at(B) + ' is only ' + Math.round(Math.min(B.x1 - B.x0, B.y1 - B.y0)) + ' deep'); });
+  T.bld.forEach(function (B) { if (B.lot && !B.lot.shop && !B.lot.site && !B.lot.wing && Math.min(B.x1 - B.x0, B.y1 - B.y0) < (TW_KIND[d.kind].houseMin || TW.houseMin) - 1) no('shape', 'house at ' + at(B) + ' is only ' + Math.round(Math.min(B.x1 - B.x0, B.y1 - B.y0)) + ' deep'); });
   // trees: clear of roads, paths, buildings, and each other
   T.trees.forEach(function (t) {
     var R = { x0: t.x - t.r, x1: t.x + t.r, y0: t.y - t.r, y1: t.y + t.r };

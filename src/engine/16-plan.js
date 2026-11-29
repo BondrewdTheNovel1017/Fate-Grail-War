@@ -54,16 +54,17 @@ var PLAN = {
     { id: 'west_cul', name: 'Nishi Lane', c: 'ln', ends: ['site', 0], pts: [[2780, 4300], [3470, 4300]] },
     // Miyama south: a crescent and a coast road
     { id: 'crescent', name: 'Midori Crescent', c: 'ln', curve: true, pts: [[6000, 6400], [5350, 6330], [4850, 6750], [5000, 7300], [5600, 7450], [6000, 7400]] },
-    { id: 'coast_rd', name: 'Coast Road', c: 'st', curve: true, ends: ['site', 'site'], pts: [[4950, 7980], [6000, 8080], [6750, 8230]] },
+    { id: 'coast_rd', name: 'Coast Road', c: 'st', curve: true, ends: [0, 'site'], pts: [[4950, 7980], [6000, 8080], [6750, 8230]] },
     // western hill: drives to the manors, lanes for other houses
     { id: 'tohsaka_dr', name: 'Tohsaka drive', c: 'ln', curve: true, ends: [0, 'site'], pts: [[4300, 3300], [4250, 3000], [4120, 2560]] },
     { id: 'matou_dr', name: 'Matou drive', c: 'ln', curve: true, ends: [0, 'site'], pts: [[6350, 3300], [6360, 3000], [6370, 2560]] },
-    { id: 'hill_w', name: 'Hill lane west', c: 'ln', curve: true, ends: [0, 'site'], pts: [[4245, 2950], [3850, 2800], [3500, 2620]] },
-    { id: 'hill_e', name: 'Hill lane east', c: 'ln', curve: true, ends: [0, 'site'], pts: [[6360, 2940], [6150, 2790], [5900, 2660]] },
+    { id: 'hill_w', name: 'Hill lane west', c: 'ln', curve: true, pts: [[4245, 2950], [3850, 2800], [3500, 2620]] },
+    { id: 'hill_e', name: 'Hill lane east', c: 'ln', curve: true, pts: [[6360, 2940], [6150, 2790], [5900, 2660]] },
     { id: 'hill_up', name: 'Upper hill lane', c: 'ln', curve: true, ends: [0, 'site'], pts: [[3500, 2620], [3560, 2050], [4000, 1720], [4700, 1650], [5150, 1820]] },
     { id: 'hill_ne', name: 'Hill lane north', c: 'ln', curve: true, ends: [0, 'site'], pts: [[5900, 2660], [5880, 2100], [6150, 1700], [6600, 1450]] },
     { id: 'ura_ln', name: 'Ura Lane', c: 'ln', curve: true, pts: [[3535, 4800], [4100, 4750], [4560, 4725], [5375, 4760]] },
     { id: 'sakura_ln', name: 'Sakura Lane', c: 'ln', curve: true, pts: [[3760, 6820], [4300, 6880], [4870, 6850]] },
+    { id: 'umi_ln', name: 'Umi Lane', c: 'ln', curve: true, pts: [[4870, 6850], [4720, 7400], [4950, 7980]] },
     { id: 'kawa_ln', name: 'Kawabe Lane', c: 'ln', curve: true, ends: [0, 'site'], pts: [[6000, 6650], [6400, 6600], [6720, 6520]] },
     // outskirts and headland
     { id: 'outer_rd', name: 'Outskirts road', c: 'st', curve: true, pts: [[2400, 3300], [1900, 3700], [1350, 4150], [950, 4750], [820, 5400], [950, 6000], [1300, 6340]] },
