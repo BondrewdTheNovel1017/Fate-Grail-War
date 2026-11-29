@@ -58,7 +58,7 @@ function drawNight(cx, cy, zoom) {
   if (inRoom) hole(me.x, me.y, 760, 0.85);
   else {
     hole(me.x, me.y, 560, 0.92);
-    cityCache(MAP).lamps.forEach(function (l) { hole(l[0], l[1], 190, 0.7); });
+    (MAP.brk ? nightLamps() : cityCache(MAP).lamps).forEach(function (l) { hole(l[0], l[1], 190, 0.7); });
     (MAP.doors || []).forEach(function (d) { hole(d.out.x + d.out.nx * 20, d.out.y + d.out.ny * 20, 170, 0.7); });
   }
   G.f.forEach(function (f) { if (f.st === 'dead' || !visL(f) || f === me) return; var ally = f.team === me.team; if (ally) hole(f.x, f.y, 300, 0.6); else if (f.key === 'np' && (f.st === 'wind' || f.st === 'act')) hole(f.x, f.y, 380, 0.85); else if (f.hit > 0 || f.st === 'act') hole(f.x, f.y, 140, 0.5); });

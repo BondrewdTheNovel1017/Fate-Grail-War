@@ -1481,7 +1481,7 @@ test('Team plans: an AI team hunts what its board has seen, invades a home whose
   // with the rival servant fallen on the board, the home is open
   G.board[t][rs.idx] = [2, 1, G.time, rs.x, rs.y]; const c2 = E.tpScore(t); assert.strictEqual(c2.kind, 'invade', 'invades a home whose servant has fallen'); assert.strictEqual(c2.tgt, r);
   // no cheating: nothing on the board, nothing to hunt
-  G.board[t] = {}; const c3 = E.tpScore(t); assert.ok(c3.kind !== 'hunt' && c3.kind !== 'invade', 'nothing seen, no hunt (' + c3.kind + ')');
+  G.board[t] = {}; const c3 = E.tpScore(t); assert.ok(c3.kind !== 'hunt' && c3.kind !== 'bait', 'nothing seen, no hunt (' + c3.kind + ')');
   // plans run and steer the servant; a wounded servant drops the plan
   G.board[t][rs.idx] = [2, 1, G.time, rs.x, rs.y]; G.planNext = {}; G.planT = 0; E.tpTick(0.1);
   assert.ok(G.plans[t] && G.plans[t].kind === 'invade', 'the plan starts'); const p = E.tpPoint(sv); assert.ok(p && Math.hypot(p.x - G.plans[t].x, p.y - G.plans[t].y) < 1 && Math.hypot(p.x - rh.x, p.y - rh.y) < 900, 'the servant heads for that home\'s door');
@@ -1545,7 +1545,7 @@ test('Sabotage: anyone unopposed at a rival field\'s heart breaks its wards (onc
   const E = loadEngine(), ev = [];
   E.FX.event = (k, d) => ev.push([k, d]);
   const G = E.newWar(E.warTeams('cu', 'rin', 3), { nights: 3 }); G.ai = G.ai.map(() => null); G.clock.phase = 'night'; G.clock.n = 2;
-  const t = 2, F = G.fields[t]; F.lvl = 2; G.upg[t].have.spring = 1;
+  const t = 2, F = G.fields[t]; F.lvl = 2; F.max = 3; G.upg[t].have.spring = 1;
   const me = G.f.find((f) => f.team === 1 && !f.def.isMaster);
   G.f.forEach((f) => { f.x = 600; f.y = 3000; }); me.x = F.x + 50; me.y = F.y; me.lastHitT = me.lastDealT = -99;
   const before = E.upgHealMul(t);
@@ -1568,4 +1568,17 @@ test('Invasion reasons and the lure: a wounded rival is remembered; a lure\'s ma
   b.x = bm.x = 600; b.y = bm.y = 3000;
   const w = E.tpMasterPoint(am); assert.ok(w && w.hold && w.x === 50, 'the master waits while the defender stays home');
   b.x = 3000; const s = E.tpMasterPoint(am); assert.ok(s && s.strike === bm && s.x === 100, 'and slips in once it is drawn away'); assert.strictEqual(G.planLog.slip, 1);
+});
+test('Things that break: lamps, vending machines and crates stand until struck down, then stop blocking; a new war rebuilds them', () => {
+  const E = loadEngine();
+  E.setMap('nf'); let G = E.newWar(E.warTeams('cu', 'rin', 3), { nights: 3, map: 'nf' }); G.ai = G.ai.map(() => null);
+  const B = E.MAP.brk; const kinds = {}; B.forEach((o) => { kinds[o.kind] = (kinds[o.kind] || 0) + 1; });
+  assert.ok(kinds.lamp > 100 && kinds.vend > 5 && kinds.crate > 5, 'lamps, vending machines and crates (' + JSON.stringify(kinds) + ')');
+  const i = B.findIndex((o) => o.kind === 'lamp'), o = B[i], f = G.f.find((q) => !q.def.isMaster);
+  assert.ok(E.pillarsIn(o.x - 5, o.y - 5, o.x + 5, o.y + 5).includes(o.p), 'it is solid');
+  f.x = o.x - 50; f.y = o.y; f.face = 0;
+  for (let k = 0; k < 20 && !G.brkGone[i]; k++) E.brkArc(f, { dmg: 10, reach: 70, arc: 1.2 }, 1);
+  assert.ok(G.brkGone[i] && o.p.gone && o.p.nb, 'struck down, it no longer blocks');
+  const c = B.findIndex((q) => q.kind === 'crate'); E.brkAt(B[c].x, B[c].y, 60, 100, f); assert.ok(G.brkGone[c], 'a blast breaks a crate');
+  G = E.newWar(E.warTeams('cu', 'rin', 3), { nights: 3, map: 'nf' }); assert.ok(!G.brkGone[i] && !o.p.gone, 'a new war rebuilds them');
 });

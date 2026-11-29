@@ -200,7 +200,7 @@ function turnToward(f, ang, rate, dt) {
   f.face += clamp(d, -m, m);
 }
 function meleeCheck(f, a, mult) {
-  hitMobsArc(f, a, mult); hitCivsArc(f, a);
+  hitMobsArc(f, a, mult); hitCivsArc(f, a); brkArc(f, a, mult);
   var o = f.foe;
   var rmul = f.def.hiddenReach ? (f.veilT > 0 ? f.A.skill.reachMul : f.def.hiddenReach) : 1;
   var res = 'miss', es = enemiesOf(f);
@@ -391,7 +391,7 @@ function stepF(f, dt) {
       while (f.pulseN < a.pulses && f.pulseT >= (f.pulseN + 1) * a.interval) {
         f.pulseN++; var last = f.pulseN === a.pulses;
         var sw = { dmg: a.dmg * (last ? 1.8 : 1), reach: a.reach, arc: a.arc, stag: last ? 0.9 : 0.28, power: last ? 3 : 1, hs: last ? 0.1 : 0.035, unblock: a.unblock, noParry: a.unblock, key: a.key };
-        hitMobsArc(f, sw, 1); hitCivsArc(f, sw);
+        hitMobsArc(f, sw, 1); hitCivsArc(f, sw); brkArc(f, sw, 1);
         enemiesOf(f).forEach(function (e) { if (dist(f, e) <= sw.reach + FR && Math.abs(angDiff(f.face, angTo(f, e))) <= sw.arc) { var hr = hurt(f, e, sw, 1); if (last && (hr === 'hit' || hr === 'gbreak')) { var ka = angTo(f, e); e.kx = Math.cos(ka) * 420; e.ky = Math.sin(ka) * 420; } } });
         FX.shake(last ? 12 : 4); FX.snd('nine', f, f.pulseN); FX.fx(last ? 'nineLast' : 'nineSwing', f.x, f.y, f);
       }
@@ -448,7 +448,7 @@ function stepF(f, dt) {
   var dec = Math.exp(-9 * dt); f.kx *= dec; f.ky *= dec;
 }
 function explode(p) {
-  var e = p.a.explode; p.exploded = true; hitMobsAt(p.x, p.y, e.r, e.dmg, p.owner.team); hitCivsAt(p.x, p.y, e.r, p.owner);
+  var e = p.a.explode; p.exploded = true; hitMobsAt(p.x, p.y, e.r, e.dmg, p.owner.team); hitCivsAt(p.x, p.y, e.r, p.owner); brkAt(p.x, p.y, e.r, e.dmg, p.owner);
   FX.fx('explode', p.x, p.y, { def: p.owner.def, r: e.r, big: e.big }); FX.snd(e.big ? 'boomBig' : 'boom', { x: p.x, y: p.y, idx: -1 }); FX.shake(e.big ? 16 : 9);
   enemiesOf(p.owner).forEach(function (o) { if (Math.hypot(o.x - p.x, o.y - p.y) <= e.r + FR) { var r = hurt(p.owner, o, { dmg: e.dmg, stag: e.stag || 0.7, power: e.big ? 3 : 2, gb: true, unblock: !!e.unblock, noParry: true, arc: 0, key: p.a.key, kind: 'blast', spell: true, hs: 0.08 }, p.mult, { x: p.x, y: p.y }); if (r === 'hit') { var an = Math.atan2(o.y - p.y, o.x - p.x); o.kx = Math.cos(an) * 300; o.ky = Math.sin(an) * 300; } } });
 }
@@ -461,7 +461,7 @@ function stepProj(dt) {
     var es = enemiesOf(p.owner), tgt = p.owner.foe;
     if (p.trav > p.range || p.x < 0 || p.y < 0 || p.x > W || p.y > H) p.dead = true;
     if (RECTS.length && !p.owner.inM) { var RQ = rectsIn(sx, sy, p.x, p.y); for (var rq = 0; rq < RQ.length; rq++) if (!RQ[rq].nb && segRect(sx, sy, p.x, p.y, RQ[rq], 0)) { p.dead = true; p.wall = true; FX.spark(p.x, p.y, '#8aa0b2', 4); break; } }
-    var PL = p.owner.inM ? [] : pillarsIn(sx, sy, p.x, p.y); for (var k = 0; k < PL.length && !p.dead; k++) { var pl = PL[k]; if (!pl.nb && Math.hypot(p.x - pl.x, p.y - pl.y) < pl.r) { p.dead = true; p.wall = true; FX.spark(p.x, p.y, '#8aa0b2', 4); } }
+    var PL = p.owner.inM ? [] : pillarsIn(sx, sy, p.x, p.y); for (var k = 0; k < PL.length && !p.dead; k++) { var pl = PL[k]; if (!pl.nb && Math.hypot(p.x - pl.x, p.y - pl.y) < pl.r) { if (pl.brk !== undefined) brkHit(pl.brk, p.a.dmg * (p.mult || 1) * p.owner.def.dmg, p.owner); p.dead = !p.a.beam && !p.a.wave; p.wall = p.dead; FX.spark(p.x, p.y, '#8aa0b2', 4); } }
     for (var wi = 0; wi < es.length && !p.dead; wi++) { var we = es[wi]; if ((!p.a.wave || p.a.beam || p.a.key === 'np') && !p.a.strip && we.wallT > 0 && dist(p, we) < 190) { p.dead = true; FX.spark(p.x, p.y, '#ffd36b', 8); if (p.a.key === 'np') { FX.text(we, 'NP BLOCKED'); FX.fx('wallBlock', p.x, p.y, we); } } }
     if (!p.dead && G.civ && G.civ.length && p.x < (MAP.cityW || 0) && hitCivsAt(p.x, p.y, p.a.rad || 6, p.owner)) p.dead = !p.a.beam && !p.a.wave;
     if (!p.dead && G.mobs && G.mobs.length && hitMobsAt(p.x, p.y, p.a.rad || 6, p.a.dmg * (p.mult || 1) * p.owner.def.dmg, p.owner.team)) p.dead = !p.a.beam && !p.a.wave;
@@ -509,7 +509,7 @@ function separate() {
   G.f.forEach(function (f) {
     if (f.inM && G.marble) { var mdx = f.x - G.marble.cx, mdy = f.y - G.marble.cy, md = Math.hypot(mdx, mdy), mr = G.marble.R - FR; if (md > mr) { f.x = G.marble.cx + mdx / md * mr; f.y = G.marble.cy + mdy / md * mr; } f.x = clamp(f.x, FR, W - FR); f.y = clamp(f.y, FR, H - FR); return; }
     if (RECTS.length) rectsIn(f.x - 60, f.y - 60, f.x + 60, f.y + 60).forEach(function (r) { pushOutRect(f, r, FR); });
-    pillarsIn(f.x - 60, f.y - 60, f.x + 60, f.y + 60).forEach(function (p) { var dx = f.x - p.x, dy = f.y - p.y, dd = Math.hypot(dx, dy), m = p.r + FR; if (dd < m) { if (dd < 0.001) { dx = 1; dy = 0; dd = 1; } f.x = p.x + dx / dd * m; f.y = p.y + dy / dd * m; } });
+    pillarsIn(f.x - 60, f.y - 60, f.x + 60, f.y + 60).forEach(function (p) { if (p.gone) return; var dx = f.x - p.x, dy = f.y - p.y, dd = Math.hypot(dx, dy), m = p.r + FR; if (dd < m) { if (dd < 0.001) { dx = 1; dy = 0; dd = 1; } f.x = p.x + dx / dd * m; f.y = p.y + dy / dd * m; } });
     f.x = clamp(f.x, FR, W - FR); f.y = clamp(f.y, FR, H - FR);
   });
 }

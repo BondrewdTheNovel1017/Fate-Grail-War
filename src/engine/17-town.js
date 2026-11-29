@@ -196,7 +196,7 @@ var TW_SITE = {
       { x: 50, y: 75, w: 330, h: 160, roof: 'kawara', door: true, name: 'main house' },
       { x: 20, y: 175, w: 80, h: 40, roof: 'kawara', rs: 'gable', name: 'entrance' },
       { x: -185, y: 70, w: 138, h: 150, roof: 'kawara', rs: 'gable', name: 'west wing' },
-      { x: -330, y: -20, w: 140, h: 100, roof: 'kawara', rs: 'gable', name: 'annex' },
+      // (owner, Nov 29: the annex on the right came out, so there is room to walk round the estate)
       { x: 227, y: 20, w: 22, h: 20, roof: 'corridor', name: 'corridor' },
       { x: 280, y: -50, w: 100, h: 110, roof: 'kawara', name: 'back wing' },
       { x: -60, y: -212, w: 230, h: 90, roof: 'dojo', name: 'dojo' },

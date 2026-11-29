@@ -85,7 +85,7 @@ function newWar(teamsIn, opts) {
     var order = (ti === 0 && opts.playAs === 'master') ? [ms, sv] : [sv, ms];
     order.forEach(function (f) { f.idx = G.f.length; G.f.push(f); G.ai.push(null); });
   });
-  G.homes = homes; G.plotOrder = homes ? PLOT_ORDER : null; initClock(opts); if (G.clock) initPacts(); if (MAP.cityW && !G.quick) initFields(); if (G.clock) initBoard();
+  G.homes = homes; G.plotOrder = homes ? PLOT_ORDER : null; initClock(opts); brkReset(); if (G.clock) initPacts(); if (MAP.cityW && !G.quick) initFields(); if (G.clock) initBoard();
   G.f.forEach(pickTarget);
   return G;
 }

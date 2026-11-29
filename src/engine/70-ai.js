@@ -30,7 +30,7 @@ function steer(f, tx, ty) {
   var dx = tx - f.x, dy = ty - f.y, L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
   var ox = dx, oy = dy, PL = f.inM ? [] : pillarsIn(f.x - 260, f.y - 260, f.x + 260, f.y + 260);
   for (var i = 0; i < PL.length; i++) {
-    var p = PL[i], px = p.x - f.x, py = p.y - f.y, pr = px * ox + py * oy;
+    var p = PL[i]; if (p.gone) continue; var px = p.x - f.x, py = p.y - f.y, pr = px * ox + py * oy;
     if (pr < 0 || pr > Math.min(L, 230)) continue;
     var perp = px * (-oy) + py * ox, need = p.r + FR + 22;
     if (Math.abs(perp) < need) { var s = perp > 0 ? 1 : -1, k = 1.6 * (1.2 - Math.abs(perp) / need); dx += oy * s * k; dy += -ox * s * k; }
