@@ -42,79 +42,146 @@ function rjStrike(f, k) {
   if (k === 'branch') for (var j = 0; j < 14; j++) { var an = f.face + (Math.random() - 0.5) * 1.2, sp = 150 + Math.random() * 250; parts.push({ x: x, y: y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t: 0, life: 0.7, col: Math.random() < 0.5 ? '#4f8a3f' : '#ffd36b' }); }
   if (k === 'sword') { FX.spark(x, y, '#cfd8de', 10); }
 }
-/* the retinue */
-function rjFigure(g, x, y, face, a, kind, raise, f) {
-  var c = Math.cos(face), s = Math.sin(face);
+/* ---- the beams: every Excalibur, his and his retinue's, is a column of gold light from the weapon to its head, not a ball ----
+   Each shot gets its own effect the first time it is drawn: the beam grows from the weapon with the shot, waves at its edges,
+   carries streaks of light outward along a white core and ends in a tapered point; when the shot ends it holds its length a
+   moment and fades. The King's last beam is wider, the retinue's are fringed in crimson. */
+function rjBeam(g, x0, y0, x1, y1, w, env, tt, np, king) {
+  var L = Math.hypot(x1 - x0, y1 - y0); if (L < 4 || env <= 0) return; var an = Math.atan2(y1 - y0, x1 - x0);
+  g.save(); g.translate(x0, y0); g.rotate(an); g.globalCompositeOperation = 'lighter';
+  var hw = w * (0.85 + 0.15 * Math.sin(tt * 55)); // a quick shimmer in width
+  // the haze round it
+  var hz = g.createLinearGradient(0, -hw * 1.6, 0, hw * 1.6), hc = np ? '235,90,50' : '255,180,60';
+  hz.addColorStop(0, 'rgba(' + hc + ',0)'); hz.addColorStop(0.5, 'rgba(' + hc + ',' + 0.28 * env + ')'); hz.addColorStop(1, 'rgba(' + hc + ',0)');
+  g.fillStyle = hz; g.beginPath(); g.moveTo(0, 0); g.lineTo(18, -hw * 1.6); g.lineTo(L - 30, -hw * 1.4); g.lineTo(L + 30, 0); g.lineTo(L - 30, hw * 1.4); g.lineTo(18, hw * 1.6); g.closePath(); g.fill();
+  // the body, its edges rippling
+  var body = g.createLinearGradient(0, -hw, 0, hw);
+  body.addColorStop(0, 'rgba(255,160,40,0)'); body.addColorStop(0.2, 'rgba(255,190,70,' + 0.75 * env + ')'); body.addColorStop(0.4, 'rgba(255,232,150,' + 0.95 * env + ')');
+  body.addColorStop(0.5, 'rgba(255,255,240,' + env + ')'); body.addColorStop(0.6, 'rgba(255,232,150,' + 0.95 * env + ')'); body.addColorStop(0.8, 'rgba(255,190,70,' + 0.75 * env + ')'); body.addColorStop(1, 'rgba(255,160,40,0)');
+  g.fillStyle = body; g.beginPath(); var st = 14, n = Math.max(2, Math.ceil(L / st)), x, y, taper;
+  for (var i = 0; i <= n; i++) { x = Math.min(L, i * st); taper = Math.min(1, 0.35 + x / 40) * Math.min(1, (L + 12 - x) / 60); y = -hw * 0.5 * taper * (1 + 0.1 * Math.sin(x * 0.07 - tt * 42)); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+  g.lineTo(L + 26, 0);
+  for (i = n; i >= 0; i--) { x = Math.min(L, i * st); taper = Math.min(1, 0.35 + x / 40) * Math.min(1, (L + 12 - x) / 60); y = hw * 0.5 * taper * (1 + 0.1 * Math.sin(x * 0.07 + tt * 37 + 1.3)); g.lineTo(x, y); }
+  g.closePath(); g.fill();
+  // the white core and the streaks running out along it
+  g.strokeStyle = 'rgba(255,255,250,' + env + ')'; g.lineWidth = Math.max(1.5, hw * 0.16); g.lineCap = 'round'; g.beginPath(); g.moveTo(6, 0); g.lineTo(L + 10, 0); g.stroke();
+  g.lineWidth = 1.4; for (var k = 0; k < 16; k++) { var sx = (tt * 2600 + k * 97) % Math.max(40, L), sy = Math.sin(k * 3.7 + tt * 6) * hw * 0.32; g.strokeStyle = 'rgba(255,248,215,' + 0.75 * env + ')'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(Math.min(L, sx + 26 + (k % 3) * 8), sy); g.stroke(); }
+  if (np) { g.strokeStyle = 'rgba(210,40,30,' + 0.45 * env + ')'; g.lineWidth = 2; g.beginPath(); g.moveTo(20, -hw * 0.62); g.lineTo(L - 20, -hw * 0.55); g.moveTo(20, hw * 0.62); g.lineTo(L - 20, hw * 0.55); g.stroke(); }
+  // the point: a long, narrow flare, with thin rays thrown forward
+  var fl = g.createRadialGradient(L, 0, 0, L, 0, hw * 1.2); fl.addColorStop(0, 'rgba(255,255,245,' + env + ')'); fl.addColorStop(1, 'rgba(255,200,90,0)');
+  g.fillStyle = fl; g.save(); g.translate(L, 0); g.scale(2.2, 0.55); g.beginPath(); g.arc(0, 0, hw * 1.2, 0, 6.283); g.fill(); g.restore();
+  g.strokeStyle = 'rgba(255,240,190,' + 0.7 * env + ')'; g.lineWidth = 1.2; for (var r = -1; r <= 1; r++) { g.beginPath(); g.moveTo(L, 0); g.lineTo(L + 40 + 20 * Math.abs(Math.sin(tt * 30 + r)), r * hw * 0.35); g.stroke(); }
+  // at the weapon: a thin cross of light, never a ball
+  g.strokeStyle = 'rgba(255,250,225,' + 0.85 * env + ')'; g.lineWidth = 2; g.beginPath(); g.moveTo(-16, 0); g.lineTo(28, 0); g.moveTo(4, -hw * (king ? 1.1 : 0.8)); g.lineTo(4, hw * (king ? 1.1 : 0.8)); g.stroke();
+  g.restore();
+}
+function rjTrack(p) {
+  var a0 = Math.atan2(p.vy, p.vx), x0 = p.x - Math.cos(a0) * p.trav, y0 = p.y - Math.sin(a0) * p.trav, np = p.a.key === 'np', king = !!p.a.king;
+  var w = 70 * (p.a.bw || 0.45), born = G.time, gone = 0, hx = p.x, hy = p.y;
+  vfx(3, function (g, q, tt) {
+    if (!gone && (p.dead || G.proj.indexOf(p) < 0)) gone = tt; if (!gone) { hx = p.x; hy = p.y; }
+    var env = Math.min(1, tt / 0.06) * (gone ? Math.max(0, 1 - (tt - gone) / 0.4) : 1); if (env <= 0) return;
+    rjBeam(g, x0, y0, hx, hy, w * (gone ? 1 - (tt - gone) * 0.8 : 1), env, tt, np, king);
+    if (!gone && Math.random() < 0.6) { var u = Math.random(); parts.push({ x: x0 + (hx - x0) * u, y: y0 + (hy - y0) * u, vx: (Math.random() - 0.5) * 80, vy: (Math.random() - 0.5) * 80, t: 0, life: 0.45, col: Math.random() < 0.5 ? '#ffe9a8' : '#ffc24a' }); }
+  });
+}
+var drawProjXRJ0 = drawProjX;
+drawProjX = function (g, p, a) {
+  if (!p.a.excal) return drawProjXRJ0.apply(this, arguments);
+  if (!p._rj) { p._rj = 1; rjTrack(p); } return true; // drawn by its own effect, above everything
+};
+/* ---- the retinue: three knights out of his shadow who walk with him a beat behind, like men following their king ---- */
+RJ.ret = null;
+function rjFigure(g, x, y, face, a, kind, raise, bob, sway, fired) {
   g.save(); g.globalAlpha = a;
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x + 3, y + 5, 20, 13, 0, 0, 6.283); g.fill();
-  g.translate(x, y); g.rotate(face); g.scale(1.3, 1.3);
-  // body: a dark mantle over mail, a great helm with a gold rim
-  g.fillStyle = '#1c1410'; g.strokeStyle = 'rgba(' + RJ.gold + ',' + (0.5 + 0.45 * raise) + ')'; g.lineWidth = 1.4;
-  g.beginPath(); g.ellipse(-2, 0, 12, 18, 0, 0, 6.283); g.fill(); g.stroke();
-  g.fillStyle = '#4a1612'; g.beginPath(); g.ellipse(-6, 0, 7, 15, 0, 0, 6.283); g.fill(); // the red mantle's fall
-  g.fillStyle = '#3a3a40'; g.beginPath(); g.arc(1, 0, 8.5, 0, 6.283); g.fill(); g.stroke();
-  g.strokeStyle = 'rgba(' + RJ.gold + ',.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(9, 0); g.lineTo(3, 0); g.moveTo(5, -5); g.lineTo(5, 5); g.stroke(); // the cross on the helm
-  g.fillStyle = '#26201c'; g.beginPath(); g.arc(7, -12, 3.5, 0, 6.283); g.arc(7, 12, 3.5, 0, 6.283); g.fill(); // hands
-  if (kind === 'pierre') { // the crossbow held forward
-    g.strokeStyle = '#3b2a1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(6, 4); g.lineTo(34, 4); g.stroke();
-    g.strokeStyle = '#6b5a44'; g.lineWidth = 2; g.beginPath(); g.moveTo(30, -10); g.quadraticCurveTo(26, 4, 30, 18); g.stroke();
-    g.strokeStyle = 'rgba(220,220,220,.6)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(30, -10); g.lineTo(18, 4); g.lineTo(30, 18); g.stroke();
-    if (raise > 0) rjGlow(g, 6, 4, 40, 4, 2 + 3 * raise, raise);
-  } else if (kind === 'shield') { // a kite shield at the back, a short sword
-    g.fillStyle = '#e8e2d2'; g.strokeStyle = '#2a2420'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(16, -14); g.lineTo(20, 0); g.lineTo(16, 14); g.lineTo(10, 0); g.closePath(); g.fill(); g.stroke();
-    g.strokeStyle = '#b8262a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(15, -11); g.lineTo(15, 11); g.moveTo(11, 0); g.lineTo(19, 0); g.stroke();
-    if (raise > 0) rjGlow(g, 0, -12, 30, -12, 2 + 3 * raise, raise);
-  } else { // the standard: a pole and a red banner with gold lions
-    g.strokeStyle = '#4a3420'; g.lineWidth = 3; g.beginPath(); g.moveTo(-2, 10); g.lineTo(36, 10); g.stroke();
-    var wv = Math.sin(G.time * 6) * 3; g.fillStyle = '#a8202a'; g.beginPath(); g.moveTo(34, 10); g.lineTo(36 + wv * 0.4, 34); g.lineTo(14 + wv, 36); g.lineTo(12, 12); g.closePath(); g.fill();
-    g.fillStyle = '#f2c14e'; for (var i = 0; i < 3; i++) { g.beginPath(); g.ellipse(24 + wv * 0.6 * (i / 3), 17 + i * 6, 6, 2, 0, 0, 6.283); g.fill(); }
-    if (raise > 0) rjGlow(g, -2, 10, 40, 10, 2 + 3 * raise, raise);
+  // shadow and the smoke they rose from
+  g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.ellipse(x + 4, y + 6, 22, 15, 0, 0, 6.283); g.fill();
+  var sm = g.createRadialGradient(x, y, 4, x, y, 34); sm.addColorStop(0, 'rgba(12,6,4,.55)'); sm.addColorStop(1, 'rgba(12,6,4,0)'); g.fillStyle = sm; g.beginPath(); g.arc(x, y, 34, 0, 6.283); g.fill();
+  g.translate(x, y); g.rotate(face + sway); g.scale(1.25, 1.25);
+  var rim = 'rgba(' + RJ.gold + ',' + (0.45 + 0.2 * Math.sin(G.time * 7 + x) + 0.35 * raise) + ')';
+  // the cloak, trailing and swinging as he walks
+  var cs = Math.sin(G.time * 5 + x * 0.01) * 2 + bob * 3;
+  g.fillStyle = '#3a0f0c'; g.strokeStyle = '#1a0606'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(-2, -13); g.quadraticCurveTo(-26, -12 + cs, -30, cs * 0.5); g.quadraticCurveTo(-26, 12 + cs, -2, 13); g.closePath(); g.fill(); g.stroke();
+  // mail, then the white surcoat with its red cross
+  g.fillStyle = '#2c2a2e'; g.beginPath(); g.ellipse(0, 0, 9, 15, 0, 0, 6.283); g.fill(); g.strokeStyle = rim; g.lineWidth = 1.3; g.stroke();
+  g.fillStyle = '#d6cfbf'; g.beginPath(); g.ellipse(-1, 0, 6.5, 9.5, 0, 0, 6.283); g.fill();
+  g.strokeStyle = '#a3201f'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(-6, 0); g.lineTo(4, 0); g.moveTo(-1, -6); g.lineTo(-1, 6); g.stroke();
+  // pauldrons
+  [-1, 1].forEach(function (sd) { var pg = g.createRadialGradient(-1, sd * 13 - 2, 1, 0, sd * 13, 6); pg.addColorStop(0, '#9aa0aa'); pg.addColorStop(1, '#43464e'); g.fillStyle = pg; g.beginPath(); g.arc(0, sd * 13, 5.5, 0, 6.283); g.fill(); g.strokeStyle = rim; g.lineWidth = 1; g.stroke(); });
+  // the great helm seen from above, a ridge and the eye slit at the front
+  var hg = g.createRadialGradient(-1, -3, 1, 1, 0, 8); hg.addColorStop(0, '#b8bec8'); hg.addColorStop(1, '#4a4e56'); g.fillStyle = hg; g.beginPath(); g.arc(1, 0, 7.5, 0, 6.283); g.fill(); g.strokeStyle = rim; g.lineWidth = 1.2; g.stroke();
+  g.strokeStyle = 'rgba(30,30,36,.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-5, 0); g.lineTo(8, 0); g.stroke(); g.strokeStyle = '#0c0c10'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(7.2, -3.5); g.lineTo(7.2, 3.5); g.stroke();
+  var rc = fired ? Math.max(0, 1 - fired / 0.25) * 4 : 0; // recoil when he looses
+  if (kind === 'pierre') { // the crossbow, held to the shoulder
+    g.translate(-rc, 0);
+    g.strokeStyle = '#4a321c'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(2, 6); g.lineTo(30, 6); g.stroke();
+    g.strokeStyle = '#7a6448'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(25, -9); g.quadraticCurveTo(31, 6, 25, 21); g.stroke();
+    g.strokeStyle = 'rgba(225,225,215,.75)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(25, -9); g.lineTo(fired && fired < 0.6 ? 24 : 15, 6); g.lineTo(25, 21); g.stroke();
+    if (!fired || fired > 0.6) { g.strokeStyle = '#cfc8b6'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(14, 6); g.lineTo(34, 6); g.stroke(); }
+    g.fillStyle = '#26201c'; g.beginPath(); g.arc(9, 6, 3.2, 0, 6.283); g.arc(20, 7, 3, 0, 6.283); g.fill();
+    if (raise > 0) rjGlow(g, 2, 6, 36, 6, 2 + 3 * raise, raise);
+  } else if (kind === 'shield') { // the kite shield before him, a sword low at his side
+    g.fillStyle = '#26201c'; g.beginPath(); g.arc(6, -10, 3.2, 0, 6.283); g.arc(7, 11, 3.2, 0, 6.283); g.fill();
+    g.strokeStyle = '#b8bcc4'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(7, 11); g.lineTo(30, 15); g.stroke(); g.strokeStyle = '#8a6a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(8, 7); g.lineTo(8, 15); g.stroke();
+    var sg = g.createLinearGradient(10, -18, 22, 6); sg.addColorStop(0, '#f2ede0'); sg.addColorStop(1, '#bdb6a6');
+    g.fillStyle = sg; g.strokeStyle = '#2a2420'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(12, -19); g.quadraticCurveTo(20, -14, 21, -3); g.lineTo(14, 9); g.quadraticCurveTo(9, -4, 12, -19); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#b02522'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(15, -15); g.lineTo(16, 4); g.moveTo(11, -6); g.lineTo(20, -6); g.stroke();
+    if (raise > 0) rjGlow(g, 7, 11, 34, 15, 2 + 3 * raise, raise);
+  } else { // the standard: a short pole, the red banner with gold lions streaming behind
+    g.fillStyle = '#26201c'; g.beginPath(); g.arc(7, 9, 3.2, 0, 6.283); g.fill();
+    g.strokeStyle = '#5a3e22'; g.lineWidth = 3; g.beginPath(); g.moveTo(2, 8); g.lineTo(18, 13); g.stroke(); g.fillStyle = '#e8c25a'; g.beginPath(); g.arc(18.5, 13, 2.4, 0, 6.283); g.fill();
+    var wv = Math.sin(G.time * 7) * 3, wv2 = Math.sin(G.time * 7 + 1.4) * 3;
+    g.fillStyle = '#a01c24'; g.strokeStyle = '#5a0c10'; g.lineWidth = 1; g.beginPath(); g.moveTo(17, 11); g.quadraticCurveTo(2, 14 + wv, -16, 12 + wv2); g.lineTo(-18, 26 + wv2); g.quadraticCurveTo(0, 28 + wv, 16, 24); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#f2c14e'; for (var i = 0; i < 3; i++) { var lx = 8 - i * 9, ly = 17 + (i === 1 ? wv : wv2) * 0.5; g.beginPath(); g.ellipse(lx, ly, 3.4, 1.6, 0, 0, 6.283); g.fill(); g.beginPath(); g.arc(lx + 3.4, ly - 1, 1.3, 0, 6.283); g.fill(); g.fillRect(lx - 5, ly - 0.4, 2, 0.8); }
+    if (raise > 0) rjGlow(g, 2, 8, 34, 13, 2 + 3 * raise, raise);
   }
+  if (fired && fired < 0.25) { g.globalCompositeOperation = 'lighter'; var fa = 1 - fired / 0.25; g.fillStyle = 'rgba(255,240,190,' + fa + ')'; g.save(); g.translate(34, 8); g.scale(2.4, 0.6); g.beginPath(); g.arc(0, 0, 8, 0, 6.283); g.fill(); g.restore(); }
   g.restore();
 }
 var drawGroundFxRJ0 = drawGroundFx;
 drawGroundFx = function (g) {
-  var R = G && G.rounds; if (R && R.f && visL(R.f)) { var f = R.f, a = Math.min(1, R.t / 0.5) * (R.fired ? Math.max(0, 1 - (R.t - R.dur) / (RICH.raise + 0.3)) * 0.5 + 0.5 : 1);
-    var gr = g.createRadialGradient(f.x, f.y, 10, f.x, f.y, 110); gr.addColorStop(0, 'rgba(0,0,0,' + 0.55 * a + ')'); gr.addColorStop(0.7, 'rgba(20,6,0,' + 0.3 * a + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(f.x, f.y, 110, 0, 6.283); g.fill();
-    g.save(); g.strokeStyle = 'rgba(' + RJ.gold + ',' + 0.35 * a + ')'; g.lineWidth = 1.5; g.setLineDash([6, 8]); g.beginPath(); g.arc(f.x, f.y, 96, G.time * 0.6, G.time * 0.6 + 6.283); g.stroke(); g.setLineDash([]); g.restore();
+  var R = G && G.rounds; if (R && R.f && visL(R.f)) { var f = R.f, a = Math.min(1, R.t / 0.5);
+    var gr = g.createRadialGradient(f.x, f.y, 10, f.x, f.y, 90); gr.addColorStop(0, 'rgba(0,0,0,' + 0.5 * a + ')'); gr.addColorStop(0.7, 'rgba(20,6,0,' + 0.25 * a + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(f.x, f.y, 90, 0, 6.283); g.fill();
   }
   return drawGroundFxRJ0.apply(this, arguments);
 };
 var drawFighterFxRJ0 = drawFighterFx;
 drawFighterFx = function (g, f) {
   drawFighterFxRJ0.apply(this, arguments);
-  var R = G && G.rounds; if (!R || R.f !== f || f.st === 'dead' || !visL(f)) return;
-  var rise = Math.min(1, R.t / 0.5), raise = R.fired ? Math.min(1, (R.t - R.dur) / RICH.raise) : 0, o = f.foe;
-  ['pierre', 'shield', 'banner'].forEach(function (k, i) {
-    var p = retPos(f, k), face = k === 'shield' ? f.face + Math.PI : o && k === 'pierre' ? Math.atan2(o.y - p.y, o.x - p.x) : f.face;
-    if (raise > 0) face = o ? Math.atan2(o.y - p.y, o.x - p.x) : f.face;
-    rjFigure(g, p.x, p.y + (1 - rise) * 10, face, rise * 0.92, k, raise, f);
-    if (rise < 1 && Math.random() < 0.5) parts.push({ x: p.x + (Math.random() - 0.5) * 24, y: p.y + (Math.random() - 0.5) * 24, vx: 0, vy: -50, t: 0, life: 0.5, col: Math.random() < 0.6 ? '#120a06' : '#f2c14e' });
-  });
-  if (raise > 0) { var h = locOf(f, 22, 12); rjGlow(g, h.x, h.y, h.x + Math.cos(f.face) * 70, h.y + Math.sin(f.face) * 70, 2 + 4 * raise, raise); }
-};
-// gold beams: his Excaliburs and the retinue's volley
-var drawProjXRJ0 = drawProjX;
-drawProjX = function (g, p, a) {
-  if (!p.a.excal) return drawProjXRJ0.apply(this, arguments);
-  var lamp = p.a.obj === 'lamp', br = p.a.obj === 'branch', L = lamp ? 260 : br ? 120 : 190, bs = p.a.bw || 0.45;
-  g.save(); g.translate(p.x, p.y); g.rotate(a); g.globalCompositeOperation = 'lighter';
-  var gr = g.createLinearGradient(-L, 0, 0, 0); gr.addColorStop(0, 'rgba(' + RJ.gold + ',0)'); gr.addColorStop(0.7, 'rgba(' + RJ.gold + ',.7)'); gr.addColorStop(1, 'rgba(' + RJ.pale + ',1)');
-  g.fillStyle = gr;
-  if (br) { g.beginPath(); g.moveTo(-L, -34 * bs); g.quadraticCurveTo(6, -40 * bs, 14, 0); g.quadraticCurveTo(6, 40 * bs, -L, 34 * bs); g.quadraticCurveTo(-L * 0.4, 0, -L, -34 * bs); g.fill(); }
-  else { g.fillRect(-L, -26 * bs, L, 52 * bs); g.fillStyle = 'rgba(255,255,245,.9)'; g.fillRect(-L * 0.6, -8 * bs, L * 0.6, 16 * bs); }
-  g.beginPath(); g.arc(0, 0, 30 * bs + 6, 0, 6.283); g.fillStyle = 'rgba(' + RJ.pale + ',.5)'; g.fill();
-  if (p.a.key === 'np') { g.strokeStyle = 'rgba(200,40,30,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-L, -30 * bs); g.lineTo(0, -30 * bs); g.moveTo(-L, 30 * bs); g.lineTo(0, 30 * bs); g.stroke(); }
-  g.restore(); return true;
+  var R = G && G.rounds, S = RJ.ret, now = performance.now();
+  if (R && R.f === f && f.st !== 'dead') {
+    if (!S || S.idx !== f.idx || R.t < S.lastT - 0.05 || S.end) S = RJ.ret = { idx: f.idx, pos: {}, last: now, lastT: R.t, end: 0, fire: {} };
+    var dt = Math.min(0.1, (now - S.last) / 1000); S.last = now; S.lastT = R.t;
+    var rise = Math.min(1, R.t / 0.6), raise = R.fired ? Math.min(1, (R.t - R.dur) / RICH.raise) : 0, o = f.foe, k0 = 1 - Math.exp(-dt / 0.28);
+    ['pierre', 'shield', 'banner'].forEach(function (k) {
+      var tp = retPos(f, k), P = S.pos[k];
+      if (!P) P = S.pos[k] = { x: f.x, y: f.y, a: f.face, ph: Math.random() * 6, sp: 0 }; // they rise out of his shadow and step out to their places
+      var ox = P.x, oy = P.y; P.x += (tp.x - P.x) * k0; P.y += (tp.y - P.y) * k0;
+      var v = Math.hypot(P.x - ox, P.y - oy) / Math.max(dt, 0.001); P.sp += (v - P.sp) * 0.2; P.ph += dt * (4 + P.sp * 0.04);
+      var want = raise > 0 || (k === 'pierre' && o) ? (o ? Math.atan2(o.y - P.y, o.x - P.x) : f.face) : k === 'shield' ? f.face + Math.PI : (P.sp > 40 ? Math.atan2(P.y - oy, P.x - ox) : f.face);
+      P.a += angDiff(P.a, want) * (1 - Math.exp(-dt / 0.18));
+      var walk = Math.min(1, P.sp / 160), bob = Math.sin(P.ph * 2) * walk, sway = Math.sin(P.ph) * 0.09 * walk;
+      var fired = S.fire[k] ? (now - S.fire[k]) / 1000 : 0;
+      rjFigure(g, P.x, P.y + bob * 1.5, P.a, rise * 0.94, k, raise, bob, sway, fired);
+      if (rise < 1 && Math.random() < 0.6) parts.push({ x: P.x + (Math.random() - 0.5) * 26, y: P.y + (Math.random() - 0.5) * 26, vx: 0, vy: -55, t: 0, life: 0.5, col: Math.random() < 0.65 ? '#120a06' : '#f2c14e' });
+    });
+    if (raise > 0) { var h = locOf(f, 22, 12); rjGlow(g, h.x, h.y, h.x + Math.cos(f.face) * 70, h.y + Math.sin(f.face) * 70, 2 + 4 * raise, raise); }
+  } else if (S && S.idx === f.idx) { // the retinue fades back into his shadow as gold motes
+    if (!S.end) S.end = now; var q = (now - S.end) / 700; if (q >= 1 || f.st === 'dead') { RJ.ret = null; return; }
+    ['pierre', 'shield', 'banner'].forEach(function (k) { var P = S.pos[k]; if (!P) return; P.x += (f.x - P.x) * 0.04; P.y += (f.y - P.y) * 0.04;
+      rjFigure(g, P.x, P.y, P.a, 0.94 * (1 - q), k, 1 - q, 0, 0, 0); if (Math.random() < 0.7) parts.push({ x: P.x + (Math.random() - 0.5) * 30, y: P.y + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 40, vy: -70, t: 0, life: 0.6, col: Math.random() < 0.6 ? '#f2c14e' : '#ffe9a8' }); });
+  }
 };
 var fxRJ0 = FX.fx;
 FX.fx = function (name, x, y, f) {
+  if (name === 'miniBeam' && f && f.def && f.def.id === 'richard') return; // his beams draw themselves (rjTrack)
+  if (name.indexOf('retFire_') === 0 && f) { var rk = name.slice(8); if (RJ.ret && RJ.ret.idx === f.idx && rk !== 'me') RJ.ret.fire[rk] = performance.now(); ringFx(x, y, 4, rk === 'me' ? 90 : 50, '#ffd36b', 0.35, rk === 'me' ? 6 : 3); if (rk === 'me') { rjRoar(f.x, f.y, f.face, true); flashFx('#ffd36b', 0.1, 0.2); } return fxRJ0.apply(this, arguments); }
   if (f && f.def && name.indexOf('excalR_') === 0) rjStrike(f, name.slice(7));
   else if (f && f.def && name.indexOf('excalTake_') === 0) { var k = name.slice(10); if (k !== 'sword') { FX.spark(f.x + Math.cos(f.face) * 30, f.y + Math.sin(f.face) * 30, k === 'lamp' ? '#9aa4ae' : '#6b5a3a', 10); FX.shake(3); } }
   else if (name === 'roundsRise' && f) { ringFx(f.x, f.y, 110, 20, '#2a1a10', 0.6, 10); ringFx(f.x, f.y, 10, 120, '#f2c14e', 0.6, 3, 0.25); puffFx(f.x, f.y, 26, '20,10,6', 90, 22, 1.1); FX.shake(6); }
-  else if (name === 'roundsRaise' && f) { ['pierre', 'shield', 'banner'].forEach(function (k) { var p = retPos(f, k); ringFx(p.x, p.y, 4, 40, '#ffd36b', 0.4, 3); }); }
-  else if (name === 'roundsFire' && f) { flashFx('#ffd36b', 0.12, 0.25); rjRoar(f.x, f.y, f.face, true); ringFx(f.x, f.y, 20, 180, '#ffd36b', 0.5, 8); burst(f.x, f.y, 30, '#ffe08a', 320, 0.6); }
+  else if (name === 'roundsRaise' && f) { ['pierre', 'shield', 'banner'].forEach(function (k) { var P = RJ.ret && RJ.ret.pos[k], p = P || retPos(f, k); ringFx(p.x, p.y, 4, 40, '#ffd36b', 0.4, 3); }); }
   else if ((name === 'shadowArrow' || name === 'retShield') && f && f.guardFx) {
     var G0 = f.guardFx, an = Math.atan2(G0.y - f.y, G0.x - f.x);
     if (name === 'shadowArrow') for (var i = 0; i < 3; i++) { var a0 = an + (i - 1) * 0.18, x0 = f.x + Math.cos(an) * 10, y0 = f.y + Math.sin(an) * 10; lineFx(x0, y0, x0 + Math.cos(a0) * 150, y0 + Math.sin(a0) * 150, '255,210,120', 0.3, 2); }

@@ -4,7 +4,7 @@
    The chronicle: the end screen tells the war as a timeline, gathered from the FX calls the engine already sends
    (kills via FX.chron, pacts, rescues, events, true names, the phases), so online guests build the same story. */
 var TN_TIPS = {
-  richard: 'His retinue rises from his shadow, then four Excaliburs at once: dodge sideways when they raise their weapons, and never try his back.',
+  richard: 'His retinue rises from his shadow, then four Excaliburs one after another: keep moving sideways once they raise their weapons, and never try his back.',
   leonidas: 'The Hot Gates deal no damage: back off and wait out the wall.',
   atalanta: 'Arrows fall on marked circles: step out of the marks.',
   heracles: 'Nine blows land around him: dodge away, never trade.',

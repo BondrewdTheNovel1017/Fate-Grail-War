@@ -6,7 +6,7 @@
    RICH.guardCd s. Rounds of Lionheart (NP, kind 'rounds', G.rounds): his retinue rises out of his shadow for RICH.dur s: Pierre
    Basile, the crossbowman who killed him, shoots at whoever he fights; a shieldbearer stops blows at his back; a standard-bearer
    keeps him from reeling. Then each of them raises a weapon, every one becomes Excalibur, and they loose together (RICH.volley). */
-var RICH = { roar: 340, reach: 120, broken: 0.5, guardCd: 30, behind: 1.9, bolt: { every: 0.75, dmg: 6 }, volley: { n: 4, spread: 0.05, dmg: 17 }, dur: { war: 7, arena: 5 }, raise: 0.55 };
+var RICH = { burstGap: 0.2, volleyGap: 0.2, roar: 340, reach: 120, broken: 0.5, guardCd: 30, behind: 1.9, bolt: { every: 0.75, dmg: 6 }, volley: { n: 4, spread: 0.05, dmg: 17 }, dur: { war: 7, arena: 5 }, raise: 0.55 };
 function richOf(f) { return f.def.id === 'richard' || f.def.excalAny; }
 // what is in reach: a street lamp, a tree, or nothing (his sword)
 function excalObject(f) {
@@ -24,7 +24,7 @@ function excalTables(A) {
     A.excal = {
       sword: base,
       lamp: Object.assign({}, base, { name: 'Excalibur (lamp post)', range: 1050, bw: 0.32, speed: 2700, dmg: base.dmg * 1.15, breakT: 0, wind: base.wind * 1.1, obj: 'lamp' }),
-      branch: Object.assign({}, base, { name: 'Excalibur (bough)', kind: 'volley', count: 3, spread: 0.2, range: 560, beam: false, wave: true, bw: 0.4, dmg: base.dmg * 0.5, kb: 140, breakT: 0, obj: 'branch' })
+      branch: Object.assign({}, base, { name: 'Excalibur (bough)', range: 620, wave: false, bw: 0.34, speed: 2400, dmg: base.dmg * 0.5, kb: 140, breakT: 0, obj: 'branch', burst: 3 })
     };
   }
   return A.excal;
@@ -47,6 +47,7 @@ strikeInit = function (f) {
     if (ob && ob.brk !== undefined && !G.brkGone[ob.brk]) brkHit(ob.brk, 9999, f); // the lamp post goes with the light
     FX.fx('excalR_' + (ob ? ob.kind : 'sword'), f.x, f.y, f); FX.snd('lionRoar', f);
     strikeInitR0.apply(this, arguments);
+    if (a.burst > 1) { G.rq = G.rq || []; for (var b = 1; b < a.burst; b++) G.rq.push({ f: f, a: a, at: G.time + b * RICH.burstGap, off: b === 1 ? 0.11 : -0.11, k: 'branch' }); }
     if (f.brokenT > 0) f.brokenT = RICH.broken + (a.rec || 0) * 0.5; // the shattered blade reforms quickly
     return;
   }
@@ -74,13 +75,23 @@ function roundsTick(dt) {
       G.proj.push({ x: p.x, y: p.y, vx: Math.cos(an) * 1900, vy: Math.sin(an) * 1900, owner: f, a: f.A.rbolt, mult: 1, range: 900, trav: 0, dead: false }); FX.snd('xbow', f); }
     return;
   }
-  if (!R.fired && R.t >= R.dur) { R.fired = true; R.fireAt = R.t + RICH.raise; FX.fx('roundsRaise', f.x, f.y, f); FX.snd('roundsRaise', f); }
-  if (R.fired && R.t >= R.fireAt) {
-    var n = RICH.volley.n, tx = o ? o.x : f.x + Math.cos(f.face) * 500, ty = o ? o.y : f.y + Math.sin(f.face) * 500;
-    ['pierre', 'shield', 'banner', 'me'].forEach(function (k, i) { var p = k === 'me' ? { x: f.x, y: f.y } : retPos(f, k), an = Math.atan2(ty - p.y, tx - p.x) + (i - (n - 1) / 2) * RICH.volley.spread;
-      G.proj.push({ x: p.x + Math.cos(an) * 24, y: p.y + Math.sin(an) * 24, vx: Math.cos(an) * 2400, vy: Math.sin(an) * 2400, owner: f, a: f.A.rvolley, mult: 1, range: 1000, trav: 0, dead: false }); });
-    FX.fx('roundsFire', f.x, f.y, f); FX.snd('roundsFire', f); FX.shake(14); G.rounds = null;
+  if (!R.fired && R.t >= R.dur) { R.fired = true; R.vi = 0; R.fireAt = R.t + RICH.raise; FX.fx('roundsRaise', f.x, f.y, f); FX.snd('roundsRaise', f); }
+  // then they loose one after another: Pierre, the shieldbearer, the standard-bearer, and the King last
+  var order = ['pierre', 'shield', 'banner', 'me'];
+  while (R.fired && R.vi < order.length && R.t >= R.fireAt + R.vi * RICH.volleyGap) {
+    var k = order[R.vi], p = k === 'me' ? { x: f.x, y: f.y } : retPos(f, k), tx = o ? o.x : f.x + Math.cos(f.face) * 500, ty = o ? o.y : f.y + Math.sin(f.face) * 500, an = Math.atan2(ty - p.y, tx - p.x);
+    G.proj.push({ x: p.x + Math.cos(an) * 24, y: p.y + Math.sin(an) * 24, vx: Math.cos(an) * 2400, vy: Math.sin(an) * 2400, owner: f, a: k === 'me' ? f.A.rvolleyK : f.A.rvolley, mult: 1, range: 1000, trav: 0, dead: false });
+    FX.fx('retFire_' + k, p.x, p.y, f); FX.snd(k === 'me' ? 'roundsFire' : 'lionRoar', f); FX.shake(k === 'me' ? 14 : 6); R.vi++;
   }
+  if (R.fired && R.vi >= order.length && R.t >= R.fireAt + order.length * RICH.volleyGap + 0.3) G.rounds = null;
+}
+// the bough's later swings
+function richQTick() {
+  for (var i = G.rq.length - 1; i >= 0; i--) { var q = G.rq[i]; if (G.time < q.at) continue; G.rq.splice(i, 1); var f = q.f;
+    if (f.st === 'dead' || f.st === 'stag' || f.st === 'dodge') continue;
+    var o = f.foe && f.foe.st !== 'dead' && enemiesOf(f).indexOf(f.foe) >= 0 ? f.foe : null; if (o) f.face = angTo(f, o);
+    spawnProj(f, q.a, 1, f.face + q.off, 0); FX.fx('excalR_' + q.k, f.x, f.y, f); FX.snd('lionRoar', f); }
+  if (!G.rq.length) G.rq = null;
 }
 /* ---- the shadow's guard, the shield at his back and the banner that keeps him standing ---- */
 var hurtR0 = hurt;
