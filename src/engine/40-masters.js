@@ -93,8 +93,15 @@ MASTERS.bazett = MD({ id: 'bazett', name: 'Bazett Fraga McRemitz', type: 'Enforc
     heavy: { name: 'Reinforced hook', kind: 'melee', dmg: 13, reach: 84, arc: 1.0, wind: 0.42, max: 0.9, act: 0.1, rec: 0.55, lunge: 70, cost: 20, stag: 0.8, power: 2, gb: true },
     skill: { name: 'Ansuz', kind: 'melee', spell: true, dmg: 9, reach: 165, arc: 0.6, burn: { dps: 2, t: 2 }, stag: 0.9, power: 2, wind: 0.3, act: 0.08, rec: 0.4, cd: 9, cost: 14 },
     np: { name: 'Fragarach', sub: 'Answerer', kind: 'counter', fragarach: true, dur: 1.0, wind: 0.05, act: 0.05, rec: 0.4, dmg: 0, strike: 24, dash: 450, cost: 0, cd: 28, aiUse: 'answer' } });
+// Ayaka Sajyou (Fate/strange Fake), Richard's master: a Fledgling mage with a strangely deep well of mana, haunted by a girl in a red hood (78-ayaka)
+MASTERS.ayaka = MD({ id: 'ayaka', name: 'Ayaka Sajyou', type: 'Fledgling mage', col: '#e2c25a', hp: 95, spd: 215, guard: 0.35, ranged: true,
+    brief: 'A girl from Fuyuki who never wanted a war, haunted by a girl in a red hood. Her old witchcraft throws black feathers, her mana runs strangely deep, the apparition frightens off whoever closes on her once a night, and when she chooses to fight her resolve carries into her servant\u2019s blows.',
+    light: { name: 'Black Feather', kind: 'proj', speed: 1300, range: 540, dmg: 4, wind: 0.25, rec: 0.28, reach: 0, lunge: 0, cost: 9, shape: 'feather', size: 4, col: '#1c1622' },
+    heavy: { name: 'Feather Storm', kind: 'volley', count: 3, spread: 0.14, speed: 1200, range: 560, dmg: 5, wind: 0.45, max: 0.9, rec: 0.6, reach: 0, lunge: 0, cost: 20, shape: 'feather', size: 5, col: '#1c1622', stag: 0.4 },
+    skill: { name: 'Black Feathers', kind: 'volley', count: 5, spread: 0.11, speed: 1350, range: 600, dmg: 5, root: 0.7, wind: 0.3, act: 0.05, rec: 0.35, cd: 10, cost: 14, shape: 'feather', size: 5, col: '#1c1622', aiRange: [150, 560] },
+    np: { name: 'I\u2019ll Choose to Fight', short: 'Resolve', kind: 'resolve', wind: 0.25, act: 0.05, rec: 0.25, dmg: 0, cost: 0, cd: 26, aiUse: 'resolve' } });
 MASTERS.illya.A = build(MASTERS.illya); MASTERS.sakura.A = build(MASTERS.sakura); MASTERS.tokiomi.A = build(MASTERS.tokiomi); MASTERS.kuzuki.A = build(MASTERS.kuzuki); MASTERS.caren.A = build(MASTERS.caren); MASTERS.ryuunosuke.A = build(MASTERS.ryuunosuke);
-var MASTER_ORDER = ['rin', 'kiritsugu', 'shirou', 'kayneth', 'kirei', 'waver', 'irisviel', 'kariya', 'illya', 'sakura', 'tokiomi', 'kuzuki', 'caren', 'ryuunosuke', 'bazett'];
+var MASTER_ORDER = ['rin', 'kiritsugu', 'shirou', 'kayneth', 'kirei', 'waver', 'irisviel', 'kariya', 'illya', 'sakura', 'tokiomi', 'kuzuki', 'caren', 'ryuunosuke', 'bazett', 'ayaka'];
 /* Arena mode keeps the duel-length numbers: copies taken before the war scaling below */
 var SERV_DUEL = {}; Object.keys(SERV).forEach(function (k) { SERV_DUEL[k] = Object.assign({}, SERV[k]); });
 Object.keys(SERV).forEach(function (k) { SERV[k].hp = Math.round(SERV[k].hp * 2.0); });

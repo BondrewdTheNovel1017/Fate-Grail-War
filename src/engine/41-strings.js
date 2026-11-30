@@ -79,6 +79,9 @@ var STRINGS = {
   shirou: {
     o: ['Traced Throw', 0.55, 0.8, { kind: 'proj', shape: 'blade', speed: 1300, range: 450, reach: 0, lunge: 0, desc: 'He throws a traced blade and traces another.' }],
     f: ['Overedge', 1.15, 1.4, { reach: 110, arc: 1.2, traceGrow: true, desc: 'The traced blades swell into Overedge for one great cut. Grows with his Trace.' }] },
+  ayaka: {
+    o: ['Feather Step', 0.6, 0.9, { hop: 200, desc: 'She skips back and throws a feather as she goes.' }],
+    f: ['Murder of Crows', 1.05, 0.7, { count: 7, spread: 0.16, stag: 0.5, desc: 'A wide storm of black feathers.' }] },
   bazett: {
     o: ['One-Two', 0.6, 0.75, { lunge: 70, desc: 'A quick jab-cross that closes the distance.' }],
     m: ['Body Blow', 0.85, 0.95, { arc: 0.7, gb: true, desc: 'A rune-hardened blow to the body that breaks a guard.' }],

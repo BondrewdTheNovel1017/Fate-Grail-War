@@ -1589,7 +1589,7 @@ function stepDoor(f, x, y, d, entering) {
   G.f.forEach(function (o) { if (o.foe === f || o.lock === f) o.nav = null; });
 }
 /* ---- homes: each master starts at their family seat; a second member of the same family gets a new estate ---- */
-var MASTER_HOME = { bazett: null, ryuunosuke: null, caren: 'church', rin: 'tohsaka', sakura: 'matou', kariya: 'matou', illya: 'einzbern', irisviel: 'einzbern', kirei: 'church', kayneth: 'hyatt', waver: 'mackenzie', shirou: 'emiya', kiritsugu: null, tokiomi: 'tohsaka', kuzuki: null };
+var MASTER_HOME = { ayaka: null, bazett: null, ryuunosuke: null, caren: 'church', rin: 'tohsaka', sakura: 'matou', kariya: 'matou', illya: 'einzbern', irisviel: 'einzbern', kirei: 'church', kayneth: 'hyatt', waver: 'mackenzie', shirou: 'emiya', kiritsugu: null, tokiomi: 'tohsaka', kuzuki: null };
 var ESTATE_STYLE = { tohsaka: ['mansion_w', 'Tohsaka villa'], matou: ['mansion_d', 'Matou house'], einzbern: ['villa_e', 'Einzbern villa'], church: ['chapel', 'Church annex'], hyatt: ['hotel_s', 'Hotel suite'], mackenzie: ['house_w', 'Rented house'], emiya: ['house_jpL', 'Emiya house'], safe: ['safehouse', 'Safehouse'] };
 var PLOT_ORDER = null;
 function assignHomes(teams, rnd, plots) {
@@ -3661,8 +3661,15 @@ MASTERS.bazett = MD({ id: 'bazett', name: 'Bazett Fraga McRemitz', type: 'Enforc
     heavy: { name: 'Reinforced hook', kind: 'melee', dmg: 13, reach: 84, arc: 1.0, wind: 0.42, max: 0.9, act: 0.1, rec: 0.55, lunge: 70, cost: 20, stag: 0.8, power: 2, gb: true },
     skill: { name: 'Ansuz', kind: 'melee', spell: true, dmg: 9, reach: 165, arc: 0.6, burn: { dps: 2, t: 2 }, stag: 0.9, power: 2, wind: 0.3, act: 0.08, rec: 0.4, cd: 9, cost: 14 },
     np: { name: 'Fragarach', sub: 'Answerer', kind: 'counter', fragarach: true, dur: 1.0, wind: 0.05, act: 0.05, rec: 0.4, dmg: 0, strike: 24, dash: 450, cost: 0, cd: 28, aiUse: 'answer' } });
+// Ayaka Sajyou (Fate/strange Fake), Richard's master: a Fledgling mage with a strangely deep well of mana, haunted by a girl in a red hood (78-ayaka)
+MASTERS.ayaka = MD({ id: 'ayaka', name: 'Ayaka Sajyou', type: 'Fledgling mage', col: '#e2c25a', hp: 95, spd: 215, guard: 0.35, ranged: true,
+    brief: 'A girl from Fuyuki who never wanted a war, haunted by a girl in a red hood. Her old witchcraft throws black feathers, her mana runs strangely deep, the apparition frightens off whoever closes on her once a night, and when she chooses to fight her resolve carries into her servant\u2019s blows.',
+    light: { name: 'Black Feather', kind: 'proj', speed: 1300, range: 540, dmg: 4, wind: 0.25, rec: 0.28, reach: 0, lunge: 0, cost: 9, shape: 'feather', size: 4, col: '#1c1622' },
+    heavy: { name: 'Feather Storm', kind: 'volley', count: 3, spread: 0.14, speed: 1200, range: 560, dmg: 5, wind: 0.45, max: 0.9, rec: 0.6, reach: 0, lunge: 0, cost: 20, shape: 'feather', size: 5, col: '#1c1622', stag: 0.4 },
+    skill: { name: 'Black Feathers', kind: 'volley', count: 5, spread: 0.11, speed: 1350, range: 600, dmg: 5, root: 0.7, wind: 0.3, act: 0.05, rec: 0.35, cd: 10, cost: 14, shape: 'feather', size: 5, col: '#1c1622', aiRange: [150, 560] },
+    np: { name: 'I\u2019ll Choose to Fight', short: 'Resolve', kind: 'resolve', wind: 0.25, act: 0.05, rec: 0.25, dmg: 0, cost: 0, cd: 26, aiUse: 'resolve' } });
 MASTERS.illya.A = build(MASTERS.illya); MASTERS.sakura.A = build(MASTERS.sakura); MASTERS.tokiomi.A = build(MASTERS.tokiomi); MASTERS.kuzuki.A = build(MASTERS.kuzuki); MASTERS.caren.A = build(MASTERS.caren); MASTERS.ryuunosuke.A = build(MASTERS.ryuunosuke);
-var MASTER_ORDER = ['rin', 'kiritsugu', 'shirou', 'kayneth', 'kirei', 'waver', 'irisviel', 'kariya', 'illya', 'sakura', 'tokiomi', 'kuzuki', 'caren', 'ryuunosuke', 'bazett'];
+var MASTER_ORDER = ['rin', 'kiritsugu', 'shirou', 'kayneth', 'kirei', 'waver', 'irisviel', 'kariya', 'illya', 'sakura', 'tokiomi', 'kuzuki', 'caren', 'ryuunosuke', 'bazett', 'ayaka'];
 /* Arena mode keeps the duel-length numbers: copies taken before the war scaling below */
 var SERV_DUEL = {}; Object.keys(SERV).forEach(function (k) { SERV_DUEL[k] = Object.assign({}, SERV[k]); });
 Object.keys(SERV).forEach(function (k) { SERV[k].hp = Math.round(SERV[k].hp * 2.0); });
@@ -3809,6 +3816,9 @@ var STRINGS = {
   shirou: {
     o: ['Traced Throw', 0.55, 0.8, { kind: 'proj', shape: 'blade', speed: 1300, range: 450, reach: 0, lunge: 0, desc: 'He throws a traced blade and traces another.' }],
     f: ['Overedge', 1.15, 1.4, { reach: 110, arc: 1.2, traceGrow: true, desc: 'The traced blades swell into Overedge for one great cut. Grows with his Trace.' }] },
+  ayaka: {
+    o: ['Feather Step', 0.6, 0.9, { hop: 200, desc: 'She skips back and throws a feather as she goes.' }],
+    f: ['Murder of Crows', 1.05, 0.7, { count: 7, spread: 0.16, stag: 0.5, desc: 'A wide storm of black feathers.' }] },
   bazett: {
     o: ['One-Two', 0.6, 0.75, { lunge: 70, desc: 'A quick jab-cross that closes the distance.' }],
     m: ['Body Blow', 0.85, 0.95, { arc: 0.7, gb: true, desc: 'A rune-hardened blow to the body that breaks a guard.' }],
@@ -3878,7 +3888,7 @@ function mkF(def, x, y, face, idx) {
     stat: { dealt: 0, taken: 0, parry: 0, dodge: 0, gbreak: 0, blocks: 0, intr: 0, hits: 0, nps: 0 } };
 }
 /* Arena master duels only: the war keeps MASTERS as tuned by tools/sim.js; these even out masters fighting each other (from master-duel sims) */
-var MDUEL = { bazett: { hp: 0.85, dmg: 0.85 }, ryuunosuke: { hp: 1.0, dmg: 1.0 }, caren: { hp: 1.45, dmg: 1.5 }, sakura: { ls: 0.2, hp: 0.92 }, waver: { hp: 1.2, dmg: 1.2 }, kuzuki: { hp: 1.4, dmg: 1.4 }, illya: { dmg: 1.3 }, irisviel: { hp: 1.1, dmg: 1.22 }, kariya: { dmg: 1.3 }, shirou: { hp: 1.15, dmg: 1.08 }, rin: { dmg: 0.88 }, kayneth: { dmg: 0.88 }, kirei: { hp: 0.95, dmg: 0.95 }, tokiomi: { dmg: 0.92 }, kiritsugu: { dmg: 1.0 } };
+var MDUEL = { ayaka: { hp: 1.3, dmg: 1.3 }, bazett: { hp: 0.85, dmg: 0.85 }, ryuunosuke: { hp: 1.0, dmg: 1.0 }, caren: { hp: 1.45, dmg: 1.5 }, sakura: { ls: 0.2, hp: 0.92 }, waver: { hp: 1.2, dmg: 1.2 }, kuzuki: { hp: 1.4, dmg: 1.4 }, illya: { dmg: 1.3 }, irisviel: { hp: 1.1, dmg: 1.22 }, kariya: { dmg: 1.3 }, shirou: { hp: 1.15, dmg: 1.08 }, rin: { dmg: 0.88 }, kayneth: { dmg: 0.88 }, kirei: { hp: 0.95, dmg: 0.95 }, tokiomi: { dmg: 0.92 }, kiritsugu: { dmg: 1.0 } };
 function mduelDef(d) { var t = MDUEL[d.id]; if (!t) return d; var c = Object.assign({}, d); if (t.hp) c.hp = Math.round(d.hp * t.hp); if (t.dmg) c.dmg = (d.dmg || 1) * t.dmg; if (t.ls !== undefined) c.lifesteal = t.ls; return c; }
 function newGame(dA, dB, opts) {
   var defs = Array.isArray(dA) ? dA : [dA, dB]; opts = (Array.isArray(dA) ? dB : opts) || {};
@@ -4050,7 +4060,7 @@ function kill(f, noRevive) {
    A servant whose master runs dry fights weaker. A masterless servant pays for its NP with its own remaining time. */
 var MANA = { upkeep: 0.25, farDist: 1800, farDrain: 0.8, npCost: 40, marbleCost: 55, sigCost: 12, skillCost: 6, starved: 5, starveDmg: 0.85, orphanNp: 6 };
 // [pool, regen per second]
-var MANA_POOL = { bazett: [90, 1.8], ryuunosuke: [100, 0], caren: [100, 2.0], rin: [100, 2.0], kiritsugu: [70, 1.4], shirou: [45, 0.8], kayneth: [110, 2.2], kirei: [90, 1.8], waver: [75, 1.5], irisviel: [100, 2.0], kariya: [50, 0.8], illya: [140, 2.8], sakura: [130, 2.6], tokiomi: [105, 2.1], kuzuki: [40, 0.7] };
+var MANA_POOL = { ayaka: [150, 2.4], bazett: [90, 1.8], ryuunosuke: [100, 0], caren: [100, 2.0], rin: [100, 2.0], kiritsugu: [70, 1.4], shirou: [45, 0.8], kayneth: [110, 2.2], kirei: [90, 1.8], waver: [75, 1.5], irisviel: [100, 2.0], kariya: [50, 0.8], illya: [140, 2.8], sakura: [130, 2.6], tokiomi: [105, 2.1], kuzuki: [40, 0.7] };
 function initMana(m) { var p = MANA_POOL[m.def.id] || [80, 1.6]; m.manaMax = p[0]; m.manaRegen = p[1]; m.mana = p[0] * 0.75; }
 function livingMaster(s) { var m = s.partner; return m && m.def.isMaster && m.st !== 'dead' ? m : null; }
 function npManaCost(s) { var a = s.A.np; return a.manaCost || ((a.marble || a.kind === 'ubw') ? MANA.marbleCost : MANA.npCost); }
@@ -4831,7 +4841,7 @@ function stepF(f, dt) {
   if (f.guarding && !was) { f.parryOk = (G.time - f.lastG) > 0.55; f.lastG = G.time; }
   f.guardT = f.guarding ? f.guardT + dt : 0;
   if (f.stDelay > 0) f.stDelay -= dt; else if (f.sta < 100) f.sta = Math.min(100, f.sta + (f.guarding ? 9 : 34 * (f.def.staRegen || 1) * (f.field ? 1.3 : 1)) * dt);
-  var slow = (G.f.some(function (c) { return c.team !== f.team && !pactTeams(c.team, f.team) && inField(c, f); }) ? 0.88 : 1) * (f.wallT > 0 ? 0.6 : 1) * ((o.wallT > 0 && dist(f, o) < 270) ? 0.6 : 1) * ((o.def.gazeSlow && dist(f, o) < 270 && Math.abs(angDiff(o.face, angTo(o, f))) < 0.9) ? o.def.gazeSlow : 1) * fhSlow(f);
+  var slow = (G.f.some(function (c) { return c.team !== f.team && !pactTeams(c.team, f.team) && inField(c, f); }) ? 0.88 : 1) * (f.wallT > 0 ? 0.6 : 1) * ((o.wallT > 0 && dist(f, o) < 270) ? 0.6 : 1) * ((o.def.gazeSlow && dist(f, o) < 270 && Math.abs(angDiff(o.face, angTo(o, f))) < 0.9) ? o.def.gazeSlow : 1) * fhSlow(f) * (f.rhRunT > 0 ? RH.run : 1);
   var ao = aimFoe(f), am = ao ? null : aimMob(f), toO = ao ? angTo(f, ao) : am ? angTo(f, am) : (Math.hypot(f.inp.mx, f.inp.my) > 0.2 ? Math.atan2(f.inp.my, f.inp.mx) : f.face); // a player only turns toward an enemy they can perceive (or a familiar close by)
   if (f.st === 'idle') {
     var sp = f.def.spd * (f.guarding ? 0.55 : 1) * (f.exh > 0 ? 0.5 : 1) * slow * (f.spirit === 2 ? 1.3 : f.spirit ? 0.5 : 1) * (f.hasteT > 0 ? 1.8 : 1) * (f.rootT > 0 ? 0 : 1) * (f.fslowT > G.time ? f.fslowK : 1) * (f.buffT > 0 ? 1.1 : 1);
@@ -5751,7 +5761,7 @@ function spared(f, e) { return !!(G.spare && G.spare[f.team + ':' + e.idx] > G.t
    unless Kirei stands on another team; and when a truce puts them together, he may betray his own master to take Kirei. */
 var PACT = { range: 1100, tick: 6, base: 0.22, offerT: 14, askCd: 60, cd: 240, outnum: 0.85, outR: 700, breakExpo: 25, revealT: 40, minTeams: 4, hate: 20, treachT: 5 };
 // willingness to make a pact at all (0 never, 1 eager)
-var PACT_M = { bazett: 0.45, kiritsugu: 0, irisviel: 0.6, illya: 0.3, shirou: 0.85, rin: 0.55, sakura: 0.4, kariya: 0.35, kayneth: 0.25, kirei: 0.3, waver: 0.7, tokiomi: 0.5, kuzuki: 0.3, caren: 0.5, ryuunosuke: 0.2 };
+var PACT_M = { ayaka: 0.65, bazett: 0.45, kiritsugu: 0, irisviel: 0.6, illya: 0.3, shirou: 0.85, rin: 0.55, sakura: 0.4, kariya: 0.35, kayneth: 0.25, kirei: 0.3, waver: 0.7, tokiomi: 0.5, kuzuki: 0.3, caren: 0.5, ryuunosuke: 0.2 };
 var PACT_S = { jack: 0.5, gilgamesh: 0, iskandar: 0.95, caerwyn: 0.6, diarmuid: 0.75, cu: 0.6, emiya: 0.45, heracles: 0.6, lancelot: 0.35, medea: 0.55, medusa: 0.5, kojirou: 0.6, hassan: 0.4, gilles: 0.15, richard: 0.7, leonidas: 0.75, atalanta: 0.4 };
 // who turns on a partner when the chance comes
 var TREACH = { jack: 0.3, bazett: 0.05, medea: 0.3, kiritsugu: 0.35, kirei: 0.25, gilles: 0.3, hassan: 0.2, kayneth: 0.15 };
@@ -6794,6 +6804,7 @@ function aiMaster(ai, dt) {
   if (thr && td < 330) {
     var aw = angTo(thr, f), gx = f.x + Math.cos(aw) * 260, gy = f.y + Math.sin(aw) * 260;
     if (dist(s, thr) > 120) { gx = (gx + s.x) / 2; gy = (gy + s.y) / 2; }
+    if (!silenced && sigOk && f.sigCd <= 0 && np.aiUse === 'resolve' && td < 420 && f.st === 'idle') { press(f, 'np'); return; }
     if (!silenced && sigOk && f.sigCd <= 0 && np.aiUse === 'near' && td < (np.r || np.reach + np.lunge * 0.6) + FR && f.st === 'idle') { press(f, 'np'); return; }
     moveTo(f, gx, gy);
     // kiting: while the servant holds the threat off, a master with a ranged attack keeps firing as they back away
@@ -6822,6 +6833,7 @@ function aiMaster(ai, dt) {
     var dT = dist(f, tg);
     if ((np.aiUse === 'ranged' || np.aiUse === 'origin') && dT < (np.range || 600) * 0.85 && losClear(f, tg)) { f.lock = tg; press(f, 'np'); return; }
     if (np.aiUse === 'ally' && sf && dist(s, sf) < 420) { press(f, 'np'); return; }
+    if (np.aiUse === 'resolve' && ((sf && dist(s, sf) < 380) || dT < 380)) { press(f, 'np'); return; }
     if (np.aiUse === 'mend' && ((s.hp < s.def.hp * 0.6 && dist(f, s) < np.range) || f.hp < f.def.hp * 0.55)) { press(f, 'np'); return; }
     if (np.aiUse === 'ubw' && sf && !sf.def.isMaster && dist(f, sf) < 560 && dist(s, sf) < 500) { press(f, 'np'); return; }
   }
@@ -6837,7 +6849,7 @@ function aiMaster(ai, dt) {
 var TPLAN = { every: 4, act: { hunt: 25, invade: 60, watch: 70, defend: 90, lure: 70, bait: 50 }, approachT: 110, abortHp: 0.5, third: 900, sneakR: 1100, seenAge: 90, homeAway: 1500 };
 // each master's and servant's taste for a kind of plan (added to its score)
 var TP_TASTE = {
-  jack: { watch: 25, invade: 15, hunt: -10 }, bazett: { hunt: 20, invade: 10, watch: -10 },
+  jack: { watch: 25, invade: 15, hunt: -10 }, bazett: { hunt: 20, invade: 10, watch: -10 }, ayaka: { defend: 15, watch: 10, hunt: -10, invade: -10 },
   kiritsugu: { invade: 30, watch: 20, hunt: -5 }, kirei: { watch: 30, hunt: 5 }, kayneth: { defend: 35, invade: -15 }, tokiomi: { defend: 20 }, ryuunosuke: { hunt: 15, defend: -20 },
   waver: { hunt: -5 }, irisviel: { defend: 10 }, illya: { hunt: 15 }, sakura: { defend: 10 }, kariya: { hunt: 20, defend: -10 }, caren: { watch: 10 }, kuzuki: { watch: 15 },
   iskandar: { hunt: 25, watch: -40 }, gilgamesh: { hunt: 15, watch: -40, defend: -20 }, hassan: { invade: 30, watch: 25 }, heracles: { hunt: 10, watch: -40 }, lancelot: { hunt: 10, watch: -30 },
@@ -7441,9 +7453,71 @@ hurt = function (att, def, a, mult, src) {
 };
 var setStagR0 = setStag;
 setStag = function (f, t) { if (G.rounds && G.rounds.f === f && f.st !== 'dead') return; return setStagR0.apply(this, arguments); };
+/* ---- Ayaka Sajyou (Fate/strange Fake), master 16: a Fledgling mage with a strangely deep well of mana ----
+   Edge, Red Hood: the girl in the red hood who haunts her. The first enemy who closes on her (or swings at her up close) each night
+   (each phase of the clock in the war; every RH.cdArena s off the clock) calls the apparition up between them: everyone hostile near
+   her recoils in terror (pushed back and reeling, `fearT` for the looks) and she is quick on her feet for a moment to fall back.
+   Cost: the vision shakes her too, so for RH.shake s she cannot attack. Skill: Black Feathers (a fan of feather darts that pin).
+   Signature, I'll Choose to Fight: her resolve carries into the next blows: her own next RES.self attacks hit harder and stagger,
+   and her servant's next RES.serv blows cannot be blocked and land harder. */
+var RH = { r: 150, swing: 220, blast: 280, push: 330, stag: 0.85, fear: 1.5, run: 1.35, runT: 1.8, shake: 0.4, cdArena: 26 };
+var RES = { self: 4, serv: 3, selfMul: 1.6, servMul: 1.2, life: 14 };
+function isAyaka(f) { return f && f.def && f.def.id === 'ayaka'; }
+function rhKey() { return G.clock ? G.clock.phase + G.clock.n : null; }
+function rhReady(f) { var k = rhKey(); return k ? f.rhUsed !== k : G.time >= (f.rhAt || 0); }
+function redHood(f) {
+  var k = rhKey(); if (k) f.rhUsed = k; else f.rhAt = G.time + RH.cdArena;
+  f.rhRunT = RH.runT; f.rhShakeT = RH.shake; f.rhFx = { t: G.time, x: f.x, y: f.y };
+  enemiesOf(f).forEach(function (e) {
+    if (e.st === 'dead' || e.spirit === 2 || !sameLayer(e, f) || dist(e, f) > RH.blast) return;
+    var an = angTo(f, e); e.fearT = RH.fear; e.fearBy = f.idx;
+    if (!armored(e)) { setStag(e, RH.stag); e.kx = Math.cos(an) * RH.push; e.ky = Math.sin(an) * RH.push; }
+    FX.text(e, 'TERRIFIED');
+  });
+  FX.fx('redHood', f.x, f.y, f); FX.snd('redHood', f); FX.text(f, 'RED HOOD');
+}
+// called every step from simStep
+function ayakaTick(dt) {
+  G.f.forEach(function (f) {
+    if (f.rhRunT > 0) f.rhRunT -= dt; if (f.rhShakeT > 0) f.rhShakeT -= dt; if (f.fearT > 0) f.fearT -= dt;
+    if (f.resT > 0) { f.resT -= dt; if (f.resT <= 0) { f.resN = 0; } }
+    if (!isAyaka(f) || f.st === 'dead' || f.resc || !rhReady(f)) return;
+    var hit = enemiesOf(f).some(function (e) {
+      if (e.st === 'dead' || e.spirit === 2 || !sameLayer(e, f)) return false; var d = dist(e, f);
+      if (d < RH.r + FR) return true;
+      return d < RH.swing && (e.st === 'wind' || e.st === 'act') && e.act && e.act.kind === 'melee' && Math.abs(angDiff(e.face, angTo(e, f))) < 0.8;
+    });
+    if (hit) redHood(f);
+  });
+}
+// the cost: shaken, she can only move or dodge
+var startActA0 = startAct;
+startAct = function (f, key) { if (f.rhShakeT > 0 && key !== 'dodge') return false; return startActA0.apply(this, arguments); };
+// I'll Choose to Fight
+var strikeInitA0 = strikeInit;
+strikeInit = function (f) {
+  var a = f.act;
+  if (a && a.kind === 'resolve' && f.key === 'np') {
+    f.resN = RES.self; f.resT = RES.life; var s = livePartner(f) ? f.partner : null;
+    if (s) { s.resN = RES.serv; s.resT = RES.life; s.resServ = true; FX.text(s, 'RESOLVE'); }
+    FX.fx('resolve', f.x, f.y, f); FX.snd('resolve', f); FX.text(f, 'I’LL CHOOSE TO FIGHT');
+    return;
+  }
+  strikeInitA0.apply(this, arguments);
+};
+var hurtA0 = hurt;
+hurt = function (att, def, a, mult, src) {
+  if (att && att.resN > 0 && a && a.dmg > 0 && (a.key === 'light' || a.key === 'heavy' || a.key === 'skill' || a.str) && att.team !== def.team) {
+    var serv = !!att.resServ, b = Object.assign({}, a, serv ? { unblock: true } : { stag: Math.max(a.stag || 0, 0.6), power: Math.max(a.power || 1, 2) });
+    var r = hurtA0.call(this, att, def, b, (mult || 1) * (serv ? RES.servMul : RES.selfMul), src);
+    if (r !== 'none') { att.resN--; FX.fx('resolveHit', def.x, def.y, att); if (att.resN <= 0) { att.resT = 0; att.resServ = false; } }
+    return r;
+  }
+  return hurtA0.apply(this, arguments);
+};
 function simStep(dt) {
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
-  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.clock) { tpTick(dt); sabTick(dt); } if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt); if (G.rounds) roundsTick(dt); if (G.rq) richQTick(); if (G.fh || G.nbk || G.f.some(function (q) { return q.disg || q.mimic; })) fhTick(dt);
+  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.clock) { tpTick(dt); sabTick(dt); } if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt); if (G.rounds) roundsTick(dt); if (G.rq) richQTick(); ayakaTick(dt); if (G.fh || G.nbk || G.f.some(function (q) { return q.disg || q.mimic; })) fhTick(dt);
   G.f.forEach(function (f) { if (f.st !== 'dead' && (!f.foe || f.foe.st === 'dead' || G.f.length > 2)) pickTarget(f); });
   turnTick();
   for (var i = 0; i < G.f.length; i++) if (G.ai[i]) { if (G.ai[i].f.trueTeam !== undefined) aiTurned(G.ai[i], dt); else if (G.mode === 'war') aiWar(G.ai[i], dt); else aiTick(G.ai[i], dt); }
@@ -7791,13 +7865,14 @@ var illya = mkS('illya', 'Illyasviel von Einzbern', 'Master', '#c9b8e0', 'A smal
 var sakura = mkS('sakura', 'Sakura Matou', 'Master', '#7a4a8a', 'The Matou heir in a black dress traced with red lines, long purple hair with a red ribbon.', [['Dress', '#1e1626'], ['Lines', '#b3202a'], ['Hair', '#5a3a7a']], [], function () { return HB('sakura', { t1: '#1e1626', t2: '#2a1e34', sh: '#1a1220', arm: '#1e1626', hair: '#5a3a7a', skin: '#f0dcd2', mh: true, hl: 'rgba(220,190,255,.35)', torso: '<path d="M-8 -12 Q0 -4 -8 4 M-6 6 Q2 12 -6 16 M4 -14 Q8 0 4 14" stroke="#b3202a" stroke-width="1.6" fill="none"/>', over: '<path d="M2 -10 Q-10 -15 -20 -12 Q-30 -8 -32 0 Q-30 8 -20 12 Q-10 15 2 10Z" fill="#5a3a7a"/><path d="M-6 -8 Q-17 -9 -27 -3 M-6 0 L-29 0 M-6 8 Q-17 9 -27 3" stroke="#3e2856" stroke-width="1.3" fill="none"/>', head: '<path d="M-2 -9.4 L-6.4 -13 L-6 -8 Z" fill="#c43d3d" stroke-width="1"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><circle cx="8" cy="0" r="7" fill="#1a1020"/><circle cx="8" cy="0" r="7" fill="none" stroke="#b3202a" stroke-width="1.4"/><circle cx="8" cy="0" r="2.4" fill="#b3202a" stroke="none"/></g>'; }, '-2 -9 20 18');
 var tokiomi = mkS('tokiomi', 'Tokiomi Tohsaka', 'Master', '#b8333c', 'Head of the Tohsaka in a deep red suit with a white cravat, brown hair swept back, a cane topped with a great ruby.', [['Suit', '#8a1e2a'], ['Cravat', '#f2ece0'], ['Hair', '#4a2e22']], [], function () { return HB('tokiomi', { t1: '#8a1e2a', t2: '#9c2834', sh: '#6e1620', arm: '#8a1e2a', hair: '#4a2e22', skin: '#e8c8b0', mh: true, fringe: 'none', hl: 'rgba(255,220,190,.3)', torso: '<path d="M6 -5 L12 0 L6 5 Z" fill="#f2ece0" stroke="#0b121a" stroke-width="1"/><path d="M-4 -13 L-4 13" stroke="#c9a24a" stroke-width="1.2"/>', strands: '<path d="M-8 -6 Q-2 -7.5 4 -6 M-8 0 L5 0 M-8 6 Q-2 7.5 4 6" stroke="#2e1c14" stroke-width="1.1" fill="none"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><path d="M-4 0 L30 0" stroke="#2a1a14" stroke-width="3"/><path d="M27 -2 L31 -2 L31 2 L27 2Z" fill="#c9a24a"/><path d="M31 0 L36 -5 L41 0 L36 5Z" fill="#e0243a"/><path d="M34 -2 L37 -3" stroke="#ffb0b8" stroke-width="1"/></g>'; }, '-6 -8 50 16');
 var kuzuki = mkS('kuzuki', 'Souichirou Kuzuki', 'Master', '#5b6b7c', 'A quiet teacher in a dark grey suit and tie, short black hair and thin glasses. He fights bare-handed.', [['Suit', '#2e343c'], ['Tie', '#5b6b7c'], ['Hair', '#141416']], [], function () { return HB('kuzuki', { t1: '#2e343c', t2: '#3a414a', sh: '#262b32', arm: '#2e343c', hair: '#141416', skin: '#e0c4a8', mh: true, fringe: 'M4 -8.8 Q8.6 -6.8 9.2 -3.4 Q8.6 0 9.2 3.4 Q8.6 6.8 4 8.8Z', torso: '<path d="M6 -2 L13 0 L6 2 Z" fill="#5b6b7c" stroke="#0b121a" stroke-width=".8"/><path d="M2 -10 L8 -3 M2 10 L8 3" stroke="#e6e8ea" stroke-width="1.4"/>', strands: '<path d="M11.2 -4.8 L13.6 -4.8 L13.6 -1.4 L11.2 -1.4Z M11.2 1.4 L13.6 1.4 L13.6 4.8 L11.2 4.8Z" fill="rgba(200,225,245,.55)" stroke="#101214" stroke-width=".7"/><path d="M12.4 -1.4 L12.4 1.4" stroke="#101214" stroke-width=".7"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><circle cx="4" cy="0" r="5" fill="#e0c4a8"/></g>'; }, '-2 -6 12 12');
+var ayaka = mkS('ayaka', 'Ayaka Sajyou', 'Master', '#e2c25a', 'A girl from Fuyuki pulled into a war she never wanted: short bobbed blonde hair, a navy coat over a white blouse with a black ribbon at the collar, and black feathers held between her fingers.', [['Coat', '#26304a'], ['Blouse', '#ecebe6'], ['Hair', '#e8c860'], ['Ribbon', '#141418'], ['Feathers', '#1c1622']], [], function () { return HB('ayaka', { t1: '#26304a', t2: '#2f3a58', sh: '#1e2740', arm: '#26304a', hair: '#e8c860', skin: '#f3dccb', shw: 7.5, mh: true, hl: 'rgba(255,245,210,.5)', fringe: 'none', torso: '<path d="M1 -6 L8 -2.4 L8 2.4 L1 6 Z" fill="#ecebe6" stroke="#0b121a" stroke-width=".7"/><path d="M5 -2.4 L7.6 0 L5 2.4 M7.6 0 L9.6 -1.4 M7.6 0 L9.6 1.4" stroke="#141418" stroke-width="1.2" fill="none"/>', strands: '<path d="M-12.4 1.7 Q-12.9 -0.0 -12.4 -1.7 Q-11.9 -3.5 -11.5 -5.3 Q-11.0 -7.1 -9.6 -8.2 Q-8.1 -9.4 -6.7 -10.5 Q-5.3 -11.6 -3.5 -11.8 Q-1.7 -11.9 0.0 -11.9 Q1.7 -11.9 3.2 -11.1 Q4.7 -10.3 5.9 -9.3 Q7.2 -8.3 7.2 -6.5 Q7.2 -4.6 7.7 -3.5 Q8.3 -2.4 8.4 -1.2 Q8.6 -0.0 8.4 1.2 Q8.3 2.4 7.7 3.5 Q7.2 4.6 7.2 6.5 Q7.2 8.3 5.9 9.3 Q4.7 10.3 3.2 11.1 Q1.7 11.9 0.0 11.9 Q-1.7 11.9 -3.5 11.8 Q-5.3 11.6 -6.7 10.5 Q-8.1 9.4 -9.6 8.2 Q-11.0 7.1 -11.5 5.3 Q-11.9 3.5 -12.4 1.7 Z" fill="#e8c860" stroke="#7a5a18" stroke-width="1.1" stroke-linejoin="round"/><path d="M2 -8 Q-6 -9.6 -11 -6.6 M1 -3.6 Q-7 -4.4 -12.4 -2 M1 3.6 Q-7 4.4 -12.4 2 M2 8 Q-6 9.6 -11 6.6" stroke="#b8922e" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M-6 -8.6 Q0 -11 5 -7.6" stroke="rgba(255,250,220,.7)" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M6.4 -6 L8.8 -3 M7 6 L9 3" stroke="#7a5a18" stroke-width=".8" fill="none"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1" stroke-linejoin="round"><path d="M0 0 Q12 -7 22 -6 Q14 -3 0 0Z" fill="#1c1622"/><path d="M0 0 Q13 -1 24 0 Q13 2 0 0Z" fill="#241c2c"/><path d="M0 0 Q12 7 22 6 Q14 3 0 0Z" fill="#1c1622"/><path d="M2 0 L22 -5 M2 0 L23 0 M2 0 L22 5" stroke="#5a4a6a" stroke-width=".6"/></g>'; }, '-2 -8 28 16');
 var bazett = mkS('bazett', 'Bazett Fraga McRemitz', 'Master', '#b23a5a', 'An Enforcer of the Mages’ Association: a man’s dark suit and tie, short wine-red hair, a small earring, and black leather gloves carved with runes. Fragarach floats beside her as a small grey sphere until it answers.', [['Suit', '#22242c'], ['Shirt', '#e8e6e0'], ['Tie', '#6e1e30'], ['Hair', '#9a2a4a'], ['Gloves', '#121216']], [], function () { return HB('bazett', { t1: '#22242c', t2: '#2c2f38', sh: '#1b1d23', arm: '#22242c', hair: '#9a2a4a', skin: '#f0d6c6', noHands: true, mh: true, hl: 'rgba(255,200,220,.4)', fringe: 'none', strands: '<path d="M-1.5 10.9 Q-3.8 11.2 -6.2 11.7 Q-6.7 9.5 -6.9 8.5 Q-7.7 8.9 -9.5 8.0 Q-9.7 6.3 -9.5 5.3 Q-10.5 5.4 -12.6 4.1 Q-11.4 2.2 -10.8 1.3 Q-11.8 1.0 -12.4 -0.9 Q-11.4 -2.2 -10.5 -2.8 Q-11.3 -3.4 -11.9 -5.8 Q-9.7 -6.3 -8.7 -6.6 Q-9.2 -7.4 -8.3 -9.2 Q-6.7 -9.5 -5.6 -9.3 Q-5.7 -10.3 -4.5 -12.4 Q-2.6 -11.3 -1.7 -10.8 Q4 -11.6 8.6 -8.4 Q11.4 -5.4 10.6 -2.2 Q9.4 0 10.8 2.6 Q11.8 5.6 12.8 9.2 Q9.6 8.6 7.4 9.6 Q4.6 11.2 -1.5 10.9 Z" fill="#9a2a4a" stroke="#3a0c1c" stroke-width="1.1" stroke-linejoin="round"/><path d="M-9 -4 Q-3 -7.2 3.4 -8 M-9.6 1.4 Q-2.6 -0.6 4.6 -1.2 M-8 6.4 Q-2 5.2 4 6.4 M5 -6.4 Q8 -3 7.6 0.6" stroke="#6e1a34" stroke-width=".9" fill="none" stroke-linecap="round"/><path d="M-6.6 -6.6 Q-1 -9.6 4 -8.6" stroke="rgba(255,200,220,.45)" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="1.6" cy="-11.8" r="1.4" fill="#d9b23a" stroke="#0b121a" stroke-width=".6"/>', torso: '<path d="M6 -4 L12 0 L6 4 Z" fill="#e8e6e0" stroke="#0b121a" stroke-width=".8"/><path d="M7 -1.6 L13 0 L7 1.6 Z" fill="#6e1e30" stroke="none"/><path d="M2 -12 L8 -4 M2 12 L8 4" stroke="#3a3d48" stroke-width="1.4"/>' }); }, function () { return '<g stroke="#0b121a" stroke-width="1.4"><circle cx="4" cy="0" r="5.4" fill="#141418"/><path d="M1.6 -2.4 L4 0 L1.6 2.4 M5 -3 L6.6 0 L5 3" stroke="#d8a04a" stroke-width=".9" fill="none"/></g>'; }, '-3 -7 14 14');
 var caren = mkS('caren', 'Caren Hortensia', 'Master', '#e8e4ec', 'A slight priestess of the Church in a dark habit with white trim, shoulder-length white hair, and the red Shroud of Magdalene drifting around her like a dancer\u2019s ribbon.', [['Habit', '#1e1a24'], ['Trim', '#e8e4ec'], ['Hair', '#f0f1f5'], ['Shroud', '#c8283a']], [], function () { return HB('caren', { t1: '#1e1a24', t2: '#2a2532', sh: '#16131b', arm: '#1e1a24', hair: '#f0f1f5', skin: '#f6e8e2', shw: 7, mh: true, hl: 'rgba(255,255,255,.7)', torso: '<path d="M2 -9 Q8 0 2 9" stroke="#e8e4ec" stroke-width="2.2" fill="none"/><path d="M-6 -1.6 L6 -1.6 M-1.6 -6 L-1.6 6" stroke="#c9a24a" stroke-width="1.6"/><path d="M-12 -13 L-12 13" stroke="#e8e4ec" stroke-width="1"/>', over: '<path d="M2 -10 Q-8 -14 -16 -11 Q-22 -6 -22 0 Q-22 6 -16 11 Q-8 14 2 10Z" fill="#f0f1f5"/><path d="M-4 -7 Q-12 -8 -18 -4 M-4 0 L-19 0 M-4 7 Q-12 8 -18 4" stroke="#c9ccd6" stroke-width="1.1" fill="none"/>' }); }, function () { return '<g></g>'; }, '-2 -4 8 8');
 var ryuunosuke = mkS('ryuunosuke', 'Ryuunosuke Uryuu', 'Master', '#e07a3a', 'A lanky young man with messy ginger hair, a dark jacket open over a pale shirt, a thin chain at his neck and a kitchen knife held loosely, as if he had forgotten it.', [['Jacket', '#232a3a'], ['Shirt', '#d9d4c8'], ['Hair', '#d9773a'], ['Knife', '#cfd6dc']], [], function () { return HB('ryuunosuke', { t1: '#232a3a', t2: '#2e3648', sh: '#1a2030', arm: '#232a3a', hair: '#d9773a', skin: '#efd3bd', mh: true, hl: 'rgba(255,220,180,.35)', fringe: 'M3.4 -9 Q8.8 -8 9.6 -4.4 L7.6 -3 L9.8 -0.8 L7.6 1.2 L9.6 3.6 Q8.8 7.8 3.4 9Z', torso: '<path d="M0 -8 L9 -3 L9 3 L0 8 Z" fill="#d9d4c8" stroke="#0b121a" stroke-width=".8"/><path d="M4 -5 Q9 0 4 5" stroke="#b8bcc4" stroke-width="1" fill="none"/>', strands: '<path d="M-8 -7 L-11 -9 M-6 -3 L-10 -4 M-6 3 L-10 4 M-8 7 L-11 9" stroke="#b05a26" stroke-width="1.6" fill="none"/>' }); }, function () { return '<defs>' + grad('rkn', '#f2f4f6', '#8a949e') + '</defs><g stroke="#0b121a" stroke-width="1.5" stroke-linejoin="round"><rect x="-6" y="-2.4" width="13" height="4.8" rx="1.6" fill="#5a3a24"/><path d="M7 -3.4 L32 -1.6 Q38 0 32 2.2 L7 3.4 Z" fill="url(#rkn)"/></g>'; }, '-8 -6 48 12');
-return { bazett: bazett, jack: jack, ryuunosuke: ryuunosuke, caren: caren, tokiomi: tokiomi, kuzuki: kuzuki, illya: illya, sakura: sakura, rin: rin, kiritsugu: kiritsugu, shirou: shirou, kayneth: kayneth, kirei: kirei, waver: waver, irisviel: irisviel, kariya: kariya, richard: richard, emiya: emiya, cid: cid, leonidas: leonidas, atalanta: atalanta, heracles: heracles, hassan: hassan, caerwyn: caerwyn, diarmuid: diarmuid, cu: cu, gilgamesh: gilgamesh, iskandar: iskandar, gilles: gilles, lancelot: lancelot, medusa: medusa, medea: medea, kojirou: kojirou };
+return { ayaka: ayaka, bazett: bazett, jack: jack, ryuunosuke: ryuunosuke, caren: caren, tokiomi: tokiomi, kuzuki: kuzuki, illya: illya, sakura: sakura, rin: rin, kiritsugu: kiritsugu, shirou: shirou, kayneth: kayneth, kirei: kirei, waver: waver, irisviel: irisviel, kariya: kariya, richard: richard, emiya: emiya, cid: cid, leonidas: leonidas, atalanta: atalanta, heracles: heracles, hassan: hassan, caerwyn: caerwyn, diarmuid: diarmuid, cu: cu, gilgamesh: gilgamesh, iskandar: iskandar, gilles: gilles, lancelot: lancelot, medusa: medusa, medea: medea, kojirou: kojirou };
 })();
 
-var GRIP = { bazett: { x: 22, y: 8, k: 1, twin: true }, jack: { x: 22, y: 9, k: 0.95 }, ryuunosuke: { x: 20, y: 8, k: 0.95 }, caren: { x: 18, y: 8, k: 0.8 }, kiritsugu_knife: { x: 22, y: 8, k: 1 }, tokiomi: { x: 22, y: 9, k: 1 }, kuzuki: { x: 22, y: 8, k: 1 }, illya: { x: 26, y: 8, k: 0.9 }, sakura: { x: 26, y: 8, k: 0.8 }, rin: { x: 26, y: 8, k: 0.8 }, kiritsugu: { x: 22, y: 8, k: 1 }, shirou: { x: 22, y: 8, k: 1 }, kayneth: { x: 26, y: 8, k: 0.8 }, kirei: { x: 20, y: 8, k: 1 }, waver: { x: 24, y: 8, k: 0.9 }, irisviel: { x: 26, y: 8, k: 0.9 }, kariya: { x: 26, y: 8, k: 0.9 }, richard: { x: 22, y: 9, k: 1.2 }, emiya: { x: 22, y: 10, k: 0.95, twin: true }, emiya_bow: { x: 22, y: 0, k: 1.0 }, cid: { x: 22, y: 9, k: 1.2 }, leonidas: { x: 24, y: 10, k: 1 }, atalanta: { x: 20, y: 0, k: 1.1 }, heracles: { x: 26, y: 16, k: 1.55 }, hassan: { x: 24, y: 9, k: 1.1 }, caerwyn: { x: 22, y: 9, k: 1.2 }, diarmuid: { x: 20, y: 9, k: 1, pair: 'diarmuid_yellow' }, cu: { x: 20, y: 9, k: 0.95 }, gilgamesh: { x: 26, y: -10, k: 0.9 }, iskandar: { x: 22, y: 9, k: 1.2 }, gilles: { x: 22, y: 7, k: 1.05 }, lancelot: { x: 28, y: 0, k: 1.1 }, lancelot_sword: { x: 22, y: 9, k: 1.15 }, lancelot_spear: { x: 24, y: 10, k: 1.0 }, lancelot_hammer: { x: 24, y: 12, k: 1.15 }, lancelot_gun: { x: 14, y: 2, k: 1.0 }, lancelot_mp5: { x: 6, y: 2, k: 1.0 }, lancelot_shotgun: { x: 8, y: 2, k: 1.0 }, medusa: { x: 20, y: 9, k: 1.0 }, medea: { x: 18, y: 10, k: 1.0 }, kojirou: { x: 20, y: 9, k: 1.0 } };
+var GRIP = { ayaka: { x: 20, y: 8, k: 0.9 }, bazett: { x: 22, y: 8, k: 1, twin: true }, jack: { x: 22, y: 9, k: 0.95 }, ryuunosuke: { x: 20, y: 8, k: 0.95 }, caren: { x: 18, y: 8, k: 0.8 }, kiritsugu_knife: { x: 22, y: 8, k: 1 }, tokiomi: { x: 22, y: 9, k: 1 }, kuzuki: { x: 22, y: 8, k: 1 }, illya: { x: 26, y: 8, k: 0.9 }, sakura: { x: 26, y: 8, k: 0.8 }, rin: { x: 26, y: 8, k: 0.8 }, kiritsugu: { x: 22, y: 8, k: 1 }, shirou: { x: 22, y: 8, k: 1 }, kayneth: { x: 26, y: 8, k: 0.8 }, kirei: { x: 20, y: 8, k: 1 }, waver: { x: 24, y: 8, k: 0.9 }, irisviel: { x: 26, y: 8, k: 0.9 }, kariya: { x: 26, y: 8, k: 0.9 }, richard: { x: 22, y: 9, k: 1.2 }, emiya: { x: 22, y: 10, k: 0.95, twin: true }, emiya_bow: { x: 22, y: 0, k: 1.0 }, cid: { x: 22, y: 9, k: 1.2 }, leonidas: { x: 24, y: 10, k: 1 }, atalanta: { x: 20, y: 0, k: 1.1 }, heracles: { x: 26, y: 16, k: 1.55 }, hassan: { x: 24, y: 9, k: 1.1 }, caerwyn: { x: 22, y: 9, k: 1.2 }, diarmuid: { x: 20, y: 9, k: 1, pair: 'diarmuid_yellow' }, cu: { x: 20, y: 9, k: 0.95 }, gilgamesh: { x: 26, y: -10, k: 0.9 }, iskandar: { x: 22, y: 9, k: 1.2 }, gilles: { x: 22, y: 7, k: 1.05 }, lancelot: { x: 28, y: 0, k: 1.1 }, lancelot_sword: { x: 22, y: 9, k: 1.15 }, lancelot_spear: { x: 24, y: 10, k: 1.0 }, lancelot_hammer: { x: 24, y: 12, k: 1.15 }, lancelot_gun: { x: 14, y: 2, k: 1.0 }, lancelot_mp5: { x: 6, y: 2, k: 1.0 }, lancelot_shotgun: { x: 8, y: 2, k: 1.0 }, medusa: { x: 20, y: 9, k: 1.0 }, medea: { x: 18, y: 10, k: 1.0 }, kojirou: { x: 20, y: 9, k: 1.0 } };
 var THUMBN = 0;
 function thumb(id, w) {
   var s = SPR[id], g = GRIP[id], wp = s.weapon(), inner = s.body();
@@ -13191,7 +13266,7 @@ FX.fx = function (name, x, y, f) {
    Waver's tome) takes shape in the hand with a glint as the action starts and fades after it.
    Resting positions: out of a fight a weapon is lowered to the side (swords and clubs angled down and back, spears drawn in,
    bows low, guns down) and comes up again when a fight starts. ---- */
-var EMPTY_HANDS = { rin: 1, kayneth: 1, waver: 1, irisviel: 1, kariya: 1, illya: 1, sakura: 1, kirei: 1 };
+var EMPTY_HANDS = { ayaka: 1, rin: 1, kayneth: 1, waver: 1, irisviel: 1, kariya: 1, illya: 1, sakura: 1, kirei: 1 };
 var REST_ANG = { sword: 1.15, club: 0.75, spear: 0.5, bow: 1.25, gun: 0.7, staff: 0.55, dagger: 0.85, tome: 0.45, chain: 0.6 };
 var LOOK = { calm: 2.5, near: 520, up: 10, down: 4, restIn: 2.2, restOut: 9 };
 function lookDt(f) { var now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (f._lkT || now))); f._lkT = now; return dt; }
@@ -14686,6 +14761,131 @@ SND.roundsFire = function (o, out, t) {
 NPC.richard = function (o, out, t, w) { noise(o, out, t, 'lowpass', 200, 700, w, 0.28, 0.2, 0.8, true); pad(o, out, t + w * 0.3, w * 0.8, [98, 147, 196], 0.12, w * 0.5, 0.2, 'sawtooth', 300, 1400); };
 SND['npfire:richard'] = function () {};
 HEAR.unshift([/^(lionRoar|roundsFire|roundsRise)/, 2600]);
+/* ---- Ayaka Sajyou: looks, sounds and voice (engine in 78-ayaka) ----
+   Black feathers for her magecraft; the girl in the red hood who rises between her and whoever closes on her (a flickering,
+   blood-dark apparition, a red shock and a stain on the ground) and the terror it leaves (the victims tremble, a red hood hangs
+   over them); her resolve (black feathers bursting white and gold, a thread of light to her servant, a glow on its weapon). */
+var AY = { gold: '255,214,120', red: '200,24,36' };
+// a black feather in flight, its vane catching a violet sheen
+var drawProjXAY0 = drawProjX;
+drawProjX = function (g, p, a) {
+  if (p.a.shape !== 'feather') return drawProjXAY0.apply(this, arguments);
+  var sz = (p.a.size || 4) / 4, fl = Math.sin(G.time * 40 + p.x * 0.05) * 0.12, gold = p.owner && p.owner.resN > 0;
+  g.save(); g.translate(p.x, p.y); g.rotate(a + fl); g.scale(sz, sz);
+  g.strokeStyle = gold ? 'rgba(' + AY.gold + ',.35)' : 'rgba(40,20,60,.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-30, 0); g.lineTo(-12, 0); g.stroke();
+  g.fillStyle = '#16121c'; g.strokeStyle = '#05040a'; g.lineWidth = 0.8;
+  g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(2, -5.5, -12, -3); g.lineTo(-14, 0); g.lineTo(-12, 3); g.quadraticCurveTo(2, 5.5, 8, 0); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = gold ? 'rgba(' + AY.gold + ',.9)' : 'rgba(150,110,200,.7)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-16, 0); g.lineTo(9, 0); g.stroke();
+  g.strokeStyle = 'rgba(120,90,170,.45)'; g.lineWidth = 0.6; for (var i = -2; i <= 2; i++) { if (!i) continue; g.beginPath(); g.moveTo(-8 + Math.abs(i) * 2, 0); g.lineTo(-11 + Math.abs(i) * 3, i * 1.4); g.stroke(); }
+  g.restore();
+  if (Math.random() < 0.25) parts.push({ x: p.x, y: p.y, vx: -p.vx * 0.04 + (Math.random() - 0.5) * 30, vy: -p.vy * 0.04 + (Math.random() - 0.5) * 30, t: 0, life: 0.4, col: gold ? '#ffd67a' : '#2a1e38' });
+  return true;
+};
+/* the girl in the red hood, seen from above: a hooded red cloak, pale hands, a trail of blood; she flickers */
+function ayGirl(g, x, y, face, a, tt) {
+  if (a <= 0) return; var jx = (Math.random() - 0.5) * 4 * (tt < 0.25 ? 1 : 0.4), jy = (Math.random() - 0.5) * 4 * (tt < 0.25 ? 1 : 0.4);
+  if (Math.random() < 0.12) return; // a flicker where she is simply not there
+  g.save(); g.globalAlpha = a; g.translate(x + jx, y + jy); g.rotate(face);
+  var sh = g.createRadialGradient(0, 0, 4, 0, 0, 46); sh.addColorStop(0, 'rgba(60,0,6,.55)'); sh.addColorStop(1, 'rgba(60,0,6,0)'); g.fillStyle = sh; g.beginPath(); g.arc(0, 0, 46, 0, 6.283); g.fill();
+  // the cloak spreading behind, ragged at the hem
+  g.fillStyle = '#9c0f1c'; g.strokeStyle = '#3a0408'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(4, -9);
+  for (var i = 0; i <= 8; i++) { var an = -1.25 + i * (2.5 / 8), r = 20 + (i % 2 ? 4 : 0) + Math.sin(tt * 9 + i) * 1.5; g.lineTo(-Math.cos(an) * r * 0.9 - 4, Math.sin(an) * r); }
+  g.lineTo(4, 9); g.closePath(); g.fill(); g.stroke();
+  // the hood, drawn up, the face hidden in its shadow
+  var hg = g.createRadialGradient(2, -2, 1, 0, 0, 10); hg.addColorStop(0, '#c4202e'); hg.addColorStop(1, '#6a0812'); g.fillStyle = hg; g.beginPath(); g.ellipse(0, 0, 10, 9, 0, 0, 6.283); g.fill(); g.stroke();
+  g.fillStyle = '#0a0204'; g.beginPath(); g.ellipse(6.5, 0, 3.4, 5.4, 0, 0, 6.283); g.fill();
+  g.fillStyle = 'rgba(255,40,40,.85)'; g.beginPath(); g.arc(7.6, -1.8, 0.9, 0, 6.283); g.arc(7.6, 1.8, 0.9, 0, 6.283); g.fill(); // two points of light where eyes should be
+  // pale little hands reaching out, blood on them
+  g.fillStyle = '#efe6e0'; g.beginPath(); g.arc(13, -7, 2.6, 0, 6.283); g.arc(13, 7, 2.6, 0, 6.283); g.fill(); g.fillStyle = '#8a0a14'; g.beginPath(); g.arc(14, -6.4, 1.1, 0, 6.283); g.arc(14.2, 7.6, 1.1, 0, 6.283); g.fill();
+  g.restore();
+}
+var drawFighterAY0 = drawFighter;
+drawFighter = function (f) {
+  if (f.fearT > 0 && f.st !== 'dead') { var k = Math.min(1, f.fearT / 0.6) * 2.4; ctx.save(); ctx.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k); var r = drawFighterAY0.apply(this, arguments); ctx.restore(); return r; }
+  return drawFighterAY0.apply(this, arguments);
+};
+var drawFighterFxAY0 = drawFighterFx;
+drawFighterFx = function (g, f) {
+  drawFighterFxAY0.apply(this, arguments);
+  if (f.st === 'dead' || !visL(f)) return;
+  // terror: a cold red ring, trembling lines, and the hood hanging over them, fading
+  if (f.fearT > 0) { var q = Math.min(1, f.fearT / 0.8);
+    g.save(); g.strokeStyle = 'rgba(' + AY.red + ',' + 0.5 * q + ')'; g.lineWidth = 2; g.setLineDash([3, 5]); g.beginPath(); g.arc(f.x, f.y, 30 + Math.sin(G.time * 30) * 2, 0, 6.283); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(255,230,230,' + 0.6 * q + ')'; g.lineWidth = 1.3; for (var i = 0; i < 4; i++) { var an = i * 1.57 + 0.4, j = Math.sin(G.time * 50 + i) * 2; g.beginPath(); g.moveTo(f.x + Math.cos(an) * (34 + j), f.y + Math.sin(an) * (34 + j)); g.lineTo(f.x + Math.cos(an) * (42 + j), f.y + Math.sin(an) * (42 + j)); g.stroke(); }
+    g.restore();
+    if (f.fearT > 0.5) { var by = G.f[f.fearBy], ba = by ? angTo(f, by) : f.face; ayGirl(g, f.x - Math.cos(ba) * 2 - Math.sin(ba) * 30, f.y - Math.sin(ba) * 2 + Math.cos(ba) * 30, ba + Math.PI, 0.35 * q, G.time); }
+  }
+  // her resolve: a pale gold aura and feathers turning to light round her; her servant's weapon burns with it
+  if (f.resN > 0) { var hand = locOf(f, 22, 12), pulse = 0.5 + 0.5 * Math.sin(G.time * 6);
+    g.save(); g.globalCompositeOperation = 'lighter'; var ag = g.createRadialGradient(f.x, f.y, 10, f.x, f.y, 50); ag.addColorStop(0, 'rgba(' + AY.gold + ',' + (0.18 + 0.1 * pulse) + ')'); ag.addColorStop(1, 'rgba(' + AY.gold + ',0)'); g.fillStyle = ag; g.beginPath(); g.arc(f.x, f.y, 50, 0, 6.283); g.fill();
+    if (f.resServ) { g.strokeStyle = 'rgba(' + AY.gold + ',' + (0.5 + 0.3 * pulse) + ')'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(hand.x, hand.y); g.lineTo(hand.x + Math.cos(f.face) * 60, hand.y + Math.sin(f.face) * 60); g.stroke(); }
+    g.restore();
+    for (var n = 0; n < f.resN; n++) { var oa = G.time * 2 + n * 6.283 / Math.max(1, f.resN), ox = f.x + Math.cos(oa) * 34, oy = f.y + Math.sin(oa) * 34; g.save(); g.translate(ox, oy); g.rotate(oa + 1.57); g.fillStyle = f.resServ ? '#ffd67a' : '#fff4d0'; g.strokeStyle = '#5a4012'; g.lineWidth = 0.6; g.beginPath(); g.moveTo(5, 0); g.quadraticCurveTo(0, -3, -6, -1.5); g.lineTo(-7, 0); g.lineTo(-6, 1.5); g.quadraticCurveTo(0, 3, 5, 0); g.fill(); g.stroke(); g.restore(); }
+  }
+};
+var fxAY0 = FX.fx;
+FX.fx = function (name, x, y, f) {
+  if (name === 'redHood' && f && f.def) {
+    var foes = G.f.filter(function (e) { return e.fearT > 0 && e.fearBy === f.idx; }), tx = f.x + Math.cos(f.face) * 70, ty = f.y + Math.sin(f.face) * 70;
+    if (foes.length) { var near = foes.reduce(function (b, e) { return dist(f, e) < dist(f, b) ? e : b; }); tx = (f.x + near.x) / 2; ty = (f.y + near.y) / 2; }
+    var fa = Math.atan2(ty - f.y, tx - f.x), gx = tx, gy = ty;
+    vfx(1.7, function (g, p, tt) { var a = tt < 0.08 ? tt / 0.08 : tt < 1.1 ? 1 : Math.max(0, 1 - (tt - 1.1) / 0.6); ayGirl(g, gx, gy, fa, a * 0.95, tt);
+      if (tt < 0.5) { g.save(); g.strokeStyle = 'rgba(' + AY.red + ',' + (0.6 * (1 - tt / 0.5)) + ')'; g.lineWidth = 3; for (var i = 0; i < 9; i++) { var an = i * 0.698 + tt * 2, r0 = 20 + tt * 300; g.beginPath(); g.moveTo(gx + Math.cos(an) * r0, gy + Math.sin(an) * r0); g.lineTo(gx + Math.cos(an) * (r0 + 26), gy + Math.sin(an) * (r0 + 26)); g.stroke(); } g.restore(); } });
+    ringFx(gx, gy, 10, RH.blast, '#8a0a14', 0.55, 6); ringFx(gx, gy, 6, RH.blast * 0.7, '#ff3040', 0.35, 2, 0.05);
+    for (var b = 0; b < 7; b++) decal('blood', gx + (Math.random() - 0.5) * 50, gy + (Math.random() - 0.5) * 50, { r: 6 + Math.random() * 10 });
+    if (MEI !== undefined && G.f[MEI] && (G.f[MEI].fearT > 0 || G.f[MEI] === f)) { flashFx('#5a0008', 0.28, 0.5); FX.shake(5); }
+  }
+  else if (name === 'resolve' && f && f.def) {
+    ringFx(x, y, 8, 120, '#ffd67a', 0.5, 5); ringFx(x, y, 4, 70, '#ffffff', 0.35, 3, 0.06);
+    for (var i = 0; i < 18; i++) { var an = Math.random() * 6.283, sp = 120 + Math.random() * 200; parts.push({ x: x, y: y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t: 0, life: 0.7, col: i % 3 ? '#1c1622' : '#ffe39a' }); }
+    var s = f.partner; if (s && s.st !== 'dead') { var sx = s.x, sy = s.y; lineFx(x, y, sx, sy, AY.gold, 0.5, 3); ringFx(sx, sy, 6, 70, '#ffd67a', 0.4, 4, 0.12); }
+  }
+  else if (name === 'resolveHit' && f) { burst(x, y, 10, '#ffd67a', 200, 0.35); ringFx(x, y, 4, 40, '#fff2c0', 0.25, 3); }
+  return fxAY0.apply(this, arguments);
+};
+// Black Feathers: feathers gather in her hand, then fly; Murder of Crows: a storm of them circling her
+AN.ayaka = {
+  sw: function (g, f, p) { var h = locOf(f, 20, 10); for (var i = 0; i < 6; i++) { var an = G.time * 5 + i * 1.047, r = (1 - p) * 40 + 8; g.save(); g.translate(h.x + Math.cos(an) * r, h.y + Math.sin(an) * r); g.rotate(an + 1.57); g.fillStyle = '#16121c'; g.beginPath(); g.ellipse(0, 0, 6, 2, 0, 0, 6.283); g.fill(); g.restore(); } },
+  ss: function (f, x, y, c, s) { for (var i = 0; i < 10; i++) { var an = f.face + (Math.random() - 0.5) * 0.9, sp = 150 + Math.random() * 200; parts.push({ x: x + c * 26, y: y + s * 26, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t: 0, life: 0.4, col: '#2a1e38' }); } }
+};
+FIN2.ayaka = {
+  w: function (g, f, p) { for (var i = 0; i < 9; i++) { var an = G.time * 7 + i * 0.698, r = 30 + 14 * p; g.save(); g.translate(f.x + Math.cos(an) * r, f.y + Math.sin(an) * r); g.rotate(an + 1.57); g.fillStyle = '#16121c'; g.beginPath(); g.ellipse(0, 0, 7, 2.2, 0, 0, 6.283); g.fill(); g.restore(); } },
+  s: function (f, x, y, c, s) { burst(x + c * 30, y + s * 30, 20, '#241a30', 260, 0.5); ringFx(x, y, 10, 90, '#3a2a50', 0.35, 4); }
+};
+/* sounds */
+// the Red Hood: a child's music-box tune running backwards, a cold breath, a heartbeat, and a thin whisper close to the ear
+SND.redHood = function (o, out, t) {
+  var notes = [1568, 1318, 1175, 988, 1046, 784]; notes.forEach(function (fq, i) { tone(o, out, t + 0.05 + i * 0.13, 'sine', fq, fq * 0.985, 0.5, 0.07, 0.005); tone(o, out, t + 0.05 + i * 0.13, 'triangle', fq * 2.01, fq * 1.98, 0.18, 0.015, 0.002); });
+  noise(o, out, t, 'bandpass', 4000, 1200, 0.7, 0.22, 0.25, 3, true); // a breath drawn in
+  bass(o, out, t + 0.02, 62, 40, 0.2, 0.6, 1.1); bass(o, out, t + 0.3, 58, 36, 0.2, 0.5, 1.1);
+  noise(o, out, t + 0.55, 'bandpass', 6000, 3000, 0.6, 0.08, 0.05, 6); tone(o, out, t + 0.02, 'sawtooth', 110, 55, 0.9, 0.05, 0.2);
+};
+SND.resolve = function (o, out, t) { bass(o, out, t, 70, 60, 0.25, 0.5, 1.1); pad(o, out, t + 0.1, 0.9, [392, 494, 587, 784], 0.08, 0.2, 0.5, 'triangle', 800, 3000); ringS(o, out, t + 0.35, [784, 1175, 1568], 1.2, 0.07); noise(o, out, t, 'highpass', 2000, 6000, 0.4, 0.15, 0.1, 1, true); };
+SND['skill:ayaka'] = function (o, out, t) { for (var i = 0; i < 5; i++) noise(o, out, t + i * 0.03, 'bandpass', 1800 + i * 300, 900, 0.18, 0.22, 0.004, 3); };
+SND['fin:ayaka'] = function (o, out, t) { for (var i = 0; i < 8; i++) noise(o, out, t + i * 0.025, 'bandpass', 1400 + i * 200, 700, 0.22, 0.2, 0.004, 3); bass(o, out, t, 120, 60, 0.2, 0.3, 1); };
+HEAR.unshift([/^(redHood)/, 1600]);
+/* her voice (original lines) */
+LINES.ayaka = { summon: ['W-wait, that actually worked? ...I’m Ayaka. Ayaka Sajyou. I didn’t ask for any of this.', 'So you’re a Servant. Fine. Just... don’t expect me to be good at this.'],
+  engage: ['Stay back! I mean it!', 'I don’t want to fight. But I will.', 'Don’t come any closer.', 'I can’t run forever. So I won’t.'],
+  kill: ['...It’s over. It’s over, right?', 'I didn’t want that.', 'Don’t look at me like that.'],
+  low: ['I’m fine. I’m fine...', 'Not yet. Not here.', 'Is she watching? She’s always watching.'],
+  servantdown: ['No... you idiot, you weren’t supposed to go first.', 'I’m on my own again.'],
+  contract: ['Another one. All right. I choose this, this time.', 'Fine. But we do it my way.'],
+  plan_hunt: ['If we have to do this, let’s end it quickly.'], plan_invade: ['Their servant’s gone. This is our chance... right?'],
+  plan_watch: ['We just wait here? ...Okay. Waiting I can do.'], plan_defend: ['Let them come. I’m tired of running.'], plan_slip: ['Their master’s alone. I’ll go. Don’t argue.'] };
+PACT_LINES.ayaka = { offer: 'Can we just... not, tonight? Truce until morning?', yes: 'Okay. Thank you. Really.', no: 'Then don’t come near me.', brk: 'I’m sorry. I can’t trust you anymore.' };
+DOWN_PAIRS['ayaka|richard'] = [[['s', 'Master! A fine night for glory, is it not?'], ['m', 'It’s a fine night for staying inside.'], ['s', 'Ha! You wound me.']],
+  [['m', 'Why do you even want to fight in this thing?'], ['s', 'Because a war without honor is no war at all. Someone must set it right.'], ['m', '...You really mean that.']],
+  [['s', 'You have more courage than you let on.'], ['m', 'I have more fear than I let on.'], ['s', 'That is what courage is made of.']],
+  [['m', 'If you see a girl in a red hood, don’t look at her.'], ['s', 'Then I shall look at you instead.'], ['m', '...That’s not helping.']]];
+DOWN_PAIRS['ayaka|*'] = [[['m', 'Is this what every night is going to be like?'], ['s', 'Until it ends.'], ['m', 'Great.']],
+  [['s', 'You keep looking over your shoulder.'], ['m', 'Old habit. Don’t ask.']],
+  [['m', 'I can do this. I can do this.'], ['s', 'You can.']]];
+TRUCE_PAIRS['ayaka|caren'] = ['caren', 'A lamb who wandered into the slaughterhouse. How sweet.', 'I don’t need your pity.'];
+MORE_PAIRS['ayaka>richard'] = ['Not you too. Please, let’s not.', 'Ha! Then let us at least make it a good fight!'];
+MORE_PAIRS['ryuunosuke>ayaka'] = ['Ooh, you’ve got a ghost following you. Can I see her?', 'Stay away from me!'];
+KILLQ['ayaka>ryuunosuke'] = 'Nobody will tell stories about you.';
+HESIT['ayaka>shirou'] = ['You’re... just a kid like me.', 'I don’t want to hurt anyone either.'];
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and
    netsync work unchanged. One socket per game code carries all of its rooms; presence patches are coalesced and
@@ -15536,6 +15736,7 @@ var LORE = {
   kojirou: { ep: 'The Swallow Cutter', lore: 'A swordsman who may never have lived, wearing the name of the man said to have lost on Ganryu Island. He spent his life trying to cut a swallow in flight and found a technique that strikes from three directions at once. He was summoned bound to the temple gate, with nothing to his name but the sword.', wish: 'A duel worth the waiting.' }
 };
 var MLORE = {
+  ayaka: { ep: 'The Girl Who Chose', lore: 'A girl from Fuyuki who has spent years drifting from place to place, followed by visions of a small girl in a red hood with blood on her hands, the same ghost the Homurahara students whisper about. She knows an old, half-forgotten witchcraft of black feathers, and for someone who insists she is no real mage her reserves of mana run strangely deep. She never wanted a war, but she has decided that choosing to fight is something even she can do.', wish: 'To stop running, and to know what the girl in the red hood wants from her.' },
   bazett: { ep: 'The Enforcer', lore: 'An Enforcer of the Mages\u2019 Association, sent to hunt mages who break its laws, from an old Irish family of rune-casters. She fights with her fists and carries Fragarach, a mystic code passed down her line: a sphere that becomes a blade and strikes back at whoever attacks her, landing first however late it moves. She was meant to be a master in the Fifth War, and was betrayed before it began.', wish: 'Nothing for herself. To finish the job she was sent to do.' },
   rin: { ep: 'Heir of the Tohsaka', lore: 'Head of an old mage family and its gem magecraft at seventeen, proud and gifted and determined to win the war her father lost. She stores mana in jewels for years and spends a fortune in one blast. Her family has a habit of blundering at the worst possible moment.', wish: 'To win. The Grail itself interests her less than proving the Tohsaka name.' },
   kiritsugu: { ep: 'The Magus Killer', lore: 'A mercenary who hunted mages with guns, traps and bullets made from his own bones, which ruin the magic circuits they hit. He married into the Einzbern family to fight their war. He believes in saving the many by sacrificing the few, and has never stopped paying for it.', wish: 'A world where no one has to suffer.' },

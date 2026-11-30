@@ -378,6 +378,7 @@ function aiMaster(ai, dt) {
   if (thr && td < 330) {
     var aw = angTo(thr, f), gx = f.x + Math.cos(aw) * 260, gy = f.y + Math.sin(aw) * 260;
     if (dist(s, thr) > 120) { gx = (gx + s.x) / 2; gy = (gy + s.y) / 2; }
+    if (!silenced && sigOk && f.sigCd <= 0 && np.aiUse === 'resolve' && td < 420 && f.st === 'idle') { press(f, 'np'); return; }
     if (!silenced && sigOk && f.sigCd <= 0 && np.aiUse === 'near' && td < (np.r || np.reach + np.lunge * 0.6) + FR && f.st === 'idle') { press(f, 'np'); return; }
     moveTo(f, gx, gy);
     // kiting: while the servant holds the threat off, a master with a ranged attack keeps firing as they back away
@@ -406,6 +407,7 @@ function aiMaster(ai, dt) {
     var dT = dist(f, tg);
     if ((np.aiUse === 'ranged' || np.aiUse === 'origin') && dT < (np.range || 600) * 0.85 && losClear(f, tg)) { f.lock = tg; press(f, 'np'); return; }
     if (np.aiUse === 'ally' && sf && dist(s, sf) < 420) { press(f, 'np'); return; }
+    if (np.aiUse === 'resolve' && ((sf && dist(s, sf) < 380) || dT < 380)) { press(f, 'np'); return; }
     if (np.aiUse === 'mend' && ((s.hp < s.def.hp * 0.6 && dist(f, s) < np.range) || f.hp < f.def.hp * 0.55)) { press(f, 'np'); return; }
     if (np.aiUse === 'ubw' && sf && !sf.def.isMaster && dist(f, sf) < 560 && dist(s, sf) < 500) { press(f, 'np'); return; }
   }

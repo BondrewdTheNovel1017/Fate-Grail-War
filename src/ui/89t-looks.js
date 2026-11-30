@@ -4,7 +4,7 @@
    Waver's tome) takes shape in the hand with a glint as the action starts and fades after it.
    Resting positions: out of a fight a weapon is lowered to the side (swords and clubs angled down and back, spears drawn in,
    bows low, guns down) and comes up again when a fight starts. ---- */
-var EMPTY_HANDS = { rin: 1, kayneth: 1, waver: 1, irisviel: 1, kariya: 1, illya: 1, sakura: 1, kirei: 1 };
+var EMPTY_HANDS = { ayaka: 1, rin: 1, kayneth: 1, waver: 1, irisviel: 1, kariya: 1, illya: 1, sakura: 1, kirei: 1 };
 var REST_ANG = { sword: 1.15, club: 0.75, spear: 0.5, bow: 1.25, gun: 0.7, staff: 0.55, dagger: 0.85, tome: 0.45, chain: 0.6 };
 var LOOK = { calm: 2.5, near: 520, up: 10, down: 4, restIn: 2.2, restOut: 9 };
 function lookDt(f) { var now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (f._lkT || now))); f._lkT = now; return dt; }

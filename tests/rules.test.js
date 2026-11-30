@@ -1655,7 +1655,8 @@ test('Jack in the war: a face in the crowd by day, a borrowed servant on rival b
   E.disguise(j, j.A.skill); assert.strictEqual(j.disg && j.disg.id, other.def.id, 'he wears a servant his side has seen');
   E.boardSet(r.team, j, 1, E.BSRC.seen); assert.ok(G.board[r.team][other.idx][2] === Math.round(G.time), 'the rival board records the face, not Jack');
   // the ambush blow
-  r.x = j.x + 80; r.y = j.y; r.guarding = false; r.iframes = 0; r.st = 'idle'; r.wallT = 0; r.shieldT = 0; const h0 = r.hp; E.hurt(j, r, Object.assign({}, j.A.light), 1);
+  G.over = false; G.event = null; G.pacts = []; r.resc = null; r.spirit = 0; j.inM = r.inM = false; // no truce, pact or rescue in the way of the test blow
+  r.x = j.x + 80; r.y = j.y; r.guarding = false; r.iframes = 0; r.st = 'idle'; r.wallT = 0; r.shieldT = 0; const h0 = r.hp; const hr = E.hurt(j, r, Object.assign({}, j.A.light), 1);
   assert.ok(!j.disg, 'striking unmasks him'); assert.ok(h0 - r.hp > j.A.light.dmg * j.def.dmg * 1.2, 'the first blow lands harder');
 });
 
@@ -1710,4 +1711,25 @@ test('Richard: arrows from his shadow stop the first blow from behind every 30 s
   assert.ok(c.hp < c0, 'Pierre’s bolts land'); assert.strictEqual(r.hp, h1);
   const c1 = c.hp; for (let i = 0; i < 60 * 5; i++) E.simStep(E.STEP);
   assert.ok(!G.rounds && c1 - c.hp >= 30, 'the volley of Excaliburs');
+});
+
+test('Ayaka: the Red Hood frightens off whoever closes on her, once a night; her resolve carries into the next blows', () => {
+  const E = loadEngine(), M = E.MASTERS, S = E.SERV;
+  let G = E.newGame(M.ayaka, M.kuzuki, { map: 'arena' }); G.ai = [null, null];
+  let a = G.f[0], k = G.f[1]; a.x = 400; a.y = 200; k.x = 700; k.y = 200; a.foe = k; k.foe = a;
+  E.simStep(E.STEP); assert.ok(!(k.fearT > 0), 'nothing at a distance');
+  k.x = 520; E.simStep(E.STEP);
+  assert.ok(k.fearT > 0 && k.st === 'stag', 'up close the apparition terrifies him'); assert.ok(a.rhRunT > 0, 'and she is quick to fall back');
+  E.press(a, 'light'); E.simStep(E.STEP); assert.ok(!(a.st === 'wind' && a.key === 'light'), 'but she is shaken for a moment');
+  for (let i = 0; i < 90; i++) E.simStep(E.STEP); k.st = 'idle'; k.fearT = 0; k.x = a.x + 100; k.y = a.y; E.simStep(E.STEP);
+  assert.ok(!(k.fearT > 0), 'not again so soon');
+  // the war: once a night; the resolve
+  const W = E.newWar([{ servant: S.richard, master: M.ayaka }, { servant: S.cu, master: M.kirei }], { nights: 3 }); W.ai = W.f.map(() => null);
+  const ay = W.f.find((f) => f.def.id === 'ayaka'), r = ay.partner, cu = W.f.find((f) => f.def.id === 'cu'); W.pacts = [];
+  ay.x = 3000; ay.y = 3000; ay.spirit = 0; cu.x = 3100; cu.y = 3000; cu.spirit = 0; cu.st = 'idle'; ay.inM = cu.inM = false;
+  E.simStep(E.STEP); assert.ok(cu.fearT > 0, 'the first one tonight'); cu.fearT = 0; cu.st = 'idle'; E.simStep(E.STEP); assert.ok(!(cu.fearT > 0), 'only once a night');
+  ay.sigCd = 0; ay.mana = 999; ay.st = 'idle'; ay.rhShakeT = 0; E.press(ay, 'np'); for (let i = 0; i < 40; i++) E.simStep(E.STEP);
+  assert.ok(ay.resN === E.RES.self && r.resN === E.RES.serv, 'her resolve and her servant’s');
+  cu.guarding = true; cu.st = 'idle'; cu.iframes = 0; cu.x = r.x + 80; cu.y = r.y; r.face = 0; const h0 = cu.hp;
+  E.hurt(r, cu, Object.assign({}, r.A.light), 1); assert.ok(h0 - cu.hp >= r.A.light.dmg * r.def.dmg * 1.1, 'the servant’s blow goes through the guard'); assert.strictEqual(r.resN, E.RES.serv - 1);
 });

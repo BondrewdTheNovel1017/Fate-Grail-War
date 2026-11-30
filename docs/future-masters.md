@@ -29,5 +29,10 @@ Rules for every new master: no canon-pairing bonuses (any master can be paired w
 - Signature, Sacrament: heals her and her servant, comparable to Rin's and Irisviel's heals.
 - Story only, not stats: shares the Church with Kirei as family; Gilgamesh is willing to pact with her team; she can host the Overseer's Summons event. No reduced Church heat.
 
-## Ayaka Sajyou (to design)
-- Richard's master in Fate/strange Fake. Not designed yet: research her first (what she can do, how she fights or avoids fighting), then give her one edge, one cost, one skill and one signature within the same rules as everyone above (no canon-pairing bonus, health 85–125, balanced with the sims).
+## Ayaka Sajyou — Fledgling mage (ADDED Nov 29)
+- Health 95, a strangely deep mana pool (150, regen 2.4) and the Fledgling growth.
+- Edge, Red Hood: the first enemy to close on her (or swing at her up close) each phase of the clock calls up the girl in the red hood; everyone hostile near her recoils in terror (pushed back, reeling) and she runs faster for a moment. Enemies only. Off the clock (Arena) every 26 s.
+- Cost: the vision shakes her too; for 0.4 s she cannot attack.
+- Skill, Black Feathers: a fan of five feather darts that pin.
+- Signature, I'll Choose to Fight: her next 4 attacks hit 60% harder and stagger; her servant's next 3 blows cannot be blocked and hit 20% harder (14 s to use them).
+- Balance: master duels 48% (`MDUEL.ayaka` hp and dmg 1.3); 12 seeded wars, 2 wins, the same as Rin.

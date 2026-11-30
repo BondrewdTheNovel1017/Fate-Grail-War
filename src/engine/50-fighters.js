@@ -8,7 +8,7 @@ function mkF(def, x, y, face, idx) {
     stat: { dealt: 0, taken: 0, parry: 0, dodge: 0, gbreak: 0, blocks: 0, intr: 0, hits: 0, nps: 0 } };
 }
 /* Arena master duels only: the war keeps MASTERS as tuned by tools/sim.js; these even out masters fighting each other (from master-duel sims) */
-var MDUEL = { bazett: { hp: 0.85, dmg: 0.85 }, ryuunosuke: { hp: 1.0, dmg: 1.0 }, caren: { hp: 1.45, dmg: 1.5 }, sakura: { ls: 0.2, hp: 0.92 }, waver: { hp: 1.2, dmg: 1.2 }, kuzuki: { hp: 1.4, dmg: 1.4 }, illya: { dmg: 1.3 }, irisviel: { hp: 1.1, dmg: 1.22 }, kariya: { dmg: 1.3 }, shirou: { hp: 1.15, dmg: 1.08 }, rin: { dmg: 0.88 }, kayneth: { dmg: 0.88 }, kirei: { hp: 0.95, dmg: 0.95 }, tokiomi: { dmg: 0.92 }, kiritsugu: { dmg: 1.0 } };
+var MDUEL = { ayaka: { hp: 1.3, dmg: 1.3 }, bazett: { hp: 0.85, dmg: 0.85 }, ryuunosuke: { hp: 1.0, dmg: 1.0 }, caren: { hp: 1.45, dmg: 1.5 }, sakura: { ls: 0.2, hp: 0.92 }, waver: { hp: 1.2, dmg: 1.2 }, kuzuki: { hp: 1.4, dmg: 1.4 }, illya: { dmg: 1.3 }, irisviel: { hp: 1.1, dmg: 1.22 }, kariya: { dmg: 1.3 }, shirou: { hp: 1.15, dmg: 1.08 }, rin: { dmg: 0.88 }, kayneth: { dmg: 0.88 }, kirei: { hp: 0.95, dmg: 0.95 }, tokiomi: { dmg: 0.92 }, kiritsugu: { dmg: 1.0 } };
 function mduelDef(d) { var t = MDUEL[d.id]; if (!t) return d; var c = Object.assign({}, d); if (t.hp) c.hp = Math.round(d.hp * t.hp); if (t.dmg) c.dmg = (d.dmg || 1) * t.dmg; if (t.ls !== undefined) c.lifesteal = t.ls; return c; }
 function newGame(dA, dB, opts) {
   var defs = Array.isArray(dA) ? dA : [dA, dB]; opts = (Array.isArray(dA) ? dB : opts) || {};

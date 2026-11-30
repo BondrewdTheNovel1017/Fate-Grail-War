@@ -8,7 +8,7 @@
 var TPLAN = { every: 4, act: { hunt: 25, invade: 60, watch: 70, defend: 90, lure: 70, bait: 50 }, approachT: 110, abortHp: 0.5, third: 900, sneakR: 1100, seenAge: 90, homeAway: 1500 };
 // each master's and servant's taste for a kind of plan (added to its score)
 var TP_TASTE = {
-  jack: { watch: 25, invade: 15, hunt: -10 }, bazett: { hunt: 20, invade: 10, watch: -10 },
+  jack: { watch: 25, invade: 15, hunt: -10 }, bazett: { hunt: 20, invade: 10, watch: -10 }, ayaka: { defend: 15, watch: 10, hunt: -10, invade: -10 },
   kiritsugu: { invade: 30, watch: 20, hunt: -5 }, kirei: { watch: 30, hunt: 5 }, kayneth: { defend: 35, invade: -15 }, tokiomi: { defend: 20 }, ryuunosuke: { hunt: 15, defend: -20 },
   waver: { hunt: -5 }, irisviel: { defend: 10 }, illya: { hunt: 15 }, sakura: { defend: 10 }, kariya: { hunt: 20, defend: -10 }, caren: { watch: 10 }, kuzuki: { watch: 15 },
   iskandar: { hunt: 25, watch: -40 }, gilgamesh: { hunt: 15, watch: -40, defend: -20 }, hassan: { invade: 30, watch: 25 }, heracles: { hunt: 10, watch: -40 }, lancelot: { hunt: 10, watch: -30 },
