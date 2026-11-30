@@ -1637,7 +1637,7 @@ test('Jack in the war: a face in the crowd by day, a borrowed servant on rival b
   const G = E.newWar([{ servant: S.jack, master: M.waver }, { servant: S.richard, master: M.rin }, { servant: S.cu, master: M.kirei }], { nights: 3 });
   G.ai = G.f.map((f, i) => i === 0 ? null : E.mkAI(f, E.DIFF.knight));
   const j = G.f.find((f) => f.def.id === 'jack');
-  const rival = () => { const r = G.f.find((f) => f.team !== j.team && !f.def.isMaster && f.st !== 'dead'); G.pacts = []; r.spirit = 0; r.resc = null; return r; };
+  const rival = () => { const r = G.f.find((f) => f.team !== j.team && !f.def.isMaster && f.st !== 'dead'); G.pacts = []; r.spirit = 0; r.resc = null; r.shadowCd = 1e9; return r; };
   // by day among passers-by
   E.skipDay(); while (G.clock.phase !== 'day') E.simStep(E.STEP);
   G.ai = G.f.map(() => null); j.hp = j.def.hp;
