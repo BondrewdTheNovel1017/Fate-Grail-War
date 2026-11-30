@@ -4,9 +4,7 @@ var MTYPE_TXT = {
   'Mage killer': 'Bounded fields never slow him and their bolts strike him at half strength, though they still feel him. In the Grail War his blows on masters land 10% harder.',
   'Fledgling mage': 'Growth: every dawn survived raises the mana pool and its recovery by 10%, up to 30%.',
   'Outsider': 'No magic to sense: bounded fields cannot feel them, though they still slow them. No field of their own unless their servant is a Caster.',
-  'Church Executor': 'Trained by the Church to hunt what magecraft makes.',
-  'Church': 'A servant of the Church, outside the mages\' order.',
-  'Enforcer': 'A hunter for the Mages\u2019 Association: she stands in a servant\u2019s fight at full damage and guards better than any other master.'
+  'Church': 'Of the Holy Church, outside the mages\' order: trained to hunt what magecraft makes, they keep no type rule of their own; their gifts are their own (see the passive).'
 };
 var passEv0 = FX.event;
 FX.event = function (kind, d) {

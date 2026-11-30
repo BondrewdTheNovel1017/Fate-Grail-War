@@ -25,7 +25,7 @@ var MASTERS = {
     heavy: { name: 'Mercury blade', kind: 'proj', speed: 1300, range: 620, dmg: 12, wind: 0.5, max: 1.0, rec: 0.7, reach: 0, lunge: 0, cost: 22, shape: 'blade' },
     skill: { name: 'Volumen Hydrargyrum', kind: 'shield', hits: 3, dur: 8, wind: 0.3, act: 0.05, rec: 0.2, cd: 16, cost: 14 },
     np: { name: 'Mercury Scythe', kind: 'aoe', r: 160, dmg: 14, stag: 0.6, power: 2, wind: 0.45, act: 0.1, rec: 0.5, cost: 0, cd: 18, aiUse: 'near' } }),
-  kirei: MD({ id: 'kirei', name: 'Kirei Kotomine', type: 'Church Executor', col: '#7d5aa8', hp: 125, spd: 215, guard: 0.5, ranged: false, combo: 3,
+  kirei: MD({ id: 'kirei', name: 'Kirei Kotomine', type: 'Church', col: '#7d5aa8', hp: 125, spd: 215, guard: 0.5, ranged: false, combo: 3,
     brief: 'An Executor of the Church. He cuts with Black Keys up close, hurls three in a tight line at range, heals himself quickly, and his bajiquan can stagger even a servant.',
     light: { name: 'Black Key slash', kind: 'melee', dmg: 7, reach: 82, arc: 0.9, wind: 0.22, act: 0.08, rec: 0.2, lunge: 40, cost: 8, stag: 0.32, power: 1 },
     heavy: { name: 'Black Key volley', kind: 'volley', count: 3, spread: 0.08, speed: 1400, range: 600, dmg: 7, stag: 0.3, wind: 0.45, max: 0.9, rec: 0.6, reach: 0, lunge: 0, cost: 22, shape: 'key' },
@@ -87,7 +87,7 @@ MASTERS.ryuunosuke = MD({ id: 'ryuunosuke', name: 'Ryuunosuke Uryuu', type: 'Out
     skill: { name: 'Fade into the Crowd', kind: 'fade', dur: 5, wind: 0.2, act: 0.05, rec: 0.2, cd: 16, cost: 10 },
     np: { name: 'Masterpiece', kind: 'grab', reach: 100, arc: 0.8, dmg: 14, vsServant: 0.4, execAt: 0.4, execMasters: true, behind: true, stag: 0.8, unblock: true, noParry: true, wind: 0.3, act: 0.08, rec: 0.6, cost: 0, cd: 22, aiUse: 'stalk' } });
 // Bazett Fraga McRemitz (Fate/hollow ataraxia), an Enforcer of the Mages' Association: a boxer in rune-carved gloves (76-masters2)
-MASTERS.bazett = MD({ id: 'bazett', name: 'Bazett Fraga McRemitz', type: 'Enforcer', col: '#b23a5a', wpn: 'fist', hp: 115, spd: 222, guard: 0.62, ranged: false, fightsServants: true, combo: 4,
+MASTERS.bazett = MD({ id: 'bazett', name: 'Bazett Fraga McRemitz', type: 'Mage family', col: '#b23a5a', wpn: 'fist', hp: 115, spd: 222, guard: 0.62, ranged: false, fightsServants: true, combo: 4,
     brief: 'An Enforcer of the Mages\u2019 Association who fights with her fists in rune-carved gloves. Like Shirou and Kuzuki she stands in a servant\u2019s fight at full damage, and no master guards better. Ansuz throws a burst of rune fire that staggers; Fragarach answers the next blow aimed at her with one that lands first.',
     light: { name: 'Rune jab', kind: 'melee', dmg: 5, reach: 76, arc: 0.8, wind: 0.15, act: 0.06, rec: 0.16, lunge: 40, cost: 7, stag: 0.3, power: 1 },
     heavy: { name: 'Reinforced hook', kind: 'melee', dmg: 13, reach: 84, arc: 1.0, wind: 0.42, max: 0.9, act: 0.1, rec: 0.55, lunge: 70, cost: 20, stag: 0.8, power: 2, gb: true },
