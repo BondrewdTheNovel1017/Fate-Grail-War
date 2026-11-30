@@ -137,8 +137,17 @@ function INFO(d) {
       skill: 'He vanishes for 0.2 seconds and reappears 62 units behind you, facing you. His next light strike within about two seconds deals 60% more.',
       skillBeat: 'The vanish is your cue: turn, then tap Block to parry the first strike, or dodge sideways.',
       np: 'The cursed arm shoots out up to ' + np.reach + ' units in a narrow line and grips your heart. It cannot be blocked or parried. It deals about ' + R(np.dmg * m) + ' damage, and kills outright if you are below 30% health. He can cast it from beyond sword reach.',
-      npBeat: 'The arm flies straight where he aims as the wind-up ends: step sideways out of the line, or dodge as it lands. Keep your health above 30% if you can.' }
+      npBeat: 'The arm flies straight where he aims as the wind-up ends: step sideways out of the line, or dodge as it lands. Keep your health above 30% if you can.' },
+    jack: {
+      pname: 'The Fog of London', pdesc: 'In the war, a passer-by\u2019s face by day or the face of a servant his side has seen by night: rivals walk past him until he strikes, and his first blow from a disguise lands 30% harder and breaks a guard. Up close, a blow, a level-3 field or Caren\u2019s stigmata unmask him.',
+      style: 'A stalker with quick, single-knife strings and little health. He wants the first blow and the short fight; in his hell he becomes a demon and a long fight turns his way.',
+      passives: ['Three-hit knife chain, quick wind-ups.', 'Weak guard: blocks ' + Math.round(d.guard * 100) + '%.', 'Short reach (' + d.A.light.reach + ').'],
+      skill: 'A Thousand Faces: in the war he takes on a passer-by\u2019s or a seen servant\u2019s shape until he acts or is found out. In the Arena he borrows his foe\u2019s shape and light attack for a while.',
+      skillBeat: 'Keep rivals you do not recognise at a distance, and watch for a known servant where it should not be.',
+      np: 'From Hell: a black-and-red hell spreads from where he stands over the world (anyone can walk out). Inside it he is a demon: he deals more, takes less and reaches farther, and rivals are slowed a little. His bar fills toward Natural Born Killers, a grab that binds the target while seven demons pour light into them, then bursts (about ' + R(d.A.np && d.nbk ? d.nbk.dmg * m : 50) + ' damage, kills a master outright) and ends the hell.',
+      npBeat: 'Walk out of the hell rather than fight in it, and dodge the grab when his bar is full.' }
   }[d.id];
+  if (!T) T = { pname: d.name, pdesc: d.brief || '', style: d.brief || '', passives: [], skill: (sk && (sk.name + (sk.desc ? ': ' + sk.desc : ''))) || '', skillBeat: '', np: (np && (np.name + (np.desc ? ': ' + np.desc : ''))) || '', npBeat: '' }; // a servant without a written entry still shows
   return T;
 }
 var SPELLTXT = {

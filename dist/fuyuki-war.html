@@ -7444,6 +7444,11 @@ function simStep(dt) {
 var $ = function (s) { return document.querySelector(s); };
 var CFG = { game: 'war', servant: 'richard', master: 'rin', playAs: 'servant', teams: 7, nights: 3, diff: 'knight', speed: 1, arena: null };
 try { var sv = JSON.parse(localStorage.getItem('war2.cfg') || 'null'); if (sv) Object.keys(CFG).forEach(function (k) { if (sv[k] !== undefined) CFG[k] = sv[k]; }); } catch (e) {}
+// a saved choice that no longer exists (a renamed character, an old setting) falls back to the default instead of stopping the menu
+(function () { var D0 = { game: 'war', servant: 'richard', master: 'rin', playAs: 'servant', teams: 7, nights: 3, diff: 'knight', speed: 1 };
+  if (!SERV[CFG.servant]) CFG.servant = D0.servant; if (!MASTERS[CFG.master]) CFG.master = D0.master; if (!DIFF[CFG.diff]) CFG.diff = D0.diff;
+  if (CFG.game !== 'war' && CFG.game !== 'arena') CFG.game = D0.game; if (CFG.playAs !== 'servant' && CFG.playAs !== 'master') CFG.playAs = D0.playAs;
+  if (!(CFG.teams >= 2 && CFG.teams <= 7)) CFG.teams = D0.teams; if (!(CFG.nights >= 1 && CFG.nights <= 9)) CFG.nights = D0.nights; if (!(CFG.speed > 0 && CFG.speed <= 3)) CFG.speed = D0.speed; })();
 if (!SERV[CFG.servant]) CFG.servant = 'richard'; if (!MASTERS[CFG.master]) CFG.master = 'rin'; if ([3, 4, 7].indexOf(CFG.teams) < 0) CFG.teams = 7; if (CFG.game !== 'arena') CFG.game = 'war'; if (typeof ARENA_ENTRY !== 'undefined') CFG.game = 'arena';
 var FFA_COL = ['#3fb3c4', '#cf4a52', '#e0b04a', '#a77be0'];
 function slotCol(i) { return CFG.mode === 'teams' ? (CFG.slots[i].team === CFG.slots[0].team ? '#3fb3c4' : '#cf4a52') : CFG.mode === 'duel' ? (i ? '#cf4a52' : '#3fb3c4') : FFA_COL.at(i); }
@@ -7940,8 +7945,17 @@ function INFO(d) {
       skill: 'He vanishes for 0.2 seconds and reappears 62 units behind you, facing you. His next light strike within about two seconds deals 60% more.',
       skillBeat: 'The vanish is your cue: turn, then tap Block to parry the first strike, or dodge sideways.',
       np: 'The cursed arm shoots out up to ' + np.reach + ' units in a narrow line and grips your heart. It cannot be blocked or parried. It deals about ' + R(np.dmg * m) + ' damage, and kills outright if you are below 30% health. He can cast it from beyond sword reach.',
-      npBeat: 'The arm flies straight where he aims as the wind-up ends: step sideways out of the line, or dodge as it lands. Keep your health above 30% if you can.' }
+      npBeat: 'The arm flies straight where he aims as the wind-up ends: step sideways out of the line, or dodge as it lands. Keep your health above 30% if you can.' },
+    jack: {
+      pname: 'The Fog of London', pdesc: 'In the war, a passer-by\u2019s face by day or the face of a servant his side has seen by night: rivals walk past him until he strikes, and his first blow from a disguise lands 30% harder and breaks a guard. Up close, a blow, a level-3 field or Caren\u2019s stigmata unmask him.',
+      style: 'A stalker with quick, single-knife strings and little health. He wants the first blow and the short fight; in his hell he becomes a demon and a long fight turns his way.',
+      passives: ['Three-hit knife chain, quick wind-ups.', 'Weak guard: blocks ' + Math.round(d.guard * 100) + '%.', 'Short reach (' + d.A.light.reach + ').'],
+      skill: 'A Thousand Faces: in the war he takes on a passer-by\u2019s or a seen servant\u2019s shape until he acts or is found out. In the Arena he borrows his foe\u2019s shape and light attack for a while.',
+      skillBeat: 'Keep rivals you do not recognise at a distance, and watch for a known servant where it should not be.',
+      np: 'From Hell: a black-and-red hell spreads from where he stands over the world (anyone can walk out). Inside it he is a demon: he deals more, takes less and reaches farther, and rivals are slowed a little. His bar fills toward Natural Born Killers, a grab that binds the target while seven demons pour light into them, then bursts (about ' + R(d.A.np && d.nbk ? d.nbk.dmg * m : 50) + ' damage, kills a master outright) and ends the hell.',
+      npBeat: 'Walk out of the hell rather than fight in it, and dodge the grab when his bar is full.' }
   }[d.id];
+  if (!T) T = { pname: d.name, pdesc: d.brief || '', style: d.brief || '', passives: [], skill: (sk && (sk.name + (sk.desc ? ': ' + sk.desc : ''))) || '', skillBeat: '', np: (np && (np.name + (np.desc ? ': ' + np.desc : ''))) || '', npBeat: '' }; // a servant without a written entry still shows
   return T;
 }
 var SPELLTXT = {
@@ -15616,7 +15630,8 @@ document.addEventListener('pointerup', function (e) { var t = e.target; if (!t.c
 function syncSnd() { $('#snd').textContent = AUD.on ? 'Sound on' : 'Sound off'; }
 $('#snd').addEventListener('click', function () { AUD.on = !AUD.on; try { localStorage.setItem('duel2.snd', AUD.on ? '1' : '0'); } catch (e) {} syncSnd(); audInit(); });
 syncSnd();
-renderSetup(); renderNet(); shellBoot();
+// the title must always come up, even if a menu page fails to draw
+try { renderSetup(); } catch (e) { console.error(e); } try { renderNet(); } catch (e) { console.error(e); } shellBoot();
 requestAnimationFrame(frame);
 window.__duel = { setMei: function (i) { MEI = i; }, map: function () { return MAP; }, devPhase: function (p, n) { if (typeof devPhase === 'function') devPhase(p, n); }, nfRender: nfRender, nfItems: function (D) { return nfItems(D); }, devEvent: function (k) { if (typeof devEvent === 'function') devEvent(k); }, nfData: function () { return MAPS.nf && MAPS.nf.data; }, get MAP() { return MAP; }, get G() { return G; }, get me() { return G && G.f[MEI]; }, get DOWN() { return DOWN; }, get talk() { return typeof DOWNRUN !== 'undefined' && DOWNRUN ? DOWNRUN.lines.map(function (l) { return l[1]; }) : null; }, mapShot: function (sc, x0, y0, w, h, id) { var m = MAPS[id || 'city'], c = document.createElement('canvas'); x0 = x0 || 0; y0 = y0 || 0; w = w || (m.cityW || m.w); h = h || m.h; c.width = Math.round(w * sc); c.height = Math.round(h * sc); var g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x0, -y0); var vr0 = VIEWR; VIEWR = { x0: x0, y0: y0, x1: x0 + w, y1: y0 + h }; var M0 = MAP; MAP = m; try { drawFloor(g, m); m.b.forEach(function (b, i) { drawBlock(g, b, i, m); }); (m.o || []).forEach(function (p) { drawObs(g, p); }); if (m.theme === 'city' && typeof drawOverhead === 'function') try { drawOverhead(g); } catch (e) {} } finally { VIEWR = vr0; MAP = M0; } return c.toDataURL('image/png'); }, thumb: thumb, ids: ORDER, net: { resolve: function () { netHostResolve(); }, self: function () { return netSelfPeer(); }, guests: function () { return netGuests().map(function (p) { return [p.peer, JSON.stringify(p.presence.req)]; }); } }, get G() { return G; }, get NET() { return NET; }, get MEI() { return MEI; }, get INTRO() { return INTRO; }, skipIntro: skipIntro, CFG: CFG, cam: cam, FX: FX, ev: { hurt: hurt, civStruck: civStruck, startSchool: startSchool, grantPerk: grantPerk, sendExecutors: sendExecutors, formPact: formPact, gilBetrayTick: gilBetrayTick, startHorror: startHorror, startBerserk: startBerserk, startFalseDeath: devFalseDeath, startBanquet: startBanquet, startGrail: startGrail, startChallenge: startChallenge, startDemolition: startDemolition, startShadow: startShadow, startFestival: startFestival, cavernSite: cavernSite, ruleBreak: ruleBreak }, netApplyInputs: netApplyInputs, simStep: simStep, STEP: STEP, startMatch: startMatch,
   // the effects lab: one fighter performs an action against a still target on the Training Hall (for screenshots)
