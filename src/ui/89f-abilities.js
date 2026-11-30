@@ -198,7 +198,7 @@ function afx(f) { return AFX[f.idx] || (AFX[f.idx] = { trail: [], trT: 0 }); }
     if (n === 'npfire' && id === 'kojirou') { flashFx('#ffffff', 0.2, 0.12); return false; }
     if (n === 'npfire' && id === 'leonidas') { dustRing(x, y, 200, '170,140,90', 0.8); FX.shake(8); return false; }
     if (n === 'npfire' && id === 'iskandar') { for (var zz = 0; zz < 8; zz++) { var zza = Math.random() * 6.283; zap(x, y, x + Math.cos(zza) * 220, y + Math.sin(zza) * 220, 0.3); } return false; }
-    if (n === 'npfire' && id === 'richard') { for (var rf = 0; rf < 7; rf++) decal('scorch', x + c * (60 + rf * 34) + (Math.random() - 0.5) * 80, y + s * (60 + rf * 34) + (Math.random() - 0.5) * 80, { r: 40 + Math.random() * 30, ember: '255,120,40', life: 7 }); return false; }
+    if (n === 'npfire' && id === 'richard_old') { for (var rf = 0; rf < 7; rf++) decal('scorch', x + c * (60 + rf * 34) + (Math.random() - 0.5) * 80, y + s * (60 + rf * 34) + (Math.random() - 0.5) * 80, { r: 40 + Math.random() * 30, ember: '255,120,40', life: 7 }); return false; }
     if (n === 'npfire' && id === 'gilgamesh') { decal('crater', x, y, { r: 260, n: 16, life: 10, glow: true }); rocks(x, y, 24, 420, '#3a2a2a', 8); return false; }
     if (n === 'npfire' && id === 'caerwyn') { for (var cw = 0; cw < 9; cw++) decal('scorch', x + c * (80 + cw * 110), y + s * (80 + cw * 110), { r: 46, ember: '255,200,90', life: 7 }); return false; }
     if (n === 'npfire' && id === 'hassan') { flashFx('#000000', 0.25, 0.25); return false; }

@@ -35,7 +35,7 @@ function runeCircle(g, x, y, r, col, rot, al) {
   for (var j = 0; j < 12; j++) { var b = j * 0.5236; g.beginPath(); g.moveTo(Math.cos(b) * r * 0.82, Math.sin(b) * r * 0.82); g.lineTo(Math.cos(b) * r * 0.96, Math.sin(b) * r * 0.96); g.stroke(); }
   g.restore(); g.globalAlpha = 1;
 }
-function beamFx(f, x, y, sc, life) { var fa2 = f.face, gold = f.def && f.def.id === 'caerwyn', vio = f.def && f.def.id === 'medea', C1 = gold ? '255,170,40' : vio ? '150,70,230' : '170,200,255', C2 = gold ? '255,200,90' : vio ? '185,120,255' : '190,215,255', C3 = gold ? '255,235,170' : vio ? '225,195,255' : '230,240,255', C4 = gold ? '255,250,225' : vio ? '250,240,255' : '255,255,255'; vfx(life, function (g, p, tt) {
+function beamFx(f, x, y, sc, life) { var fa2 = f.face, gold = f.def && (f.def.id === 'caerwyn' || f.def.id === 'richard'), vio = f.def && f.def.id === 'medea', C1 = gold ? '255,170,40' : vio ? '150,70,230' : '170,200,255', C2 = gold ? '255,200,90' : vio ? '185,120,255' : '190,215,255', C3 = gold ? '255,235,170' : vio ? '225,195,255' : '230,240,255', C4 = gold ? '255,250,225' : vio ? '250,240,255' : '255,255,255'; vfx(life, function (g, p, tt) {
         var bp = null; for (var bi = 0; bi < G.proj.length; bi++) if (G.proj[bi].owner === f && G.proj[bi].a.beam) bp = G.proj[bi];
         var hx, hy; if (bp) { hx = bp.x; hy = bp.y; } else if (f.beamEnd && G.time - f.beamEnd.t < 1.5) { hx = f.beamEnd.x; hy = f.beamEnd.y; } else return;
         var sx0 = x + Math.cos(fa2) * 34, sy0 = y + Math.sin(fa2) * 34, L = Math.hypot(hx - sx0, hy - sy0), an = Math.atan2(hy - sy0, hx - sx0);
@@ -139,7 +139,7 @@ FX.fx = function (name, x, y, f) {
           }
           for (var ei = 0; ei < 3; ei++) { var ea = G.time * (3 + 6 * p) + ei * 2.094; g.save(); g.translate(f.x, f.y); g.rotate(ea); g.fillStyle = 'rgba(30,0,4,.85)'; g.strokeStyle = 'rgba(255,60,60,.8)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(26, 0, 22, 5, 0, 0, 6.283); g.fill(); g.stroke(); g.restore(); }
         }
-        if (id === 'richard') {
+        if (id === 'richard_old') {
           g.save(); g.globalCompositeOperation = 'lighter';
           for (var fi = 0; fi < 14; fi++) { var fa3 = G.time * 2.5 + fi * 0.449, fr3 = 40 + 30 * Math.sin(G.time * 3 + fi) * p + 30 * (1 - p); g.beginPath(); g.arc(f.x + Math.cos(fa3) * fr3, f.y + Math.sin(fa3) * fr3, 7 + 6 * p, 0, 6.283); g.fillStyle = 'rgba(255,' + (90 + (fi * 37) % 110) + ',30,' + (0.18 + 0.3 * p) + ')'; g.fill(); }
           g.restore(); runeCircle(g, f.x, f.y, 70 + 20 * p, '#ff9a3a', G.time * 1.2, 0.3 + 0.5 * p);
@@ -178,7 +178,8 @@ FX.fx = function (name, x, y, f) {
           g.restore(); g.globalAlpha = 1; });
         puffFx(x, y, 30, '220,190,140', 260, 24, 1.1);
       }
-      else if (id === 'richard') {
+      else if (id === 'richard') { /* Rounds of Lionheart: 89yj-richard */ }
+      else if (id === 'richard_old') {
         var fr0 = f.face, A0 = f.A.np; flashFx('#ff8a3a', 0.3, 0.3); FX.shake(12);
         vfx(0.75, function (g, p) {
           var R = 40 + (A0.reach + 20) * Math.min(1, p * 2.2), gr = g.createRadialGradient(x, y, 10, x, y, R);

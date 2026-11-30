@@ -16,7 +16,7 @@ var STRINGS = {
   richard: {
     o: ['Lion’s Shoulder', 0.6, 0.7, { reach: 80, arc: 1.0, lunge: 90, gb: true, kb: 160, desc: 'A charging shoulder that breaks a guard.' }],
     m: ['Crusader’s Cut', 0.8, 0.9, { reach: 135, arc: 1.4, kb: 240, desc: 'A wide cut that throws the foe back.' }],
-    f: ['Lionheart Roar', 1.15, 1.35, { kind: 'aoe', r: 170, power: 2, stag: 1.0, desc: 'An overhead blow and a roar that staggers everyone around him.' }] },
+    f: ['Lionheart Roar', 1.15, 1.35, { kind: 'aoe', r: 170, power: 2, stag: 1.0, desc: 'An overhead blow and a roar that staggers everyone around him, and makes everyone a little farther off flinch.' }] },
   leonidas: {
     o: ['Shield Ram', 0.7, 0.6, { reach: 90, lunge: 80, gb: true, kb: 200, desc: 'He drives his shield into a guard and breaks it.' }],
     f: ['Phalanx Thrust', 1.15, 1.15, { reach: 190, arc: 0.35, lunge: 60, armor: true, desc: 'A long spear thrust behind the shield. Nothing staggers him while he makes it.' }] },

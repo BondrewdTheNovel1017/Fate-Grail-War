@@ -3400,7 +3400,7 @@ var TUNE = {
     ubw: { cd: 2, rainEvery: 3, rainN: 2, rainDmg: 8 } },
   arena: { npWind: 0.8, npMom: 0.6, npDmg: 1, marbleLife: 18,
     fh: { R: 700, life: 14, grow: 2.8, dmg: 1.15, taken: 0.85, slow: 0.95, reach: 1.3, rate: 7, mom: 1.7, disg: 0, mimic: 8 },
-    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 }, jack: { mom: 1.4 } },
+    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.05 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 }, jack: { mom: 1.4 } },
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 7 },
     ubw: { cd: 2, rainEvery: 3.5, rainN: 2, rainDmg: 7 } }
 };
@@ -3418,6 +3418,9 @@ function build(def) {
   if (!def.isMaster) { if (A.np.dmg) A.np.dmg *= NP_RW.dmg; A.np.npArmor = true; }
   // Jack's second Noble Phantasm, open only inside From Hell (75-jack)
   if (def.nbk) { A.nbk = Object.assign({ cost: 0, stag: 0.9, power: 3, unblock: true, arc: 1 }, def.nbk, { key: 'np' }); A.nbk.dmg *= NP_RW.dmg; A.nbk.npArmor = true; }
+  // Richard's retinue: Pierre's bolts and the volley of Excaliburs (77-richard)
+  if (def.rbolt) { A.rbolt = Object.assign({ cost: 0, arc: 1, key: 'skill' }, def.rbolt); A.rvolley = Object.assign({ cost: 0, arc: 1, key: 'np' }, def.rvolley); A.rvolley.dmg *= NP_RW.dmg; }
+  if (A.skill && A.skill.excal) excalTables(A);
   if (A.np.kind === 'ubw') A.np.sword = Object.assign({ kind: 'proj', key: 'np', power: 1, stag: 0.15, cost: 0, arc: 0 }, def.np.sword);
   ['light', 'heavy', 'np'].forEach(function (k) { if (A[k].kind === 'barrage') A[k].bullet = Object.assign({}, A[k], { kind: 'proj', unblock: false, power: 1, key: k }); });
   if (def.arms) A.arms = def.arms.map(function (m) { return { id: m.id, name: m.name, wpn: m.wpn, mag: m.mag, aiWant: m.aiWant, light: Object.assign({}, BASE.light, m.light, { key: 'light' }), heavy: Object.assign({}, BASE.heavy, m.heavy, { key: 'heavy' }) }; });
@@ -3427,10 +3430,13 @@ function build(def) {
 }
 var SERV = {
   richard: { id: 'richard', name: 'Richard the Lionheart', cls: 'Saber', col: '#d9563a', wpn: 'sword', lionheart: true, hp: 205, spd: 228, dmg: 1.05, guard: 0.7, combo: 3, recMul: 1,
-    brief: 'The Lionheart. Anything he holds becomes Excalibur for an instant, and his Noble Phantasm sets the field ablaze.',
+    brief: 'The Lionheart. Anything he holds becomes Excalibur for an instant, his retinue guards his back from his shadow, and his Noble Phantasm calls them out to loose their own Excaliburs beside his.',
     light: { reach: 114 }, heavy: { reach: 130 },
-    skill: { name: 'Excalibur', kind: 'proj', wave: true, beam: true, bw: 0.45, speed: 2200, range: 700, dmg: 26, power: 2, gb: true, wind: 0.7, act: 0.08, rec: 1.1, cd: 9, cost: 16, stag: 0.7, breakT: 2.5, aiRange: [200, 640], desc: 'Whatever he holds becomes Excalibur for an instant: a short beam of light, then the blade shatters under the strain. He cannot attack or block until it reforms.' },
-    np: { name: 'Utopie Purgatoire', kind: 'melee', wind: 1.3, act: 0.2, rec: 1.0, dmg: 44, reach: 300, arc: 0.9, lunge: 60, stag: 1.0, burn: { dps: 5, t: 5 }, aiMin: 0, aiMax: 300, desc: 'A sweeping wave of holy flame in a wide cone. Cannot be blocked, and leaves you burning.' } },
+    skill: { name: 'Excalibur', kind: 'proj', excal: true, wave: true, beam: true, bw: 0.45, speed: 2200, range: 700, dmg: 26, power: 2, gb: true, wind: 0.6, act: 0.08, rec: 0.6, cd: 9, cost: 16, stag: 0.7, breakT: 0.5, aiRange: [200, 640], desc: 'Every weapon he holds is Excalibur, and he uses what is at hand. Beside a street lamp he wrenches up the post and it becomes a long lance of gold light; beside a tree he tears off a bough and swings a fan of three; otherwise his own sword burns gold and shatters for a moment. Each comes with a lion\u2019s roar.' },
+    np: { name: 'Rounds of Lionheart', sub: 'Play the Lion on the Round Cross', kind: 'rounds', wind: 0.9, act: 0.1, rec: 0.4, dmg: 0, aiMin: 0, aiMax: 600, desc: 'His retinue rises out of his shadow for a few seconds: Pierre Basile, the crossbowman who killed him, shoots at his foe; a shieldbearer stops every blow at his back; a standard-bearer keeps him from reeling. Then each raises a weapon, every one becomes Excalibur, and they loose together in a fan of gold.' },
+    rbolt: { kind: 'proj', dmg: 6, speed: 1900, range: 900, size: 4, stag: 0.15, power: 1, shape: 'needle', col: '#d9c48a' },
+    rvolley: { kind: 'proj', beam: true, excal: true, bw: 0.36, dmg: 17, power: 3, unblock: true, stag: 0.8, speed: 2400, range: 1000 },
+    shadowGuard: true },
   leonidas: { id: 'leonidas', name: 'Leonidas', cls: 'Lancer', col: '#e0b25a', wpn: 'spear', guardEcon: 0.75, hp: 215, spd: 200, dmg: 1.3, guard: 0.88, combo: 2, recMul: 1.1,
     brief: 'Immovable defender. Long reach, huge guard, and a wall of shields.',
     light: { reach: 135, wind: 0.3, rec: 0.26, dmg: 9 }, heavy: { reach: 150, wind: 0.5, dmg: 24 },
@@ -3739,7 +3745,7 @@ var STRINGS = {
   richard: {
     o: ['Lion’s Shoulder', 0.6, 0.7, { reach: 80, arc: 1.0, lunge: 90, gb: true, kb: 160, desc: 'A charging shoulder that breaks a guard.' }],
     m: ['Crusader’s Cut', 0.8, 0.9, { reach: 135, arc: 1.4, kb: 240, desc: 'A wide cut that throws the foe back.' }],
-    f: ['Lionheart Roar', 1.15, 1.35, { kind: 'aoe', r: 170, power: 2, stag: 1.0, desc: 'An overhead blow and a roar that staggers everyone around him.' }] },
+    f: ['Lionheart Roar', 1.15, 1.35, { kind: 'aoe', r: 170, power: 2, stag: 1.0, desc: 'An overhead blow and a roar that staggers everyone around him, and makes everyone a little farther off flinch.' }] },
   leonidas: {
     o: ['Shield Ram', 0.7, 0.6, { reach: 90, lunge: 80, gb: true, kb: 200, desc: 'He drives his shield into a guard and breaks it.' }],
     f: ['Phalanx Thrust', 1.15, 1.15, { reach: 190, arc: 0.35, lunge: 60, armor: true, desc: 'A long spear thrust behind the shield. Nothing staggers him while he makes it.' }] },
@@ -7320,9 +7326,112 @@ var aiWarM2 = aiWar;
 aiWar = function (ai) { if (bazettAi(ai)) return; return aiWarM2.apply(this, arguments); };
 var aiTickM2 = aiTick;
 aiTick = function (ai) { if (bazettAi(ai)) return; return aiTickM2.apply(this, arguments); };
+/* ---- Richard the Lionheart, 2.0 (Fate/strange Fake) ----
+   Excalibur (skill): every weapon he holds is Excalibur, and he uses what is at hand. Within RICH.reach of a street lamp he wrenches
+   the post up and it becomes a long lance of light (the lamp is destroyed); beside a tree he tears off a bough and swings a fan of
+   three; otherwise his own sword answers, and shatters for a moment (RICH.broken, much shorter than before). Each is gold and comes
+   with a lion's roar. Shadow of the Retinue (passive): arrows loosed from his shadow stop the first attack from behind once every
+   RICH.guardCd s. Rounds of Lionheart (NP, kind 'rounds', G.rounds): his retinue rises out of his shadow for RICH.dur s: Pierre
+   Basile, the crossbowman who killed him, shoots at whoever he fights; a shieldbearer stops blows at his back; a standard-bearer
+   keeps him from reeling. Then each of them raises a weapon, every one becomes Excalibur, and they loose together (RICH.volley). */
+var RICH = { roar: 340, reach: 120, broken: 0.5, guardCd: 30, behind: 1.9, bolt: { every: 0.75, dmg: 6 }, volley: { n: 4, spread: 0.05, dmg: 17 }, dur: { war: 7, arena: 5 }, raise: 0.55 };
+function richOf(f) { return f.def.id === 'richard' || f.def.excalAny; }
+// what is in reach: a street lamp, a tree, or nothing (his sword)
+function excalObject(f) {
+  var best = null, bd = 1e9;
+  (MAP.o || []).forEach(function (p, i) {
+    if (p.gone) return; var d = Math.hypot(p.x - f.x, p.y - f.y) - p.r; if (d > RICH.reach || d >= bd) return;
+    var kind = p.brk !== undefined ? (MAP.brk[p.brk] && MAP.brk[p.brk].kind === 'lamp' ? 'lamp' : null) : (p.k === 'tree' || (MAP.cityW && !p.k)) ? 'branch' : null;
+    if (!kind) return; best = { kind: kind, i: i, brk: p.brk, x: p.x, y: p.y }; bd = d;
+  });
+  return best;
+}
+function excalTables(A) {
+  if (!A.excal) {
+    var base = A.skill;
+    A.excal = {
+      sword: base,
+      lamp: Object.assign({}, base, { name: 'Excalibur (lamp post)', range: 1050, bw: 0.32, speed: 2700, dmg: base.dmg * 1.15, breakT: 0, wind: base.wind * 1.1, obj: 'lamp' }),
+      branch: Object.assign({}, base, { name: 'Excalibur (bough)', kind: 'volley', count: 3, spread: 0.2, range: 560, beam: false, wave: true, bw: 0.4, dmg: base.dmg * 0.5, kb: 140, breakT: 0, obj: 'branch' })
+    };
+  }
+  return A.excal;
+}
+function excalTable(f, kind) { var E = excalTables(f.A); return E[kind] || E.sword; }
+var startActR0 = startAct;
+startAct = function (f, key) {
+  if (key === 'skill' && richOf(f) && f.A.skill.excal) {
+    var ob = excalObject(f), t = excalTable(f, ob ? ob.kind : 'sword'), s0 = f.A.skill; f.A.skill = t;
+    var r; try { r = startActR0.apply(this, arguments); } finally { f.A.skill = s0; }
+    if (r) { f.excalObj = ob; f.excalK = ob ? ob.kind : 'sword'; FX.fx('excalTake_' + f.excalK, f.x, f.y, f); } return r;
+  }
+  return startActR0.apply(this, arguments);
+};
+var strikeInitR0 = strikeInit;
+strikeInit = function (f) {
+  var a = f.act;
+  if (a && a.excal && f.key === 'skill') {
+    var ob = f.excalObj; f.excalObj = null;
+    if (ob && ob.brk !== undefined && !G.brkGone[ob.brk]) brkHit(ob.brk, 9999, f); // the lamp post goes with the light
+    FX.fx('excalR_' + (ob ? ob.kind : 'sword'), f.x, f.y, f); FX.snd('lionRoar', f);
+    strikeInitR0.apply(this, arguments);
+    if (f.brokenT > 0) f.brokenT = RICH.broken + (a.rec || 0) * 0.5; // the shattered blade reforms quickly
+    return;
+  }
+  strikeInitR0.apply(this, arguments);
+  if (a && a.kind === 'rounds') roundsBegin(f, a);
+  // the Lionheart's roar: everyone near him flinches, even beyond the blow
+  if (a && a.str === 'f' && richOf(f)) enemiesOf(f).forEach(function (e) { var d = dist(f, e); if (d > (a.r || 0) + FR && d < RICH.roar && !armored(e) && e.st !== 'stag') setStag(e, 0.28); });
+};
+/* ---- Rounds of Lionheart ---- */
+function roundsBegin(f, a) {
+  G.rounds = { f: f, t: 0, dur: RICH.dur[tuneMode()], boltT: 0.4, fired: false, a: a };
+  FX.fx('roundsRise', f.x, f.y, f); FX.snd('roundsRise', f); FX.text(f, 'ROUNDS OF LIONHEART');
+}
+// where each retainer stands round him: [side, back]
+var RET = { pierre: [-66, -26], shield: [0, -64], banner: [66, -26] };
+function retPos(f, k) { var o = RET[k], c = Math.cos(f.face), s = Math.sin(f.face); return { x: f.x + c * o[1] - s * o[0], y: f.y + s * o[1] + c * o[0] }; }
+function roundsTick(dt) {
+  var R = G.rounds; if (!R) return; var f = R.f;
+  if (f.st === 'dead' || G.over) { G.rounds = null; return; }
+  R.t += dt;
+  var o = f.foe && f.foe.st !== 'dead' && f.foe.spirit !== 2 && enemiesOf(f).indexOf(f.foe) >= 0 ? f.foe : null;
+  if (R.t < R.dur) {
+    R.boltT -= dt;
+    if (R.boltT <= 0 && o && dist(f, o) < 900) { R.boltT = RICH.bolt.every; var p = retPos(f, 'pierre'), an = Math.atan2(o.y - p.y, o.x - p.x);
+      G.proj.push({ x: p.x, y: p.y, vx: Math.cos(an) * 1900, vy: Math.sin(an) * 1900, owner: f, a: f.A.rbolt, mult: 1, range: 900, trav: 0, dead: false }); FX.snd('xbow', f); }
+    return;
+  }
+  if (!R.fired && R.t >= R.dur) { R.fired = true; R.fireAt = R.t + RICH.raise; FX.fx('roundsRaise', f.x, f.y, f); FX.snd('roundsRaise', f); }
+  if (R.fired && R.t >= R.fireAt) {
+    var n = RICH.volley.n, tx = o ? o.x : f.x + Math.cos(f.face) * 500, ty = o ? o.y : f.y + Math.sin(f.face) * 500;
+    ['pierre', 'shield', 'banner', 'me'].forEach(function (k, i) { var p = k === 'me' ? { x: f.x, y: f.y } : retPos(f, k), an = Math.atan2(ty - p.y, tx - p.x) + (i - (n - 1) / 2) * RICH.volley.spread;
+      G.proj.push({ x: p.x + Math.cos(an) * 24, y: p.y + Math.sin(an) * 24, vx: Math.cos(an) * 2400, vy: Math.sin(an) * 2400, owner: f, a: f.A.rvolley, mult: 1, range: 1000, trav: 0, dead: false }); });
+    FX.fx('roundsFire', f.x, f.y, f); FX.snd('roundsFire', f); FX.shake(14); G.rounds = null;
+  }
+}
+/* ---- the shadow's guard, the shield at his back and the banner that keeps him standing ---- */
+var hurtR0 = hurt;
+hurt = function (att, def, a, mult, src) {
+  if (att && richOf(def) && att.team !== def.team && a && a.dmg > 0 && def.st !== 'dead' && !def.resc && !G.over && !!att.inM === !!def.inM && !pactTeams(att.team, def.team)) {
+    var from = src && src.vx !== undefined ? Math.atan2(-src.vy, -src.vx) : angTo(def, att), back = Math.abs(angDiff(def.face, from)) > RICH.behind;
+    var R = G.rounds && G.rounds.f === def && G.rounds.t < G.rounds.dur + RICH.raise;
+    if (back && (R || G.time >= (def.shadowCd || 0))) {
+      if (truceStops(att, def)) return 'none';
+      if (!R) def.shadowCd = G.time + RICH.guardCd;
+      if (src && src.vx !== undefined) src.dead = true;
+      if (!src && dist(att, def) < 400) setStag(att, 0.45);
+      def.guardFx = { x: att.x, y: att.y, t: G.time, shield: !!R }; FX.fx(R ? 'retShield' : 'shadowArrow', def.x, def.y, def); FX.snd(R ? 'block' : 'xbow', def); FX.text(def, R ? 'THE SHIELD HOLDS' : 'FROM THE SHADOWS');
+      return 'block';
+    }
+  }
+  return hurtR0.apply(this, arguments);
+};
+var setStagR0 = setStag;
+setStag = function (f, t) { if (G.rounds && G.rounds.f === f && f.st !== 'dead') return; return setStagR0.apply(this, arguments); };
 function simStep(dt) {
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
-  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.clock) { tpTick(dt); sabTick(dt); } if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt); if (G.fh || G.nbk || G.f.some(function (q) { return q.disg || q.mimic; })) fhTick(dt);
+  G.time += dt; if (G.clock) clockTick(dt); if (G.fields) fieldsTick(dt); if (G.clock) eventsTick(dt); if (G.pacts) pactTick(dt); if (G.board) boardTick(dt); if (G.clock) { tpTick(dt); sabTick(dt); } if (G.dimT > 0) G.dimT -= dt; if (G.marble) marbleTick(dt); if (G.rounds) roundsTick(dt); if (G.fh || G.nbk || G.f.some(function (q) { return q.disg || q.mimic; })) fhTick(dt);
   G.f.forEach(function (f) { if (f.st !== 'dead' && (!f.foe || f.foe.st === 'dead' || G.f.length > 2)) pickTarget(f); });
   turnTick();
   for (var i = 0; i < G.f.length; i++) if (G.ai[i]) { if (G.ai[i].f.trueTeam !== undefined) aiTurned(G.ai[i], dt); else if (G.mode === 'war') aiWar(G.ai[i], dt); else aiTick(G.ai[i], dt); }
@@ -7705,13 +7814,13 @@ function INFO(d) {
       np: 'A lane lights up in front of him and he locks his direction partway through the cast. Then he charges the length of it. Anything in the lane takes about ' + R(np.dmg * m) + ' damage and is knocked back. It cannot be blocked or parried. He cannot guard during the second of recovery that follows.',
       npBeat: 'Dodge sideways as the charge starts, then punish his recovery. Any hit that staggers him during the cast cancels it and drains his momentum.' },
     richard: {
-      pname: 'Lionheart', pdesc: 'Every hit he lands gives back 4 stamina, and below half health he deals 12% more damage. The lower he falls, the harder he fights.',
-      style: 'A bold, all-round knight. A three-hit chain with a strong finisher, a short Excalibur beam that leaves him without a blade for a few seconds, and a wide wall of flame to finish. He never runs out of stamina while he is landing hits.',
-      passives: ['Three-hit chain, the third strike 35% stronger.', 'Good guard: blocks ' + Math.round(d.guard * 100) + '%.', 'Medium-long sword reach (' + d.A.light.reach + ').'],
-      skill: 'Excalibur: after a ' + SERV.richard.skill.wind + ' second charge, a short beam of light about half as wide as King Arthur\'s, ' + SERV.richard.skill.range + ' units long. About ' + R(SERV.richard.skill.dmg * m) + ' damage, guard-breaking. Then his blade shatters: for about ' + (SERV.richard.skill.breakT + SERV.richard.skill.rec).toFixed(1) + ' seconds he cannot attack or block. Cooldown ' + SERV.richard.skill.cd + ' seconds.',
-      skillBeat: 'Dodge as it fires or stand behind a pillar. Then rush him: his blade is gone and he cannot block.',
-      np: 'Utopie Purgatoire: after a ' + np.wind + ' second cast a wave of holy flame sweeps a wide cone ' + np.reach + ' units long. About ' + R(np.dmg * m) + ' damage, cannot be blocked, and it sets you burning for ' + SERV.richard.np.burn.t + ' more seconds (about ' + R(SERV.richard.np.burn.dps * SERV.richard.np.burn.t) + ' extra).',
-      npBeat: 'Get behind him or out of the cone. Hit him during the cast to cancel it, or stand in Leonidas\'s shield wall.' },
+      pname: 'Lionheart', pdesc: 'Every hit he lands gives back 4 stamina, and below half health he deals 12% more damage. His finisher\u2019s roar makes everyone near him flinch. And the retinue that never left him guards his back: once every ' + RICH.guardCd + ' seconds, arrows loosed from his shadow stop the first attack that comes from behind.',
+      style: 'A bold, all-round knight who makes Excalibur of whatever is at hand. A three-hit chain with a roaring finisher, an Excalibur that changes with what he grabs, and a Noble Phantasm that calls his companions out of his shadow. Hard to ambush.',
+      passives: ['Three-hit chain, the third strike 35% stronger.', 'Good guard: blocks ' + Math.round(d.guard * 100) + '%.', 'Medium-long sword reach (' + d.A.light.reach + ').', 'Shadow of the Retinue: the first attack from behind is stopped, once every ' + RICH.guardCd + ' seconds.'],
+      skill: 'Excalibur: after a ' + SERV.richard.skill.wind + ' second charge, gold light and a lion\u2019s roar. What it becomes depends on what is in reach. Beside a street lamp he wrenches up the post: a long, narrow lance of light about 1,000 units long, and the lamp is gone. Beside a tree he tears off a bough: a fan of three shorter waves that push you back. Otherwise his own sword: a beam ' + SERV.richard.skill.range + ' units long for about ' + R(SERV.richard.skill.dmg * m) + ' damage, guard-breaking, after which the blade shatters for about a second. Cooldown ' + SERV.richard.skill.cd + ' seconds.',
+      skillBeat: 'Watch what he stands beside: a lamp post means a long lance, a tree a wide fan. After the sword version, rush him in the moment his blade is gone.',
+      np: 'Rounds of Lionheart: after a ' + np.wind + ' second cast his retinue rises out of his shadow for ' + RICH.dur.war + ' seconds (' + RICH.dur.arena + ' in the Arena). Pierre Basile shoots crossbow bolts at his foe, a shieldbearer stops every blow at his back, and a standard-bearer keeps him from reeling. Then each of them raises a weapon that becomes Excalibur and they loose together: four beams of about ' + R(SERV.richard.rvolley.dmg * 1.25 * m) + ' damage each, which cannot be blocked.',
+      npBeat: 'While they stand, do not try to get behind him and do not trade blows. Get out of the bolts\u2019 line, and when the four raise their weapons, dodge sideways.' },
     leonidas: {
       pname: 'Phalanx Discipline', pdesc: 'Guarding costs him 25% less stamina, on top of the best block in the roster (88%). He can stand behind the shield longer than anyone.',
       style: 'A wall with a spear. The longest melee reach in the roster and the best guard. He wins by making you spend your stamina on his shield. Two-hit chain, and he recovers a little slower than the rest.',
@@ -8434,7 +8543,7 @@ function runeCircle(g, x, y, r, col, rot, al) {
   for (var j = 0; j < 12; j++) { var b = j * 0.5236; g.beginPath(); g.moveTo(Math.cos(b) * r * 0.82, Math.sin(b) * r * 0.82); g.lineTo(Math.cos(b) * r * 0.96, Math.sin(b) * r * 0.96); g.stroke(); }
   g.restore(); g.globalAlpha = 1;
 }
-function beamFx(f, x, y, sc, life) { var fa2 = f.face, gold = f.def && f.def.id === 'caerwyn', vio = f.def && f.def.id === 'medea', C1 = gold ? '255,170,40' : vio ? '150,70,230' : '170,200,255', C2 = gold ? '255,200,90' : vio ? '185,120,255' : '190,215,255', C3 = gold ? '255,235,170' : vio ? '225,195,255' : '230,240,255', C4 = gold ? '255,250,225' : vio ? '250,240,255' : '255,255,255'; vfx(life, function (g, p, tt) {
+function beamFx(f, x, y, sc, life) { var fa2 = f.face, gold = f.def && (f.def.id === 'caerwyn' || f.def.id === 'richard'), vio = f.def && f.def.id === 'medea', C1 = gold ? '255,170,40' : vio ? '150,70,230' : '170,200,255', C2 = gold ? '255,200,90' : vio ? '185,120,255' : '190,215,255', C3 = gold ? '255,235,170' : vio ? '225,195,255' : '230,240,255', C4 = gold ? '255,250,225' : vio ? '250,240,255' : '255,255,255'; vfx(life, function (g, p, tt) {
         var bp = null; for (var bi = 0; bi < G.proj.length; bi++) if (G.proj[bi].owner === f && G.proj[bi].a.beam) bp = G.proj[bi];
         var hx, hy; if (bp) { hx = bp.x; hy = bp.y; } else if (f.beamEnd && G.time - f.beamEnd.t < 1.5) { hx = f.beamEnd.x; hy = f.beamEnd.y; } else return;
         var sx0 = x + Math.cos(fa2) * 34, sy0 = y + Math.sin(fa2) * 34, L = Math.hypot(hx - sx0, hy - sy0), an = Math.atan2(hy - sy0, hx - sx0);
@@ -8538,7 +8647,7 @@ FX.fx = function (name, x, y, f) {
           }
           for (var ei = 0; ei < 3; ei++) { var ea = G.time * (3 + 6 * p) + ei * 2.094; g.save(); g.translate(f.x, f.y); g.rotate(ea); g.fillStyle = 'rgba(30,0,4,.85)'; g.strokeStyle = 'rgba(255,60,60,.8)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(26, 0, 22, 5, 0, 0, 6.283); g.fill(); g.stroke(); g.restore(); }
         }
-        if (id === 'richard') {
+        if (id === 'richard_old') {
           g.save(); g.globalCompositeOperation = 'lighter';
           for (var fi = 0; fi < 14; fi++) { var fa3 = G.time * 2.5 + fi * 0.449, fr3 = 40 + 30 * Math.sin(G.time * 3 + fi) * p + 30 * (1 - p); g.beginPath(); g.arc(f.x + Math.cos(fa3) * fr3, f.y + Math.sin(fa3) * fr3, 7 + 6 * p, 0, 6.283); g.fillStyle = 'rgba(255,' + (90 + (fi * 37) % 110) + ',30,' + (0.18 + 0.3 * p) + ')'; g.fill(); }
           g.restore(); runeCircle(g, f.x, f.y, 70 + 20 * p, '#ff9a3a', G.time * 1.2, 0.3 + 0.5 * p);
@@ -8577,7 +8686,8 @@ FX.fx = function (name, x, y, f) {
           g.restore(); g.globalAlpha = 1; });
         puffFx(x, y, 30, '220,190,140', 260, 24, 1.1);
       }
-      else if (id === 'richard') {
+      else if (id === 'richard') { /* Rounds of Lionheart: 89yj-richard */ }
+      else if (id === 'richard_old') {
         var fr0 = f.face, A0 = f.A.np; flashFx('#ff8a3a', 0.3, 0.3); FX.shake(12);
         vfx(0.75, function (g, p) {
           var R = 40 + (A0.reach + 20) * Math.min(1, p * 2.2), gr = g.createRadialGradient(x, y, 10, x, y, R);
@@ -10585,7 +10695,7 @@ function drawIntro() {
 var BUB = [], SAYT = {}, LASTFOE = {}, ENGT = {};
 var LINES = {
   caerwyn: { summon: ['I ask of you, are you my Master?'], engage: ['Stand and face me.', 'I will not yield this ground.'], kill: ['Rest. You fought with honor.'], np: ['Let the light of this blade answer!'], low: ['Not yet... I am not finished.'], masterdown: ['Master...! I failed to protect you.'] },
-  richard: { summon: ['Saber, Richard of England, answers your call. Shall we ride?'], engage: ['Ha! A worthy foe at last!'], kill: ['Glory to the crown!'], np: ['Every blade I hold is a holy sword!'] },
+  richard: { summon: ['Saber, Richard of England, answers your call. Shall we ride?'], engage: ['Ha! A worthy foe at last!'], kill: ['Glory to the crown!'], np: ['Rise, my companions! Play the lion with me!', 'To the Round Table, all of you!'] },
   leonidas: { summon: ['Lancer, King of Sparta. Point me at the enemy, and I will hold the line.'], engage: ['Come. Break yourself on my shield.'], kill: ['Sparta stands.'], low: ['A Spartan does not fall so easily!'] },
   atalanta: { summon: ['Archer has come. Keep pace with me, Master, or be left behind.'], engage: ['Too slow.'], kill: ['The hunt is over.'] },
   emiya: { summon: ['Archer. Try not to make me regret answering that call.'], engage: ['You picked the wrong night.'], kill: ['Stay down.'], np: ['I am the bone of my sword.'], low: ['Heh... still standing.'] },
@@ -12084,7 +12194,7 @@ function afx(f) { return AFX[f.idx] || (AFX[f.idx] = { trail: [], trT: 0 }); }
     if (n === 'npfire' && id === 'kojirou') { flashFx('#ffffff', 0.2, 0.12); return false; }
     if (n === 'npfire' && id === 'leonidas') { dustRing(x, y, 200, '170,140,90', 0.8); FX.shake(8); return false; }
     if (n === 'npfire' && id === 'iskandar') { for (var zz = 0; zz < 8; zz++) { var zza = Math.random() * 6.283; zap(x, y, x + Math.cos(zza) * 220, y + Math.sin(zza) * 220, 0.3); } return false; }
-    if (n === 'npfire' && id === 'richard') { for (var rf = 0; rf < 7; rf++) decal('scorch', x + c * (60 + rf * 34) + (Math.random() - 0.5) * 80, y + s * (60 + rf * 34) + (Math.random() - 0.5) * 80, { r: 40 + Math.random() * 30, ember: '255,120,40', life: 7 }); return false; }
+    if (n === 'npfire' && id === 'richard_old') { for (var rf = 0; rf < 7; rf++) decal('scorch', x + c * (60 + rf * 34) + (Math.random() - 0.5) * 80, y + s * (60 + rf * 34) + (Math.random() - 0.5) * 80, { r: 40 + Math.random() * 30, ember: '255,120,40', life: 7 }); return false; }
     if (n === 'npfire' && id === 'gilgamesh') { decal('crater', x, y, { r: 260, n: 16, life: 10, glow: true }); rocks(x, y, 24, 420, '#3a2a2a', 8); return false; }
     if (n === 'npfire' && id === 'caerwyn') { for (var cw = 0; cw < 9; cw++) decal('scorch', x + c * (80 + cw * 110), y + s * (80 + cw * 110), { r: 46, ember: '255,200,90', life: 7 }); return false; }
     if (n === 'npfire' && id === 'hassan') { flashFx('#000000', 0.25, 0.25); return false; }
@@ -12860,7 +12970,7 @@ featHTML = function (kind, id) {
    The chronicle: the end screen tells the war as a timeline, gathered from the FX calls the engine already sends
    (kills via FX.chron, pacts, rescues, events, true names, the phases), so online guests build the same story. */
 var TN_TIPS = {
-  richard: 'A wide cone of holy flame in front of him: get behind him or out of reach.',
+  richard: 'His retinue rises from his shadow, then four Excaliburs at once: dodge sideways when they raise their weapons, and never try his back.',
   leonidas: 'The Hot Gates deal no damage: back off and wait out the wall.',
   atalanta: 'Arrows fall on marked circles: step out of the marks.',
   heracles: 'Nine blows land around him: dodge away, never trade.',
@@ -14316,6 +14426,157 @@ MORE_PAIRS['bazett>kiritsugu'] = ['The Magus Killer. You’re on the Association
 KILLQ['bazett>kirei'] = 'That was for the arm.';
 KILLQ['kirei>bazett'] = 'You should have stayed in the hospital, Enforcer.';
 HESIT['bazett>cu'] = ['...Damn it. Not you.', 'Hah. Soft, for an Enforcer.'];
+/* ---- Richard the Lionheart, 2.0: looks and sounds (engine in 77-richard) ----
+   Excalibur in gold whatever he holds: a wrenched-up lamp post (a long lance), a torn bough (a fan), or his own sword; each
+   with a lion's roar. The retinue of Rounds of Lionheart rises black out of his shadow with a rim of gold: Pierre Basile with
+   his crossbow at his left, the shieldbearer at his back, the standard-bearer with the red banner and gold lions at his right;
+   when the time is up each weapon lights gold and four Excaliburs go together. Arrows from his shadow stop a blow from behind. */
+var RJ = { gold: '255,206,90', pale: '255,240,190' };
+function rjGlow(g, x0, y0, x1, y1, w, a) {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  g.strokeStyle = 'rgba(' + RJ.gold + ',' + 0.35 * a + ')'; g.lineWidth = w * 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  g.strokeStyle = 'rgba(' + RJ.pale + ',' + 0.9 * a + ')'; g.lineWidth = w; g.stroke(); g.restore();
+}
+// what he holds during the wind-up
+function rjHeld(g, f, p) {
+  var k = f.excalK || 'sword', c = Math.cos(f.face), s = Math.sin(f.face), h = locOf(f, 22, 12);
+  if (k === 'lamp') {
+    var L = 120, tx = h.x + c * L, ty = h.y + s * L;
+    g.save(); g.lineCap = 'round'; g.strokeStyle = '#3a4048'; g.lineWidth = 7; g.beginPath(); g.moveTo(h.x - c * 30, h.y - s * 30); g.lineTo(tx, ty); g.stroke();
+    g.strokeStyle = '#6b7480'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#2b3036'; g.beginPath(); g.arc(tx, ty, 8, 0, 6.283); g.fill(); g.restore();
+    rjGlow(g, h.x, h.y, tx, ty, 3 + 3 * p, 0.3 + 0.7 * p);
+  } else if (k === 'branch') {
+    var L2 = 90, bx = h.x + c * L2, by = h.y + s * L2;
+    g.save(); g.lineCap = 'round'; g.strokeStyle = '#4a3420'; g.lineWidth = 5; g.beginPath(); g.moveTo(h.x, h.y); g.quadraticCurveTo(h.x + c * 50 - s * 10, h.y + s * 50 + c * 10, bx, by); g.stroke();
+    for (var i = 0; i < 6; i++) { var t = 0.35 + i * 0.12, lx = h.x + c * L2 * t + (i % 2 ? -s : s) * 12, ly = h.y + s * L2 * t + (i % 2 ? c : -c) * 12; g.fillStyle = i % 2 ? '#3f7a3a' : '#2f6a30'; g.beginPath(); g.ellipse(lx, ly, 9, 5, f.face + (i % 2 ? 0.6 : -0.6), 0, 6.283); g.fill(); }
+    g.restore(); rjGlow(g, h.x, h.y, bx, by, 2 + 3 * p, 0.25 + 0.7 * p);
+  } else rjGlow(g, h.x, h.y, h.x + c * 70, h.y + s * 70, 2 + 3 * p, 0.3 + 0.7 * p);
+  // gold motes drawn in
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (var m = 0; m < 10; m++) { var an = G.time * 3 + m * 0.628, r = (1 - ((G.time * 1.4 + m * 0.1) % 1)) * 70 + 10; g.fillStyle = 'rgba(' + RJ.gold + ',' + (0.6 * p) + ')'; g.beginPath(); g.arc(h.x + Math.cos(an) * r, h.y + Math.sin(an) * r, 2.2, 0, 6.283); g.fill(); }
+  g.restore();
+}
+// the roar: arcs thrown forward, and a breath of gold
+function rjRoar(x, y, ang, big) {
+  for (var i = 0; i < 3; i++) (function (i) { vfx(0.55, function (g, p, tt) { var q = Math.max(0, p * 1.2 - i * 0.15); if (q <= 0) return; var R = 40 + q * (big ? 300 : 210);
+    g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(' + RJ.gold + ',' + 0.55 * (1 - q) + ')'; g.lineWidth = 6 * (1 - q) + 1; g.beginPath(); g.arc(x, y, R, ang - 0.75, ang + 0.75); g.stroke(); g.restore(); }); })(i);
+  flashFx('#ffd36b', big ? 0.1 : 0.07, 0.2);
+}
+function rjStrike(f, k) {
+  var c = Math.cos(f.face), s = Math.sin(f.face), x = f.x + c * 40, y = f.y + s * 40;
+  rjRoar(f.x, f.y, f.face, k === 'lamp'); ringFx(x, y, 8, 70, '#ffd36b', 0.35, 5); burst(x, y, 18, '#ffe08a', 260, 0.45); FX.shake(k === 'lamp' ? 9 : 6);
+  if (k === 'lamp') { FX.spark(x, y, '#9aa4ae', 14); for (var i = 0; i < 6; i++) puffAt(f.x + c * (60 + i * 30), f.y + s * (60 + i * 30), '255,220,140', 18, 0.5, c * 60, s * 60, 0.5); }
+  if (k === 'branch') for (var j = 0; j < 14; j++) { var an = f.face + (Math.random() - 0.5) * 1.2, sp = 150 + Math.random() * 250; parts.push({ x: x, y: y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t: 0, life: 0.7, col: Math.random() < 0.5 ? '#4f8a3f' : '#ffd36b' }); }
+  if (k === 'sword') { FX.spark(x, y, '#cfd8de', 10); }
+}
+/* the retinue */
+function rjFigure(g, x, y, face, a, kind, raise, f) {
+  var c = Math.cos(face), s = Math.sin(face);
+  g.save(); g.globalAlpha = a;
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x + 3, y + 5, 20, 13, 0, 0, 6.283); g.fill();
+  g.translate(x, y); g.rotate(face); g.scale(1.3, 1.3);
+  // body: a dark mantle over mail, a great helm with a gold rim
+  g.fillStyle = '#1c1410'; g.strokeStyle = 'rgba(' + RJ.gold + ',' + (0.5 + 0.45 * raise) + ')'; g.lineWidth = 1.4;
+  g.beginPath(); g.ellipse(-2, 0, 12, 18, 0, 0, 6.283); g.fill(); g.stroke();
+  g.fillStyle = '#4a1612'; g.beginPath(); g.ellipse(-6, 0, 7, 15, 0, 0, 6.283); g.fill(); // the red mantle's fall
+  g.fillStyle = '#3a3a40'; g.beginPath(); g.arc(1, 0, 8.5, 0, 6.283); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(' + RJ.gold + ',.8)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(9, 0); g.lineTo(3, 0); g.moveTo(5, -5); g.lineTo(5, 5); g.stroke(); // the cross on the helm
+  g.fillStyle = '#26201c'; g.beginPath(); g.arc(7, -12, 3.5, 0, 6.283); g.arc(7, 12, 3.5, 0, 6.283); g.fill(); // hands
+  if (kind === 'pierre') { // the crossbow held forward
+    g.strokeStyle = '#3b2a1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(6, 4); g.lineTo(34, 4); g.stroke();
+    g.strokeStyle = '#6b5a44'; g.lineWidth = 2; g.beginPath(); g.moveTo(30, -10); g.quadraticCurveTo(26, 4, 30, 18); g.stroke();
+    g.strokeStyle = 'rgba(220,220,220,.6)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(30, -10); g.lineTo(18, 4); g.lineTo(30, 18); g.stroke();
+    if (raise > 0) rjGlow(g, 6, 4, 40, 4, 2 + 3 * raise, raise);
+  } else if (kind === 'shield') { // a kite shield at the back, a short sword
+    g.fillStyle = '#e8e2d2'; g.strokeStyle = '#2a2420'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(16, -14); g.lineTo(20, 0); g.lineTo(16, 14); g.lineTo(10, 0); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = '#b8262a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(15, -11); g.lineTo(15, 11); g.moveTo(11, 0); g.lineTo(19, 0); g.stroke();
+    if (raise > 0) rjGlow(g, 0, -12, 30, -12, 2 + 3 * raise, raise);
+  } else { // the standard: a pole and a red banner with gold lions
+    g.strokeStyle = '#4a3420'; g.lineWidth = 3; g.beginPath(); g.moveTo(-2, 10); g.lineTo(36, 10); g.stroke();
+    var wv = Math.sin(G.time * 6) * 3; g.fillStyle = '#a8202a'; g.beginPath(); g.moveTo(34, 10); g.lineTo(36 + wv * 0.4, 34); g.lineTo(14 + wv, 36); g.lineTo(12, 12); g.closePath(); g.fill();
+    g.fillStyle = '#f2c14e'; for (var i = 0; i < 3; i++) { g.beginPath(); g.ellipse(24 + wv * 0.6 * (i / 3), 17 + i * 6, 6, 2, 0, 0, 6.283); g.fill(); }
+    if (raise > 0) rjGlow(g, -2, 10, 40, 10, 2 + 3 * raise, raise);
+  }
+  g.restore();
+}
+var drawGroundFxRJ0 = drawGroundFx;
+drawGroundFx = function (g) {
+  var R = G && G.rounds; if (R && R.f && visL(R.f)) { var f = R.f, a = Math.min(1, R.t / 0.5) * (R.fired ? Math.max(0, 1 - (R.t - R.dur) / (RICH.raise + 0.3)) * 0.5 + 0.5 : 1);
+    var gr = g.createRadialGradient(f.x, f.y, 10, f.x, f.y, 110); gr.addColorStop(0, 'rgba(0,0,0,' + 0.55 * a + ')'); gr.addColorStop(0.7, 'rgba(20,6,0,' + 0.3 * a + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(f.x, f.y, 110, 0, 6.283); g.fill();
+    g.save(); g.strokeStyle = 'rgba(' + RJ.gold + ',' + 0.35 * a + ')'; g.lineWidth = 1.5; g.setLineDash([6, 8]); g.beginPath(); g.arc(f.x, f.y, 96, G.time * 0.6, G.time * 0.6 + 6.283); g.stroke(); g.setLineDash([]); g.restore();
+  }
+  return drawGroundFxRJ0.apply(this, arguments);
+};
+var drawFighterFxRJ0 = drawFighterFx;
+drawFighterFx = function (g, f) {
+  drawFighterFxRJ0.apply(this, arguments);
+  var R = G && G.rounds; if (!R || R.f !== f || f.st === 'dead' || !visL(f)) return;
+  var rise = Math.min(1, R.t / 0.5), raise = R.fired ? Math.min(1, (R.t - R.dur) / RICH.raise) : 0, o = f.foe;
+  ['pierre', 'shield', 'banner'].forEach(function (k, i) {
+    var p = retPos(f, k), face = k === 'shield' ? f.face + Math.PI : o && k === 'pierre' ? Math.atan2(o.y - p.y, o.x - p.x) : f.face;
+    if (raise > 0) face = o ? Math.atan2(o.y - p.y, o.x - p.x) : f.face;
+    rjFigure(g, p.x, p.y + (1 - rise) * 10, face, rise * 0.92, k, raise, f);
+    if (rise < 1 && Math.random() < 0.5) parts.push({ x: p.x + (Math.random() - 0.5) * 24, y: p.y + (Math.random() - 0.5) * 24, vx: 0, vy: -50, t: 0, life: 0.5, col: Math.random() < 0.6 ? '#120a06' : '#f2c14e' });
+  });
+  if (raise > 0) { var h = locOf(f, 22, 12); rjGlow(g, h.x, h.y, h.x + Math.cos(f.face) * 70, h.y + Math.sin(f.face) * 70, 2 + 4 * raise, raise); }
+};
+// gold beams: his Excaliburs and the retinue's volley
+var drawProjXRJ0 = drawProjX;
+drawProjX = function (g, p, a) {
+  if (!p.a.excal) return drawProjXRJ0.apply(this, arguments);
+  var lamp = p.a.obj === 'lamp', br = p.a.obj === 'branch', L = lamp ? 260 : br ? 120 : 190, bs = p.a.bw || 0.45;
+  g.save(); g.translate(p.x, p.y); g.rotate(a); g.globalCompositeOperation = 'lighter';
+  var gr = g.createLinearGradient(-L, 0, 0, 0); gr.addColorStop(0, 'rgba(' + RJ.gold + ',0)'); gr.addColorStop(0.7, 'rgba(' + RJ.gold + ',.7)'); gr.addColorStop(1, 'rgba(' + RJ.pale + ',1)');
+  g.fillStyle = gr;
+  if (br) { g.beginPath(); g.moveTo(-L, -34 * bs); g.quadraticCurveTo(6, -40 * bs, 14, 0); g.quadraticCurveTo(6, 40 * bs, -L, 34 * bs); g.quadraticCurveTo(-L * 0.4, 0, -L, -34 * bs); g.fill(); }
+  else { g.fillRect(-L, -26 * bs, L, 52 * bs); g.fillStyle = 'rgba(255,255,245,.9)'; g.fillRect(-L * 0.6, -8 * bs, L * 0.6, 16 * bs); }
+  g.beginPath(); g.arc(0, 0, 30 * bs + 6, 0, 6.283); g.fillStyle = 'rgba(' + RJ.pale + ',.5)'; g.fill();
+  if (p.a.key === 'np') { g.strokeStyle = 'rgba(200,40,30,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-L, -30 * bs); g.lineTo(0, -30 * bs); g.moveTo(-L, 30 * bs); g.lineTo(0, 30 * bs); g.stroke(); }
+  g.restore(); return true;
+};
+var fxRJ0 = FX.fx;
+FX.fx = function (name, x, y, f) {
+  if (f && f.def && name.indexOf('excalR_') === 0) rjStrike(f, name.slice(7));
+  else if (f && f.def && name.indexOf('excalTake_') === 0) { var k = name.slice(10); if (k !== 'sword') { FX.spark(f.x + Math.cos(f.face) * 30, f.y + Math.sin(f.face) * 30, k === 'lamp' ? '#9aa4ae' : '#6b5a3a', 10); FX.shake(3); } }
+  else if (name === 'roundsRise' && f) { ringFx(f.x, f.y, 110, 20, '#2a1a10', 0.6, 10); ringFx(f.x, f.y, 10, 120, '#f2c14e', 0.6, 3, 0.25); puffFx(f.x, f.y, 26, '20,10,6', 90, 22, 1.1); FX.shake(6); }
+  else if (name === 'roundsRaise' && f) { ['pierre', 'shield', 'banner'].forEach(function (k) { var p = retPos(f, k); ringFx(p.x, p.y, 4, 40, '#ffd36b', 0.4, 3); }); }
+  else if (name === 'roundsFire' && f) { flashFx('#ffd36b', 0.12, 0.25); rjRoar(f.x, f.y, f.face, true); ringFx(f.x, f.y, 20, 180, '#ffd36b', 0.5, 8); burst(f.x, f.y, 30, '#ffe08a', 320, 0.6); }
+  else if ((name === 'shadowArrow' || name === 'retShield') && f && f.guardFx) {
+    var G0 = f.guardFx, an = Math.atan2(G0.y - f.y, G0.x - f.x);
+    if (name === 'shadowArrow') for (var i = 0; i < 3; i++) { var a0 = an + (i - 1) * 0.18, x0 = f.x + Math.cos(an) * 10, y0 = f.y + Math.sin(an) * 10; lineFx(x0, y0, x0 + Math.cos(a0) * 150, y0 + Math.sin(a0) * 150, '255,210,120', 0.3, 2); }
+    else { ringFx(f.x + Math.cos(an) * 40, f.y + Math.sin(an) * 40, 6, 60, '#e8e2d2', 0.35, 5); }
+    puffFx(f.x, f.y, 10, '15,8,4', 50, 14, 0.6); FX.spark(f.x + Math.cos(an) * 34, f.y + Math.sin(an) * 34, '#ffd36b', 10);
+  }
+  return fxRJ0.apply(this, arguments);
+};
+AN.richard = {
+  sw: function (g, f, p) { rjHeld(g, f, p); },
+  nw: function (g, f, p) { g.save(); var gr = g.createRadialGradient(f.x, f.y, 6, f.x, f.y, 40 + 70 * p); gr.addColorStop(0, 'rgba(0,0,0,' + 0.5 * p + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(f.x, f.y, 40 + 70 * p, 0, 6.283); g.fill(); g.restore();
+    if (Math.random() < 0.7) { var an = Math.random() * 6.283, r = 30 + Math.random() * 60 * p; parts.push({ x: f.x + Math.cos(an) * r, y: f.y + Math.sin(an) * r, vx: 0, vy: -60, t: 0, life: 0.6, col: Math.random() < 0.7 ? '#0f0806' : '#f2c14e' }); } }
+};
+/* sounds */
+SND.lionRoar = function (o, out, t) {
+  SB.roar(o, out, t, 0.85); SB.roar(o, out, t + 0.07, 1.2); bass(o, out, t, 70, 30, 1.4, 0.7, 1.2);
+  noise(o, out, t + 0.03, 'bandpass', 1800, 400, 0.9, 0.3, 0.02, 1.2); // the light's rush
+  ringS(o, out, t + 0.05, [523, 784, 1046, 1568], 1.6, 0.08);
+};
+SND.xbow = function (o, out, t) { tone(o, out, t, 'triangle', 820, 260, 0.09, 0.22, 0.002); noise(o, out, t, 'highpass', 3000, 6000, 0.06, 0.2, 0.001, 1); noise(o, out, t + 0.02, 'bandpass', 2400, 900, 0.18, 0.12, 0.01, 2); };
+SND.roundsRise = function (o, out, t) {
+  SB.dark(o, out, t, 0.8); noise(o, out, t, 'lowpass', 300, 900, 1.2, 0.3, 0.3, 1, true);
+  pad(o, out, t + 0.3, 2.2, [98, 147, 196, 247], 0.18, 0.5, 0.8, 'sawtooth', 400, 1800); // horns of the host
+  ringS(o, out, t + 0.6, [392, 587, 784], 2.2, 0.06);
+};
+SND.roundsRaise = function (o, out, t) { toneUp(o, out, t, 'sine', 196, 784, 0.55, 0.12); ringS(o, out, t + 0.5, [784, 1175, 1568], 1, 0.08); };
+SND.roundsFire = function (o, out, t) {
+  for (var i = 0; i < 4; i++) SB.roar(o, out, t + i * 0.045, 0.8 + i * 0.15);
+  bass(o, out, t, 64, 26, 1.8, 0.95, 1.3); noise(o, out, t, 'bandpass', 2400, 300, 1.3, 0.5, 0.01, 0.9);
+  ringS(o, out, t + 0.05, [523, 659, 784, 1046, 1568], 2.4, 0.1);
+};
+NPC.richard = function (o, out, t, w) { noise(o, out, t, 'lowpass', 200, 700, w, 0.28, 0.2, 0.8, true); pad(o, out, t + w * 0.3, w * 0.8, [98, 147, 196], 0.12, w * 0.5, 0.2, 'sawtooth', 300, 1400); };
+SND['npfire:richard'] = function () {};
+HEAR.unshift([/^(lionRoar|roundsFire|roundsRise)/, 2600]);
 /* ---- online play on the hosted site: rooms over the game's own WebSocket relay (server/hub.js) ----
    The same calls as the claude.ai room (join, presence, peers, onPeers, onConnection, leave), so the lobby and
    netsync work unchanged. One socket per game code carries all of its rooms; presence patches are coalesced and
@@ -15148,7 +15409,7 @@ function shellBoot() {
 /* ---- Codex: the people of the war. Short histories written in our own words, from myth, history and the Fate stories. ---- */
 var LORE = {
   caerwyn: { ep: 'The Once and Future King', lore: 'The girl who pulled the sword from the stone and ruled Britain as its king, hiding herself behind the crown so the land would have the king it needed. For ten years she held back invaders, and then watched her Round Table break apart from within. She wraps her sword in a veil of wind so that no enemy can judge its length.', wish: 'To undo her own reign, believing a better king could have saved Britain.' },
-  richard: { ep: 'The Lionheart', lore: 'A crusader king of England who spent barely six months of his reign in England itself. He was famous for leading from the front on the Third Crusade, was captured on the way home and ransomed for a fortune. He grew up on tales of Arthur, and as a Servant any weapon in his hand can burn for a moment with the light of Excalibur.', wish: 'One more battle worth singing about.' },
+  richard: { ep: 'The Lionheart', lore: 'A crusader king of England who spent barely six months of his reign in England itself. He was famous for leading from the front on the Third Crusade, was captured on the way home and ransomed for a fortune. He grew up on tales of Arthur, and as a Servant any weapon in his hand can burn for a moment with the light of Excalibur. The companions who followed him, the crossbowman who killed him among them, still ride in his shadow.', wish: 'One more battle worth singing about.' },
   leonidas: { ep: 'King of Sparta', lore: 'He led three hundred Spartans and their allies into the narrow pass of Thermopylae and held it against the army of Persia for three days. Told that enemy arrows would blot out the sun, he answered that they would fight in the shade. His shield wall is the memory of that pass.', wish: 'To stand in the line with his men once more.' },
   atalanta: { ep: 'Huntress of Arcadia', lore: 'Left on a mountainside as a baby and raised by a she-bear, she grew into the fastest runner in Greece. She drew first blood on the Calydonian Boar when the heroes around her faltered, and was beaten in a race only by a suitor who rolled golden apples at her feet.', wish: 'A world where every child is loved and none is abandoned.' },
   emiya: { ep: 'The Hero Who Never Was', lore: 'A hero from a possible future, who chased the ideal of saving everyone until it carried him past death. He became a guardian bound to clean up humanity’s disasters, and the ideal hollowed him out. He fights with copies of every blade he has ever seen, drawn from a world of swords inside him.', wish: 'To erase the man he became.' },
@@ -15357,7 +15618,7 @@ $('#snd').addEventListener('click', function () { AUD.on = !AUD.on; try { localS
 syncSnd();
 renderSetup(); renderNet(); shellBoot();
 requestAnimationFrame(frame);
-window.__duel = { setMei: function (i) { MEI = i; }, devPhase: function (p, n) { if (typeof devPhase === 'function') devPhase(p, n); }, nfRender: nfRender, nfItems: function (D) { return nfItems(D); }, devEvent: function (k) { if (typeof devEvent === 'function') devEvent(k); }, nfData: function () { return MAPS.nf && MAPS.nf.data; }, get MAP() { return MAP; }, get G() { return G; }, get me() { return G && G.f[MEI]; }, get DOWN() { return DOWN; }, get talk() { return typeof DOWNRUN !== 'undefined' && DOWNRUN ? DOWNRUN.lines.map(function (l) { return l[1]; }) : null; }, mapShot: function (sc, x0, y0, w, h, id) { var m = MAPS[id || 'city'], c = document.createElement('canvas'); x0 = x0 || 0; y0 = y0 || 0; w = w || (m.cityW || m.w); h = h || m.h; c.width = Math.round(w * sc); c.height = Math.round(h * sc); var g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x0, -y0); var vr0 = VIEWR; VIEWR = { x0: x0, y0: y0, x1: x0 + w, y1: y0 + h }; var M0 = MAP; MAP = m; try { drawFloor(g, m); m.b.forEach(function (b, i) { drawBlock(g, b, i, m); }); (m.o || []).forEach(function (p) { drawObs(g, p); }); if (m.theme === 'city' && typeof drawOverhead === 'function') try { drawOverhead(g); } catch (e) {} } finally { VIEWR = vr0; MAP = M0; } return c.toDataURL('image/png'); }, thumb: thumb, ids: ORDER, net: { resolve: function () { netHostResolve(); }, self: function () { return netSelfPeer(); }, guests: function () { return netGuests().map(function (p) { return [p.peer, JSON.stringify(p.presence.req)]; }); } }, get G() { return G; }, get NET() { return NET; }, get MEI() { return MEI; }, get INTRO() { return INTRO; }, skipIntro: skipIntro, CFG: CFG, cam: cam, FX: FX, ev: { hurt: hurt, civStruck: civStruck, startSchool: startSchool, grantPerk: grantPerk, sendExecutors: sendExecutors, formPact: formPact, gilBetrayTick: gilBetrayTick, startHorror: startHorror, startBerserk: startBerserk, startFalseDeath: devFalseDeath, startBanquet: startBanquet, startGrail: startGrail, startChallenge: startChallenge, startDemolition: startDemolition, startShadow: startShadow, startFestival: startFestival, cavernSite: cavernSite, ruleBreak: ruleBreak }, netApplyInputs: netApplyInputs, simStep: simStep, STEP: STEP, startMatch: startMatch,
+window.__duel = { setMei: function (i) { MEI = i; }, map: function () { return MAP; }, devPhase: function (p, n) { if (typeof devPhase === 'function') devPhase(p, n); }, nfRender: nfRender, nfItems: function (D) { return nfItems(D); }, devEvent: function (k) { if (typeof devEvent === 'function') devEvent(k); }, nfData: function () { return MAPS.nf && MAPS.nf.data; }, get MAP() { return MAP; }, get G() { return G; }, get me() { return G && G.f[MEI]; }, get DOWN() { return DOWN; }, get talk() { return typeof DOWNRUN !== 'undefined' && DOWNRUN ? DOWNRUN.lines.map(function (l) { return l[1]; }) : null; }, mapShot: function (sc, x0, y0, w, h, id) { var m = MAPS[id || 'city'], c = document.createElement('canvas'); x0 = x0 || 0; y0 = y0 || 0; w = w || (m.cityW || m.w); h = h || m.h; c.width = Math.round(w * sc); c.height = Math.round(h * sc); var g = c.getContext('2d'); g.scale(sc, sc); g.translate(-x0, -y0); var vr0 = VIEWR; VIEWR = { x0: x0, y0: y0, x1: x0 + w, y1: y0 + h }; var M0 = MAP; MAP = m; try { drawFloor(g, m); m.b.forEach(function (b, i) { drawBlock(g, b, i, m); }); (m.o || []).forEach(function (p) { drawObs(g, p); }); if (m.theme === 'city' && typeof drawOverhead === 'function') try { drawOverhead(g); } catch (e) {} } finally { VIEWR = vr0; MAP = M0; } return c.toDataURL('image/png'); }, thumb: thumb, ids: ORDER, net: { resolve: function () { netHostResolve(); }, self: function () { return netSelfPeer(); }, guests: function () { return netGuests().map(function (p) { return [p.peer, JSON.stringify(p.presence.req)]; }); } }, get G() { return G; }, get NET() { return NET; }, get MEI() { return MEI; }, get INTRO() { return INTRO; }, skipIntro: skipIntro, CFG: CFG, cam: cam, FX: FX, ev: { hurt: hurt, civStruck: civStruck, startSchool: startSchool, grantPerk: grantPerk, sendExecutors: sendExecutors, formPact: formPact, gilBetrayTick: gilBetrayTick, startHorror: startHorror, startBerserk: startBerserk, startFalseDeath: devFalseDeath, startBanquet: startBanquet, startGrail: startGrail, startChallenge: startChallenge, startDemolition: startDemolition, startShadow: startShadow, startFestival: startFestival, cavernSite: cavernSite, ruleBreak: ruleBreak }, netApplyInputs: netApplyInputs, simStep: simStep, STEP: STEP, startMatch: startMatch,
   // the effects lab: one fighter performs an action against a still target on the Training Hall (for screenshots)
   fxLab: function (id, key, foeId, d) { var D = function (k) { return MASTERS[k] || SERV_DUEL[k]; }; MEI = 0; NET.mirror = false; newGame([D(id), D(foeId || 'leonidas')], { map: 'arena', mode: 'duel' }); G.ai = [null, null]; enterGame(0); band.t = 0; INTRO = null; var f = G.f[0], o = G.f[1]; f.x = 640; f.y = 560; o.x = 640 + (d || 230); o.y = 560; f.face = 0; o.face = Math.PI; f.foe = o; o.foe = f; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; f.mp = 999; cam.x = f.x + (d || 230) / 2; cam.y = f.y; if (key) { var sk = { fin: 'f', open: 'o', mid: 'm' }[key]; if (sk) { f.strNext = sk; startAct(f, 'heavy'); f.strNext = null; } else startAct(f, key); } return { f: f.def.id, act: f.act && f.act.name }; },
   fxAct: function (key) { var f = G.f[0]; f.st = 'idle'; f.mom = 100; f.sta = 100; f.cd = 0; f.sigCd = 0; startAct(f, key); }, audioTest: audioTest, sounds: Object.keys(SND) };

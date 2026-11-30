@@ -461,6 +461,7 @@ test('Rule Breaker turns a servant on its own master for a few seconds, then it 
   const G = E.newWar([{ servant: S.medea, master: M.shirou }, { servant: S.richard, master: M.rin }, { servant: S.cu, master: M.waver }], { nights: 3 });
   const med = G.f.find((f) => f.def.id === 'medea'), rich = G.f.find((f) => f.def.id === 'richard'), rin = rich.partner;
   G.ai[rich.idx] = null; // a player's servant
+  rich.shadowCd = 1e9; // no shadow arrows in this test
   E.hurt(med, rich, Object.assign({}, med.A.np, { key: 'np' }));
   assert.strictEqual(rich.team, med.team, 'joins Medea'); assert.ok(G.ai[rich.idx], 'the AI takes over a player\'s servant'); assert.ok(ev.includes('turned'));
   assert.ok(E.enemiesOf(rich).includes(rin), 'its own master is now an enemy');
@@ -1038,6 +1039,7 @@ test('Event perks: each does what it says; most last the war, a few run out', ()
   const m = G.f.find((f) => f.team === 0 && f.def.isMaster), s = m.partner, foe = G.f.find((f) => f.team === 1 && !f.def.isMaster);
   E.initMana(m); m.mana = 5; E.grantPerk(0, 'prana'); assert.strictEqual(m.mana, m.manaMax, 'prana refills mana');
   const lvl = G.fields[0].lvl, max = G.fields[0].max; E.grantPerk(0, 'ward'); assert.ok(G.fields[0].max === max + 1 && G.fields[0].lvl === Math.min(max + 1, lvl + 1), 'ward raises the field');
+  s.shadowCd = 1e9; foe.shadowCd = 1e9;
   const hp2 = s.hp; E.hurt(foe, s, { dmg: 20, key: 'light' }, 1); const took2 = hp2 - s.hp;
   s.hp = hp2; s.st = 'idle'; s.iframes = 0; G.time += 2;
   const hp = s.hp; E.grantPerk(0, 'unshaken'); E.hurt(foe, s, { dmg: 20, key: 'light' }, 1); const took = hp - s.hp;
@@ -1671,4 +1673,41 @@ test('Bazett: Fragarach answers a blow or a Noble Phantasm in its window, dashin
   assert.ok(b.hp === bh2 && b.x > 600 && a.st === 'stag', 'Excalibur is answered: she dashes in, strikes, and the caster reels');
   G = E.newGame(M.bazett, M.kuzuki, { map: 'arena' }); G.ai = [null, null]; b = G.f[0]; k = G.f[1]; b.x = 400; b.y = 400; k.x = 520; k.y = 400; b.face = 0; b.foe = k; b.cd = 0;
   E.press(b, 'skill'); for (let i = 0; i < 40; i++) E.simStep(E.STEP); assert.ok(k.hp < k.def.hp, 'Ansuz reaches ahead');
+});
+
+test('Richard: Excalibur takes what is at hand (a lamp post becomes a lance, a bough a fan), his own sword reforms quickly', () => {
+  const E = loadEngine(), S = E.SERV_DUEL;
+  let G = E.newGame(S.richard, S.cu, { map: 'arena' }); G.ai = [null, null];
+  let r = G.f[0], c = G.f[1]; r.x = 400; r.y = 400; c.x = 700; c.y = 400; r.face = 0; r.foe = c; c.foe = r; r.cd = 0;
+  E.press(r, 'skill'); for (let i = 0; i < 60; i++) E.simStep(E.STEP);
+  assert.ok(c.hp < c.def.hp, 'the sword’s Excalibur lands');
+  assert.ok(r.brokenT > 0 && r.brokenT <= E.RICH.broken + 0.6, 'the blade is broken only a moment');
+  for (let i = 0; i < 70; i++) E.simStep(E.STEP); assert.ok(!(r.brokenT > 0), 'and reforms within a second or so');
+  // the war: a street lamp
+  const W = E.newWar([{ servant: E.SERV.richard, master: E.MASTERS.rin }, { servant: E.SERV.cu, master: E.MASTERS.kirei }], { map: 'nf', nights: 1 }); W.ai = W.f.map(() => null);
+  const R = W.f.find((f) => f.def.id === 'richard'), i = E.MAP.brk.findIndex((o) => o.kind === 'lamp'), o = E.MAP.brk[i];
+  R.x = o.x + 60; R.y = o.y; R.spirit = 0; R.st = 'idle'; R.cd = 0; R.mana = 999;
+  W.f.forEach((f) => { if (f !== R && f.master !== R) { f.x = R.x + 2000; f.y = R.y; } });
+  assert.strictEqual(E.excalObject(R).kind, 'lamp', 'a lamp post is at hand');
+  E.press(R, 'skill'); for (let k = 0; k < 60; k++) E.simStep(E.STEP);
+  assert.ok(W.brkGone[i], 'the lamp post went with the light'); assert.ok(!(R.brokenT > 0), 'his sword is whole');
+});
+
+test('Richard: arrows from his shadow stop the first blow from behind every 30 s; Rounds of Lionheart guards, shoots, then looses a volley', () => {
+  const E = loadEngine(), S = E.SERV_DUEL;
+  let G = E.newGame(S.richard, S.hassan, { map: 'arena' }); G.ai = [null, null];
+  let r = G.f[0], h = G.f[1]; r.x = 400; r.y = 400; r.face = 0; h.x = 330; h.y = 400; h.face = 0; r.foe = h; h.foe = r;
+  const a = Object.assign({}, h.A.light), h0 = r.hp;
+  assert.strictEqual(E.hurt(h, r, a, 1), 'block', 'a blow at his back is stopped'); assert.strictEqual(r.hp, h0);
+  r.iframes = 0; r.st = 'idle'; const res = E.hurt(h, r, a, 1); assert.ok(res === 'hit' && r.hp < h0, 'but only once in a while');
+  // the NP
+  G = E.newGame(S.richard, S.kojirou, { map: 'arena' }); G.ai = [null, null]; r = G.f[0]; const c = G.f[1];
+  r.x = 400; r.y = 200; c.x = 800; c.y = 200; r.face = 0; r.foe = c; c.foe = r; r.mom = 100; r.shadowCd = 0; // clear of the pillars
+  E.press(r, 'np'); let on = false; for (let i = 0; i < 120 && !on; i++) { E.simStep(E.STEP); on = !!G.rounds; } assert.ok(on, 'the retinue rises');
+  c.x = 330; c.y = 200; r.shadowCd = 1e9; r.face = 0; const h1 = r.hp; assert.strictEqual(E.hurt(c, r, Object.assign({}, c.A.light), 1), 'block', 'the shieldbearer holds the back');
+  c.x = 800; c.y = 200; c.guarding = false; const c0 = c.hp;
+  for (let i = 0; i < 60 * 3 && G.rounds; i++) { E.simStep(E.STEP); r.face = 0; if (r.st === 'stag') assert.fail('the standard keeps him standing'); }
+  assert.ok(c.hp < c0, 'Pierre’s bolts land'); assert.strictEqual(r.hp, h1);
+  const c1 = c.hp; for (let i = 0; i < 60 * 5; i++) E.simStep(E.STEP);
+  assert.ok(!G.rounds && c1 - c.hp >= 30, 'the volley of Excaliburs');
 });

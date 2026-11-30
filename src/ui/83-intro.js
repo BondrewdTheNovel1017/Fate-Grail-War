@@ -79,7 +79,7 @@ function drawIntro() {
 var BUB = [], SAYT = {}, LASTFOE = {}, ENGT = {};
 var LINES = {
   caerwyn: { summon: ['I ask of you, are you my Master?'], engage: ['Stand and face me.', 'I will not yield this ground.'], kill: ['Rest. You fought with honor.'], np: ['Let the light of this blade answer!'], low: ['Not yet... I am not finished.'], masterdown: ['Master...! I failed to protect you.'] },
-  richard: { summon: ['Saber, Richard of England, answers your call. Shall we ride?'], engage: ['Ha! A worthy foe at last!'], kill: ['Glory to the crown!'], np: ['Every blade I hold is a holy sword!'] },
+  richard: { summon: ['Saber, Richard of England, answers your call. Shall we ride?'], engage: ['Ha! A worthy foe at last!'], kill: ['Glory to the crown!'], np: ['Rise, my companions! Play the lion with me!', 'To the Round Table, all of you!'] },
   leonidas: { summon: ['Lancer, King of Sparta. Point me at the enemy, and I will hold the line.'], engage: ['Come. Break yourself on my shield.'], kill: ['Sparta stands.'], low: ['A Spartan does not fall so easily!'] },
   atalanta: { summon: ['Archer has come. Keep pace with me, Master, or be left behind.'], engage: ['Too slow.'], kill: ['The hunt is over.'] },
   emiya: { summon: ['Archer. Try not to make me regret answering that call.'], engage: ['You picked the wrong night.'], kill: ['Stay down.'], np: ['I am the bone of my sword.'], low: ['Heh... still standing.'] },

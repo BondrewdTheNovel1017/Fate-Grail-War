@@ -18,7 +18,7 @@ var TUNE = {
     ubw: { cd: 2, rainEvery: 3, rainN: 2, rainDmg: 8 } },
   arena: { npWind: 0.8, npMom: 0.6, npDmg: 1, marbleLife: 18,
     fh: { R: 700, life: 14, grow: 2.8, dmg: 1.15, taken: 0.85, slow: 0.95, reach: 1.3, rate: 7, mom: 1.7, disg: 0, mimic: 8 },
-    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.2 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 }, jack: { mom: 1.4 } },
+    np: { gilgamesh: { dmg: 0.65, mom: 0.8 }, caerwyn: { mom: 0.85, dmg: 0.85 }, atalanta: { mom: 1.3 }, medea: { mom: 1.4, dmg: 1.2 }, richard: { mom: 1.05 }, lancelot: { mom: 1.35 }, gilles: { mom: 1.05 }, diarmuid: { mom: 1.35 }, medusa: { mom: 1.35 }, hassan: { mom: 1.35 }, jack: { mom: 1.4 } },
     ionioi: { dmg: 1.15, taken: 0.85, armyEvery: 3, armyN: 2, armyDmg: 7 },
     ubw: { cd: 2, rainEvery: 3.5, rainN: 2, rainDmg: 7 } }
 };
@@ -36,6 +36,9 @@ function build(def) {
   if (!def.isMaster) { if (A.np.dmg) A.np.dmg *= NP_RW.dmg; A.np.npArmor = true; }
   // Jack's second Noble Phantasm, open only inside From Hell (75-jack)
   if (def.nbk) { A.nbk = Object.assign({ cost: 0, stag: 0.9, power: 3, unblock: true, arc: 1 }, def.nbk, { key: 'np' }); A.nbk.dmg *= NP_RW.dmg; A.nbk.npArmor = true; }
+  // Richard's retinue: Pierre's bolts and the volley of Excaliburs (77-richard)
+  if (def.rbolt) { A.rbolt = Object.assign({ cost: 0, arc: 1, key: 'skill' }, def.rbolt); A.rvolley = Object.assign({ cost: 0, arc: 1, key: 'np' }, def.rvolley); A.rvolley.dmg *= NP_RW.dmg; }
+  if (A.skill && A.skill.excal) excalTables(A);
   if (A.np.kind === 'ubw') A.np.sword = Object.assign({ kind: 'proj', key: 'np', power: 1, stag: 0.15, cost: 0, arc: 0 }, def.np.sword);
   ['light', 'heavy', 'np'].forEach(function (k) { if (A[k].kind === 'barrage') A[k].bullet = Object.assign({}, A[k], { kind: 'proj', unblock: false, power: 1, key: k }); });
   if (def.arms) A.arms = def.arms.map(function (m) { return { id: m.id, name: m.name, wpn: m.wpn, mag: m.mag, aiWant: m.aiWant, light: Object.assign({}, BASE.light, m.light, { key: 'light' }), heavy: Object.assign({}, BASE.heavy, m.heavy, { key: 'heavy' }) }; });
@@ -45,10 +48,13 @@ function build(def) {
 }
 var SERV = {
   richard: { id: 'richard', name: 'Richard the Lionheart', cls: 'Saber', col: '#d9563a', wpn: 'sword', lionheart: true, hp: 205, spd: 228, dmg: 1.05, guard: 0.7, combo: 3, recMul: 1,
-    brief: 'The Lionheart. Anything he holds becomes Excalibur for an instant, and his Noble Phantasm sets the field ablaze.',
+    brief: 'The Lionheart. Anything he holds becomes Excalibur for an instant, his retinue guards his back from his shadow, and his Noble Phantasm calls them out to loose their own Excaliburs beside his.',
     light: { reach: 114 }, heavy: { reach: 130 },
-    skill: { name: 'Excalibur', kind: 'proj', wave: true, beam: true, bw: 0.45, speed: 2200, range: 700, dmg: 26, power: 2, gb: true, wind: 0.7, act: 0.08, rec: 1.1, cd: 9, cost: 16, stag: 0.7, breakT: 2.5, aiRange: [200, 640], desc: 'Whatever he holds becomes Excalibur for an instant: a short beam of light, then the blade shatters under the strain. He cannot attack or block until it reforms.' },
-    np: { name: 'Utopie Purgatoire', kind: 'melee', wind: 1.3, act: 0.2, rec: 1.0, dmg: 44, reach: 300, arc: 0.9, lunge: 60, stag: 1.0, burn: { dps: 5, t: 5 }, aiMin: 0, aiMax: 300, desc: 'A sweeping wave of holy flame in a wide cone. Cannot be blocked, and leaves you burning.' } },
+    skill: { name: 'Excalibur', kind: 'proj', excal: true, wave: true, beam: true, bw: 0.45, speed: 2200, range: 700, dmg: 26, power: 2, gb: true, wind: 0.6, act: 0.08, rec: 0.6, cd: 9, cost: 16, stag: 0.7, breakT: 0.5, aiRange: [200, 640], desc: 'Every weapon he holds is Excalibur, and he uses what is at hand. Beside a street lamp he wrenches up the post and it becomes a long lance of gold light; beside a tree he tears off a bough and swings a fan of three; otherwise his own sword burns gold and shatters for a moment. Each comes with a lion\u2019s roar.' },
+    np: { name: 'Rounds of Lionheart', sub: 'Play the Lion on the Round Cross', kind: 'rounds', wind: 0.9, act: 0.1, rec: 0.4, dmg: 0, aiMin: 0, aiMax: 600, desc: 'His retinue rises out of his shadow for a few seconds: Pierre Basile, the crossbowman who killed him, shoots at his foe; a shieldbearer stops every blow at his back; a standard-bearer keeps him from reeling. Then each raises a weapon, every one becomes Excalibur, and they loose together in a fan of gold.' },
+    rbolt: { kind: 'proj', dmg: 6, speed: 1900, range: 900, size: 4, stag: 0.15, power: 1, shape: 'needle', col: '#d9c48a' },
+    rvolley: { kind: 'proj', beam: true, excal: true, bw: 0.36, dmg: 17, power: 3, unblock: true, stag: 0.8, speed: 2400, range: 1000 },
+    shadowGuard: true },
   leonidas: { id: 'leonidas', name: 'Leonidas', cls: 'Lancer', col: '#e0b25a', wpn: 'spear', guardEcon: 0.75, hp: 215, spd: 200, dmg: 1.3, guard: 0.88, combo: 2, recMul: 1.1,
     brief: 'Immovable defender. Long reach, huge guard, and a wall of shields.',
     light: { reach: 135, wind: 0.3, rec: 0.26, dmg: 9 }, heavy: { reach: 150, wind: 0.5, dmg: 24 },
