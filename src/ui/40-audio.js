@@ -299,6 +299,12 @@ function playSnd(name, f, extra) {
   if (hv > 0.5 && (name === 'hitNP' || name === 'kill' || name === 'execute' || name.indexOf('npfire') === 0)) { try { var mg = AUD.o.music.gain; mg.cancelScheduledValues(nowt); mg.setValueAtTime(mg.value, nowt); mg.linearRampToValueAtTime(0.18, nowt + 0.03); mg.linearRampToValueAtTime(0.7, nowt + 1.4); } catch (e) {} }
   if (hv > 0.6 && navigator.vibrate && (name === 'hitNP' || name === 'kill' || name === 'hitH' || name === 'gbreak')) { try { navigator.vibrate(name === 'hitH' || name === 'gbreak' ? 18 : 40); } catch (e) {} }
 }
+// renders a sound offline and returns its samples (mono, 16-bit, base64), for comparing a sound with a reference
+function audioRender(name, secs) {
+  var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, sr = 44100, ac = new OAC(2, Math.round(sr * (secs || 5)), sr), o = buildBus(ac, ac.destination);
+  SND[name](o, mkOut(o, 0), 0.01, { f: { def: SERV.richard, x: 0, idx: 0 }, a: SERV.richard.A.np });
+  return ac.startRendering().then(function (buf) { var L = buf.getChannelData(0), R = buf.getChannelData(1), n = L.length, b = new Uint8Array(n * 2), s = ''; for (var i = 0; i < n; i++) { var v = Math.max(-1, Math.min(1, (L[i] + R[i]) / 2)) * 32767 | 0; b[2 * i] = v & 255; b[2 * i + 1] = (v >> 8) & 255; } for (var j = 0; j < b.length; j += 8192) s += String.fromCharCode.apply(null, b.subarray(j, j + 8192)); return btoa(s); });
+}
 function audioTest(name) {
   var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; var ac = new OAC(2, 44100 * 5, 44100), o = buildBus(ac, ac.destination);
   var f = { def: SERV.richard, x: 0, idx: 0 }, a = SERV.richard.A.np;

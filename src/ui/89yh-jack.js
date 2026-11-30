@@ -226,17 +226,43 @@ function jkScream(o, out, wet, t, f0, f1, f2, dur, peak, det) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.06); g.gain.setValueAtTime(peak, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   g.connect(out); if (wet) g.connect(wet); os.start(t); lfo.start(t); os.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
 }
-// From Hell: a banshee screaming up out of the ground: three voices a semitone apart shriek and break, a torn breath rides them, a short
-// slap of stone answers, and the ground groans beneath
+// a shriek, measured from the owner's reference (Nov 29): not a buzzing vowel but a near-pure, piercing high tone (the second
+// harmonic some 18 dB down) that swoops into its pitch in a tenth of a second, then holds almost still with a slight 4.5 Hz waver
+// (about half a percent) and a slow droop, a breath of rasp riding at its own pitch
+var JK_SHRIEK = null;
+function jkWave(ac, h2) { var k = Math.round((h2 || 0.13) * 100); JK_SHRIEK = JK_SHRIEK && JK_SHRIEK.ac === ac ? JK_SHRIEK : { ac: ac }; if (JK_SHRIEK[k]) return JK_SHRIEK[k]; var re = new Float32Array([0, 0, 0, 0, 0, 0]), im = new Float32Array([0, 1, k / 100, k / 200, k / 400, k / 700]); return (JK_SHRIEK[k] = ac.createPeriodicWave(re, im)); }
+function jkShriek(o, out, wet, t, f0, fA, fB, dur, peak, rasp, h2) {
+  var ac = o.ac, os = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), trm = ac.createOscillator(), tg = ac.createGain(), g = ac.createGain(), am = ac.createGain();
+  os.setPeriodicWave(jkWave(ac, h2));
+  os.frequency.setValueAtTime(f0, t); os.frequency.exponentialRampToValueAtTime(fA, t + 0.13); os.frequency.exponentialRampToValueAtTime(fB, t + dur);
+  lfo.frequency.value = 4.3 + Math.random() * 0.5; lg.gain.value = fA * 0.005; lfo.connect(lg); lg.connect(os.frequency);
+  trm.frequency.value = 5.1 + Math.random(); tg.gain.value = 0.12; am.gain.value = 0.88; trm.connect(tg); tg.connect(am.gain); // a faint throb in loudness
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.09); g.gain.setValueAtTime(peak, t + dur - 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  os.connect(am); am.connect(g); g.connect(out); if (wet) g.connect(wet);
+  os.start(t); lfo.start(t); trm.start(t); os.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05); trm.stop(t + dur + 0.05);
+  if (rasp) { var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 9; bp.frequency.setValueAtTime(fA, t); bp.frequency.exponentialRampToValueAtTime(fB, t + dur); noiseThrough(o, bp, out, t, dur, peak * rasp); }
+}
+// a stretch of white noise through a given filter (the rasp under each voice)
+function noiseThrough(o, filt, out, t, dur, peak) {
+  var ac = o.ac, n = Math.ceil(ac.sampleRate * Math.min(dur + 0.1, 10)), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  var src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.1); g.gain.setValueAtTime(peak, t + dur - 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  var fs = [].concat(filt), lp = o.ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; fs.push(lp); src.connect(fs[0]); for (var k = 1; k < fs.length; k++) fs[k - 1].connect(fs[k]); fs[fs.length - 1].connect(g); g.connect(out); src.start(t); src.stop(t + dur + 0.05);
+}
+// From Hell, after the owner's reference: a blow of breath and stone, then a chorus of shrieking women rising one over another
+// for some eight seconds, each a steady piercing note in a dissonant cluster (about 1330, 2110, 2400 and 1930 Hz: a minor sixth,
+// a minor seventh and a tritone over the lowest), entering in turn and overlapping, over a hiss of torn breath and a low rumble
 SND.fromHell = function (o, out, t) {
-  var wet = jkHall(o, out, t, 2.4, 0.22); wet.delayTime.value = 0.09;
-  jkScream(o, out, wet, t, 820, 1480, 640, 2.6, 0.34, 0);
-  jkScream(o, out, wet, t + 0.05, 790, 1400, 600, 2.5, 0.17, 100);
-  jkScream(o, out, wet, t + 0.12, 860, 1560, 700, 2.2, 0.1, -110);
-  noise(o, out, t, 'bandpass', 3800, 2400, 2.2, 0.22, 0.04, 2.4);
-  noise(o, out, t + 0.02, 'highpass', 5000, 3000, 0.25, 0.2, 0.004, 1);
-  noise(o, out, t, 'lowpass', 400, 60, 2.4, 0.05, 0.2, 1);
-  bass(o, out, t, 55, 28, 2.2, 0.1, 1.2);
+  var wet = jkHall(o, out, t, 8.6, 0.3); wet.delayTime.value = 0.11;
+  // the opening blow: a burst of breath and grit across the whole range, a second long
+  noise(o, out, t, 'bandpass', 700, 2600, 1.0, 0.36, 0.01, 0.45); noise(o, out, t, 'highpass', 3000, 5000, 0.6, 0.05, 0.01, 0.7); noise(o, out, t, 'lowpass', 600, 120, 0.9, 0.34, 0.01, 1); bass(o, out, t, 70, 30, 1.2, 0.5, 1.2);
+  jkShriek(o, out, wet, t + 0.95, 1270, 1335, 1322, 7.9, 0.085, 0.9, 0.08);
+  jkShriek(o, out, wet, t + 1.15, 2010, 2128, 2088, 3.6, 0.13, 0.9, 0.3);
+  jkShriek(o, out, wet, t + 4.6, 2310, 2480, 2402, 3.3, 0.12, 0.9, 0.04);
+  jkShriek(o, out, wet, t + 7.0, 1790, 1935, 1945, 1.9, 0.08, 0.8, 0.1);
+  // torn breath under the chorus, thick from 300 Hz up to 3 kHz
+  var hb = o.ac.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = 600; hb.Q.value = 0.5; noiseThrough(o, hb, out, t + 0.3, 8.4, 0.3);
+  var hb2 = o.ac.createBiquadFilter(); hb2.type = 'bandpass'; hb2.frequency.value = 1900; hb2.Q.value = 0.9; noiseThrough(o, hb2, out, t + 0.3, 8.4, 0.06);
+  noise(o, out, t + 0.2, 'lowpass', 280, 90, 8.6, 0.13, 0.6, 1); bass(o, out, t + 0.4, 46, 36, 8.2, 0.12, 1.1); // the ground's rumble
 };
 // while it stands: a softer moan from below
 SND.fhMoan = function (o, out, t) { var wet = jkHall(o, out, t, 1.6, 0.25); wet.delayTime.value = 0.12; jkScream(o, out, wet, t, 700, 1050, 520, 1.6, 0.06, 0); noise(o, out, t, 'lowpass', 300, 60, 2, 0.08, 0.5, 1); };
