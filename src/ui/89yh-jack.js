@@ -118,7 +118,7 @@ drawGroundFx = function (g) {
   var h = G && G.fh;
   if (h) { JK.lastR = h.r; JK.lastH = { x: h.x, y: h.y, R: h.R, t: h.t, grow: h.grow }; var lf = h.life - h.t, al = lf < 1.2 ? Math.max(0, lf / 1.2) : 1; jkHell(g, h, Math.max(4, h.r), h.life, al);
     // the hell moans while it stands, to anyone near
-    var me = G.f[MEI]; if (me && Math.hypot(me.x - h.x, me.y - h.y) < h.R + 500 && performance.now() > JK.moanT) { JK.moanT = performance.now() + 4200 + Math.random() * 2600; FX.snd('fhMoan', { x: h.x, y: h.y, idx: -3 }); } }
+    var me = G.f[MEI]; if (me && Math.hypot(me.x - h.x, me.y - h.y) < h.R + 500 && performance.now() > JK.moanT) { JK.moanT = performance.now() + 2600 + Math.random() * 1400; FX.snd('fhMoan', { x: h.x, y: h.y, idx: -3 }); } }
   else if (JK.fade) { var p = (performance.now() - JK.fade.t0) / 1400; if (p >= 1) JK.fade = null; else jkHell(g, JK.fade.h, JK.fade.r * (1 - p * 0.15), 1, 1 - p); }
 };
 /* ---- the demons of Natural Born Killers, ringing the one he holds ---- */
@@ -151,7 +151,7 @@ drawFighterFx = function (g, f) {
 /* ---- moments ---- */
 var fxJ0 = FX.fx;
 FX.fx = function (name, x, y, f) {
-  if (name === 'fromHell') { ringFx(x, y, 10, 260, '#ff3a24', 0.7, 8); ringFx(x, y, 10, 420, '#7a0a14', 1.1, 5, 0.12); burst(x, y, 30, '#ff5a30', 260, 0.8); for (var i = 0; i < 14; i++) { var a = i * 0.449; puffAt(x + Math.cos(a) * 30, y + Math.sin(a) * 30, '18,4,6', 30, 1.2, Math.cos(a) * 120, Math.sin(a) * 120, 0.6); }
+  if (name === 'fromHell') { JK.moanT = performance.now() + 7400; ringFx(x, y, 10, 260, '#ff3a24', 0.7, 8); ringFx(x, y, 10, 420, '#7a0a14', 1.1, 5, 0.12); burst(x, y, 30, '#ff5a30', 260, 0.8); for (var i = 0; i < 14; i++) { var a = i * 0.449; puffAt(x + Math.cos(a) * 30, y + Math.sin(a) * 30, '18,4,6', 30, 1.2, Math.cos(a) * 120, Math.sin(a) * 120, 0.6); }
     vfx(0.5, function (g, p) { g.save(); g.globalCompositeOperation = 'lighter'; var fg = g.createRadialGradient(x, y, 4, x, y, 180); fg.addColorStop(0, 'rgba(255,80,50,' + 0.7 * (1 - p) + ')'); fg.addColorStop(1, 'rgba(120,0,10,0)'); g.fillStyle = fg; g.beginPath(); g.arc(x, y, 180, 0, 6.283); g.fill(); g.restore(); });
     if (f && f === G.f[MEI] && !JK.told) { JK.told = true; setTimeout(function () { if (G && G.fh) FX.banner('Natural Born Killers', 'Fight inside the hell to fill your bar again, then press NP to grab', f); }, 1400); }
     return; }
@@ -191,40 +191,11 @@ hud = function () {
 };
 /* ---- sounds ---- */
 HEAR.unshift([/^(fromHell|fhMoan|nbkBlast|nbkRise)/, 3000]);
-// a voice: a bright tone through a woman's vowel formants ('ah' sliding to 'oo'), with a slow vibrato that widens as it wails
-function jkVoice(o, out, wet, t, f0, f1, f2, dur, peak, vib) {
-  var ac = o.ac, os = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
-  os.type = 'sawtooth'; os.frequency.setValueAtTime(f0, t); os.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.24); os.frequency.setValueAtTime(f1, t + dur * 0.4); os.frequency.exponentialRampToValueAtTime(f2, t + dur);
-  lfo.type = 'sine'; lfo.frequency.setValueAtTime(4.4, t); lfo.frequency.linearRampToValueAtTime(6.4, t + dur); lg.gain.setValueAtTime(f1 * 0.004, t); lg.gain.linearRampToValueAtTime(f1 * vib, t + dur * 0.55); lfo.connect(lg); lg.connect(os.frequency);
-  [[880, 400, 1, 8], [1250, 820, 0.6, 10], [2900, 2350, 0.3, 14], [3600, 3100, 0.12, 16]].forEach(function (F) {
-    var bp = ac.createBiquadFilter(), fg = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = F[3]; bp.frequency.setValueAtTime(F[0], t); bp.frequency.setValueAtTime(F[0], t + dur * 0.35); bp.frequency.exponentialRampToValueAtTime(F[1], t + dur);
-    fg.gain.value = F[2] * 4; os.connect(bp); bp.connect(fg); fg.connect(g);
-  });
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + dur * 0.2); g.gain.setValueAtTime(peak, t + dur * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  g.connect(out); if (wet) g.connect(wet); os.start(t); lfo.start(t); os.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
-}
 // a hall of echoes for the voices: a delay that feeds back through a dark filter and dies away after the cry
 function jkHall(o, out, t, dur, fbk) {
   var ac = o.ac, d = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter(), wet = ac.createGain();
   d.delayTime.value = 0.23; lp.type = 'lowpass'; lp.frequency.value = 2000; fb.gain.setValueAtTime(fbk || 0.46, t); fb.gain.setValueAtTime(fbk || 0.46, t + dur); fb.gain.linearRampToValueAtTime(0, t + dur + 1.6);
   wet.gain.value = 0.55; d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(out); return d;
-}
-// a scream: a sawtooth driven through a soft clipper (the rasp of a torn throat), then bright 'eh' to 'ee' formants; it shrieks up
-// fast, holds with a wide, quick vibrato, and breaks downward
-var JK_CLIP = null;
-function jkClip(ac) { if (JK_CLIP) return JK_CLIP; var n = 1024, c = new Float32Array(n); for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 3.2); } JK_CLIP = c; return c; }
-function jkScream(o, out, wet, t, f0, f1, f2, dur, peak, det) {
-  var ac = o.ac, os = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), ws = ac.createWaveShaper(), pre = ac.createGain(), g = ac.createGain();
-  os.type = 'sawtooth'; os.detune.value = det || 0;
-  os.frequency.setValueAtTime(f0, t); os.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.12); os.frequency.setValueAtTime(f1, t + dur * 0.45); os.frequency.exponentialRampToValueAtTime(f2, t + dur);
-  lfo.frequency.setValueAtTime(7.5, t); lfo.frequency.linearRampToValueAtTime(9.5, t + dur); lg.gain.setValueAtTime(f1 * 0.012, t); lg.gain.linearRampToValueAtTime(f1 * 0.045, t + dur * 0.4); lfo.connect(lg); lg.connect(os.frequency);
-  pre.gain.value = 2.2; ws.curve = jkClip(ac); ws.oversample = '2x'; os.connect(pre); pre.connect(ws);
-  [[650, 520, 1, 6], [2300, 2700, 0.9, 9], [3200, 3500, 0.55, 12], [4400, 4600, 0.25, 14]].forEach(function (F) {
-    var bp = ac.createBiquadFilter(), fg = ac.createGain(); bp.type = 'bandpass'; bp.Q.value = F[3]; bp.frequency.setValueAtTime(F[0], t); bp.frequency.linearRampToValueAtTime(F[1], t + dur * 0.5);
-    fg.gain.value = F[2] * 3; ws.connect(bp); bp.connect(fg); fg.connect(g);
-  });
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.06); g.gain.setValueAtTime(peak, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  g.connect(out); if (wet) g.connect(wet); os.start(t); lfo.start(t); os.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
 }
 // a shriek, measured from the owner's reference (Nov 29): not a buzzing vowel but a near-pure, piercing high tone (the second
 // harmonic some 18 dB down) that swoops into its pitch in a tenth of a second, then holds almost still with a slight 4.5 Hz waver
@@ -254,18 +225,31 @@ function noiseThrough(o, filt, out, t, dur, peak) {
 SND.fromHell = function (o, out, t) {
   var wet = jkHall(o, out, t, 8.6, 0.3); wet.delayTime.value = 0.11;
   // the opening blow: a burst of breath and grit across the whole range, a second long
-  noise(o, out, t, 'bandpass', 700, 2600, 1.0, 0.36, 0.01, 0.45); noise(o, out, t, 'highpass', 3000, 5000, 0.6, 0.05, 0.01, 0.7); noise(o, out, t, 'lowpass', 600, 120, 0.9, 0.34, 0.01, 1); bass(o, out, t, 70, 30, 1.2, 0.5, 1.2);
-  jkShriek(o, out, wet, t + 0.95, 1270, 1335, 1322, 7.9, 0.085, 0.9, 0.08);
-  jkShriek(o, out, wet, t + 1.15, 2010, 2128, 2088, 3.6, 0.13, 0.9, 0.3);
-  jkShriek(o, out, wet, t + 4.6, 2310, 2480, 2402, 3.3, 0.12, 0.9, 0.04);
-  jkShriek(o, out, wet, t + 7.0, 1790, 1935, 1945, 1.9, 0.08, 0.8, 0.1);
-  // torn breath under the chorus, thick from 300 Hz up to 3 kHz
-  var hb = o.ac.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = 600; hb.Q.value = 0.5; noiseThrough(o, hb, out, t + 0.3, 8.4, 0.3);
-  var hb2 = o.ac.createBiquadFilter(); hb2.type = 'bandpass'; hb2.frequency.value = 1900; hb2.Q.value = 0.9; noiseThrough(o, hb2, out, t + 0.3, 8.4, 0.06);
+  noise(o, out, t, 'bandpass', 700, 2600, 0.7, 0.2, 0.01, 0.45); noise(o, out, t, 'highpass', 3000, 5000, 0.6, 0.05, 0.01, 0.7); noise(o, out, t, 'lowpass', 600, 120, 0.9, 0.34, 0.01, 1); bass(o, out, t, 70, 30, 1.2, 0.5, 1.2);
+  jkShriek(o, out, wet, t + 0.95, 1270, 1335, 1322, 7.9, 0.085, 0.2, 0.08);
+  jkShriek(o, out, wet, t + 1.15, 2010, 2128, 2088, 3.6, 0.13, 0.2, 0.3);
+  jkShriek(o, out, wet, t + 4.6, 2310, 2480, 2402, 3.3, 0.12, 0.2, 0.04);
+  jkShriek(o, out, wet, t + 7.0, 1790, 1935, 1945, 1.9, 0.08, 0.2, 0.1);
+  // a little torn breath under the chorus, kept low so the voices carry
+  var hb = o.ac.createBiquadFilter(); hb.type = 'bandpass'; hb.frequency.value = 600; hb.Q.value = 0.5; noiseThrough(o, hb, out, t + 0.3, 8.4, 0.06);
+  var hb2 = o.ac.createBiquadFilter(); hb2.type = 'bandpass'; hb2.frequency.value = 1900; hb2.Q.value = 0.9; noiseThrough(o, hb2, out, t + 0.3, 8.4, 0.02);
   noise(o, out, t + 0.2, 'lowpass', 280, 90, 8.6, 0.13, 0.6, 1); bass(o, out, t + 0.4, 46, 36, 8.2, 0.12, 1.1); // the ground's rumble
 };
 // while it stands: a softer moan from below
-SND.fhMoan = function (o, out, t) { var wet = jkHall(o, out, t, 1.6, 0.25); wet.delayTime.value = 0.12; jkScream(o, out, wet, t, 700, 1050, 520, 1.6, 0.06, 0); noise(o, out, t, 'lowpass', 300, 60, 2, 0.08, 0.5, 1); };
+// while it stands, after the opening scream: the same chorus far off and soft, one or two voices at a time from the same clashing
+// notes, each swelling and fading over several seconds so the hell never falls quiet
+var JK_NOTES = [[1270, 1335, 1322, 0.08], [2010, 2128, 2088, 0.3], [2310, 2480, 2402, 0.04], [1790, 1935, 1945, 0.1]];
+SND.fhMoan = function (o, out, t) {
+  var wet = jkHall(o, out, t, 6, 0.4); wet.delayTime.value = 0.17; var n = Math.random() < 0.55 ? 2 : 1, used = -1;
+  for (var i = 0; i < n; i++) { var k = Math.floor(Math.random() * 4); if (k === used) k = (k + 1) % 4; used = k; var N = JK_NOTES[k], d = 4.6 + Math.random() * 1.6, dt = i * (0.8 + Math.random());
+    jkShriekSoft(o, out, wet, t + dt, N[0], N[1], N[2], d, 0.028 + Math.random() * 0.012, N[3]); }
+  noise(o, out, t, 'lowpass', 260, 80, 5, 0.05, 1.2, 1);
+};
+// a voice that swells in slowly instead of shrieking in (for the hell's long tail)
+function jkShriekSoft(o, out, wet, t, f0, fA, fB, dur, peak, h2) {
+  var ac = o.ac, g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + dur * 0.35); g.gain.setValueAtTime(1, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(out); jkShriek(o, g, null, t, f0, fA, fB, dur, peak, 0, h2); if (wet) { var w = ac.createGain(); w.gain.value = 1; g.connect(wet); }
+}
 // the cast: a heartbeat quickening under a drone, and the first breath of the wail; Natural Born Killers' wind-up is a hiss of claws
 NPC.jack = function (o, out, t, w, a) {
   if (a && a.kind === 'nbk') { noise(o, out, t, 'highpass', 2000, 6000, w, 0.18, 0, 1, true); tone(o, out, t, 'sawtooth', 90, 60, w, 0.08, 0.05); return; }
@@ -277,7 +261,7 @@ SND.nbkRise = function (o, out, t) {
   var wet = jkHall(o, out, t, 1.6, 0.35);
   for (var i = 0; i < 7; i++) { var tt = t + i * 0.09, fq = 900 + i * 260; noise(o, wet, tt, 'bandpass', fq, fq * 1.4, 0.5, 0.09, 0.08, 6); noise(o, out, tt, 'bandpass', fq * 1.2, fq, 0.4, 0.05, 0.05, 8); }
   toneUp(o, out, t + 0.4, 'sine', 300, 1900, 1.1, 0.12); toneUp(o, out, t + 0.4, 'sawtooth', 150, 950, 1.1, 0.05);
-  jkVoice(o, out, wet, t + 0.3, 520, 700, 650, 1.2, 0.04, 0.02);
+  jkShriek(o, out, wet, t + 0.3, 1250, 1330, 1400, 1.3, 0.04, 0, 0.08); jkShriek(o, out, wet, t + 0.45, 2000, 2110, 2250, 1.15, 0.035, 0, 0.2);
 };
 SND.nbkBlast = function (o, out, t) { SB.quake(o, out, t, 1.1); bass(o, out, t, 70, 22, 1.4, 0.9, 1.3); noise(o, out, t, 'highpass', 1500, 6000, 0.3, 0.6, 0.002, 1); shatter(o, out, t + 0.05, 0.3); noise(o, out, t + 0.1, 'lowpass', 2200, 100, 1.4, 0.5, 0.01, 0.8); };
 // A Thousand Faces: a coat swept round, a breath of fog; the face tearing away
